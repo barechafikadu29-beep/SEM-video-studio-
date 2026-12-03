@@ -296,7 +296,7 @@ function renderDynamicForm(initialValues={}){
    if(f.helpText){const hint=document.createElement('p');hint.className='muted';hint.textContent=f.helpText;wrap.append(hint)}
    if(f.exampleText){const example=document.createElement('p');example.className='muted';example.textContent='Example response: '+f.exampleText;wrap.append(example)}
    if(f.type==='Table (repeatable rows)'){
-    const columns=normalizeTableColumns(f.tableColumns),table=document.createElement('table'),thead=document.createElement('thead'),headRow=document.createElement('tr'),tbody=document.createElement('tbody');let nextRowNumber=0;
+    const columns=normalizeTableColumns(f.tableColumns),table=document.createElement('table'),thead=document.createElement('thead'),headRow=document.createElement('tr'),tbody=document.createElement('tbody');let nextRowNumber=0,addButton=null;
     table.id='answer-'+i;table.setAttribute('aria-labelledby',label.id);table.style.width='100%';table.style.borderCollapse='collapse';
     columns.forEach(column=>{const th=document.createElement('th');th.textContent=column;th.scope='col';th.style.border='1px solid var(--line)';th.style.padding='6px';headRow.append(th)});
     const actionHead=document.createElement('th');actionHead.textContent='Row actions';actionHead.scope='col';headRow.append(actionHead);thead.append(headRow);tbody.id='table-body-'+i;table.append(thead,tbody);const tableScroll=document.createElement('div');tableScroll.style.overflowX='auto';tableScroll.append(table);wrap.append(tableScroll);
@@ -307,13 +307,13 @@ function renderDynamicForm(initialValues={}){
       const td=document.createElement('td'),cell=document.createElement('input');cell.type='text';cell.maxLength=500;cell.value=safeText(values[col]||'');cell.dataset.column=String(col);cell.setAttribute('aria-label',column+' row '+rowNumber);cell.style.width='100%';td.style.border='1px solid var(--line)';td.style.padding='4px';td.append(cell);tr.append(td);
      });
      const actionCell=document.createElement('td'),remove=document.createElement('button');remove.type='button';remove.className='btn alt';remove.textContent='Remove';remove.setAttribute('aria-label','Remove row '+rowNumber+' from '+f.label);
-     remove.addEventListener('click',()=>{tr.remove();currentValues[f.id]=Array.from(tbody.rows,row=>Array.from(row.querySelectorAll('input[data-column]')).map(el=>el.value))});
+     remove.addEventListener('click',()=>{const rowIndex=Array.from(tbody.rows).indexOf(tr);tr.remove();currentValues[f.id]=Array.from(tbody.rows,row=>Array.from(row.querySelectorAll('input[data-column]')).map(el=>el.value));const focusRow=tbody.rows[Math.min(rowIndex,tbody.rows.length-1)];const focusCell=focusRow?.querySelector('input[data-column]');if(focusCell)focusCell.focus();else addButton?.focus()});
      actionCell.append(remove);tr.append(actionCell);tbody.append(tr);
      tr.querySelectorAll('input[data-column]').forEach(cell=>cell.addEventListener('input',()=>{currentValues[f.id]=Array.from(tbody.rows,row=>Array.from(row.querySelectorAll('input[data-column]')).map(el=>el.value))}));
      currentValues[f.id]=Array.from(tbody.rows,row=>Array.from(row.querySelectorAll('input[data-column]')).map(el=>el.value));
     };
     const existing=normalizeTableRows(initialValues[f.id],columns.length);existing.forEach(row=>addRow(row));if(!existing.length)addRow();
-    const add=document.createElement('button');add.type='button';add.className='btn alt';add.textContent='＋ Add row';add.addEventListener('click',()=>addRow());wrap.append(add);
+    addButton=document.createElement('button');addButton.type='button';addButton.className='btn alt';addButton.textContent='＋ Add row';addButton.addEventListener('click',()=>addRow());wrap.append(addButton);
    }else{
     let input;if(f.type==='Long text'){input=document.createElement('textarea')}else if(f.type==='Checkbox'){input=document.createElement('input');input.type='checkbox'}else{input=document.createElement('input');input.type=f.type==='Number'?'number':f.type==='Date'?'date':'text'}
     input.id='answer-'+i;input.name=f.id;if(f.required)input.required=true;if(f.type==='Checkbox')input.checked=Boolean(initialValues[f.id]);else input.value=initialValues[f.id]??'';
