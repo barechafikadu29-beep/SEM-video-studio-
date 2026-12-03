@@ -100,6 +100,18 @@ function createHtmlNormalizer({ parse } = {}) {
       return node && (node.tagName || node.nodeName) || '';
     }
 
+    function cellSpanAttributes(node) {
+      const attributes = Array.isArray(node && node.attrs) ? node.attrs : [];
+      const spans = {};
+      for (const name of ['colspan', 'rowspan']) {
+        const attribute = attributes.find(item => item && item.name === name);
+        if (!attribute || typeof attribute.value !== 'string' || !/^[1-9][0-9]{0,2}$/.test(attribute.value)) continue;
+        const value = Number(attribute.value);
+        if (value > 1 && value <= 1000) spans[name === 'colspan' ? 'columnSpan' : 'rowSpan'] = value;
+      }
+      return spans;
+    }
+
     function childrenOf(node) {
       return Array.isArray(node && node.childNodes) ? node.childNodes : [];
     }
@@ -165,7 +177,10 @@ function createHtmlNormalizer({ parse } = {}) {
         return;
       }
       if (tag === 'td' || tag === 'th') {
-        addBlock('table_cell', nodeText(node, depth + 1), { headerCell: tag === 'th' });
+        addBlock('table_cell', nodeText(node, depth + 1), {
+          headerCell: tag === 'th',
+          ...cellSpanAttributes(node)
+        });
         emitImagePlaceholders(node, depth + 1);
         return;
       }
