@@ -245,3 +245,6 @@ The streaming guard has been switched from Saxes 6.0.0 to `@nodable/flexible-xml
 Saxes was removed from the development dependencies. The candidate comparison tests passed, and the full DOCX workflow **#124** (2026-12-03) passed all 133 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47117010385
 
 This is a better-maintained and more resource-aware candidate than the previous Saxes guard, but it is still not production-approved. The current test suite does not prove safety against all parser bugs, malicious ZIP/XML combinations or real-world DOCX edge cases. Keep uploads disabled pending independent review and broader fixture testing.
+
+
+After the guard adoption and test-suite filename cleanup, GitHub Actions run **#126** (2026-12-03) again passed all 133 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47117231851. The generated lockfile now contains FXP 1.11.4 and xmldom 0.9.12, with no Saxes package entry.
