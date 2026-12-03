@@ -34,7 +34,7 @@
 <div class="field"><label>Extracted source-text preview (temporary, not saved)</label><p class="muted">Section detection is a suggestion, not a complete document conversion. Compare every detected section with your original format, add anything missing, and correct anything that is not a real section.</p><div id="sourcePreview" class="output preview-doc" aria-label="Temporary extracted source-text preview">No source file preview yet.</div></div>
 <div id="reviewSummary" class="status" role="status" aria-live="polite"></div>
 <div id="fieldList"></div>
-<div class="field"><label for="reviewedStructure"><input id="reviewedStructure" type="checkbox"> I have compared the detected sections with my original lesson-plan format and checked the order, names, answer types and required fields.</label></div>
+<div class="field"><label for="reviewedStructure"><input id="reviewedStructure" type="checkbox"> I have checked the template title and language, compared the detected sections with my original lesson-plan format, and reviewed the order, names, answer types and required fields.</label></div>
 <div class="actions"><button class="btn alt" id="addFieldBtn" type="button">＋ Add section</button><button class="btn" id="confirmBtn" type="button" disabled>Confirm this structure</button></div>
 </section>
 <section class="card hidden" id="builderCard">
@@ -167,7 +167,7 @@ function renderFields(){
 function updateReviewSummary(){
  const requiredCount=fields.filter(f=>f.required).length;
  const typeCounts=allowedTypes.map(type=>({type,count:fields.filter(f=>f.type===type).length})).filter(item=>item.count);
- $('reviewSummary').textContent=fields.length+' sections detected • '+requiredCount+' required • '+(fields.length-requiredCount)+' optional • '+(typeCounts.map(item=>item.type+': '+item.count).join(', ')||'No answer types selected')+'. Review and correct these details before confirming.';
+ $('reviewSummary').textContent='Template: '+safeText($('detectedTitle').value).trim()+' • Language: '+safeText($('templateLanguage').value)+' • '+fields.length+' sections • '+requiredCount+' required • '+(fields.length-requiredCount)+' optional • '+(typeCounts.map(item=>item.type+': '+item.count).join(', ')||'No answer types selected')+'. Review and correct these details before confirming.';
 }
 function invalidateStructureReview(){ $('reviewedStructure').checked=false;$('confirmBtn').disabled=true; }
 function renderSourcePreview(sourceText,format){
@@ -238,6 +238,8 @@ $('analyzeBtn').addEventListener('click',async()=>{
 $('sampleBtn').addEventListener('click',()=>{if(!$('permission').checked){setStatus('fileStatus','Confirm that you have permission to use the sample format.');return}
  $('templateName').value='Sample school lesson plan';startReview('Sample school lesson plan','English',['Date:','Grade and section:','Subject:','Unit and topic:','Learning outcomes:','Teaching and learning materials:','Lesson introduction:','Teacher activities:','Learner activities:','Assessment:','Reflection:'].map((label,i)=>({id:'f'+(i+1),label:label.replace(/:$/,''),type:'Long text',required:i<5})))});
 $('addFieldBtn').addEventListener('click',()=>{if(fields.length>=60){setStatus('fileStatus','A template can contain no more than 60 sections.');return}fields.push({id:'f'+(fields.length+1)+'-'+Date.now(),label:'New section',type:'Long text',required:false});renderFields()});
+$('detectedTitle').addEventListener('input',()=>{invalidateStructureReview();updateReviewSummary()});
+$('templateLanguage').addEventListener('change',()=>{invalidateStructureReview();updateReviewSummary()});
 $('reviewedStructure').addEventListener('change',()=>{$('confirmBtn').disabled=!$('reviewedStructure').checked});
 $('confirmBtn').addEventListener('click',()=>{
  if(!$('reviewedStructure').checked){setStatus('fileStatus','Please review the original format and all detected fields before confirming.');return}
