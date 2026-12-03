@@ -6,7 +6,7 @@
 <title>SEM | Bring Your Own Lesson-Plan Format</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#15263e;--line:#30445f;--txt:#eff5ff;--muted:#a9bad0;--gold:#f4bd50;--blue:#254467}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1220,#14243a);color:var(--txt);font:15px/1.5 system-ui,Segoe UI,Arial}.wrap{max-width:1050px;margin:auto;padding:22px}.brand{color:var(--gold);font-weight:900;letter-spacing:1px}.muted{color:var(--muted)}h1{font-size:clamp(24px,4vw,34px);margin:5px 0 14px}h2{font-size:19px;margin:0 0 12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}.notice{background:#332d1d;border:1px solid #6a5831;color:#f6dda4;padding:12px;border-radius:10px;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:12px;color:var(--muted);font-weight:700}.field input,.field textarea,.field select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#0b1728;color:white;font:inherit}.field textarea{min-height:100px}.full{grid-column:1/-1}.btn{border:0;border-radius:8px;padding:10px 14px;background:var(--gold);color:#172238;font-weight:800;cursor:pointer}.btn.alt{background:var(--blue);border:1px solid var(--line);color:white}.btn:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.item{border:1px solid var(--line);padding:12px;border-radius:9px;margin:10px 0}.item-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.pill{font-size:11px;background:#263b58;padding:3px 8px;border-radius:20px;color:#d9e7f8}.status{min-height:24px;color:#b9e8c5}.hidden{display:none!important}.field-card{display:grid;grid-template-columns:1.5fr 1fr auto;gap:8px;align-items:end}.field-card .field{margin:4px 0}.field-card input,.field-card select{min-width:0}.output{white-space:pre-wrap;background:#0b1728;border:1px solid var(--line);border-radius:8px;padding:14px;min-height:80px;max-height:360px;overflow:auto;overflow-wrap:anywhere}.preview-doc{display:grid;gap:8px;white-space:normal}.preview-doc h3,.preview-doc h4{margin:5px 0;color:#f4bd50}.preview-doc p{margin:0}.preview-doc ul{margin:0;padding-left:22px}.preview-doc table{width:100%;border-collapse:collapse;font-size:13px}.preview-doc th,.preview-doc td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}.preview-doc th{background:#203653}.footer{text-align:center;color:#7f91a8;font-size:11px;margin:25px}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1220,#14243a);color:var(--txt);font:15px/1.5 system-ui,Segoe UI,Arial}.wrap{max-width:1050px;margin:auto;padding:22px}.brand{color:var(--gold);font-weight:900;letter-spacing:1px}.muted{color:var(--muted)}h1{font-size:clamp(24px,4vw,34px);margin:5px 0 14px}h2{font-size:19px;margin:0 0 12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}.notice{background:#332d1d;border:1px solid #6a5831;color:#f6dda4;padding:12px;border-radius:10px;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:12px;color:var(--muted);font-weight:700}.field input,.field textarea,.field select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#0b1728;color:white;font:inherit}.field textarea{min-height:100px}.full{grid-column:1/-1}.btn{border:0;border-radius:8px;padding:10px 14px;background:var(--gold);color:#172238;font-weight:800;cursor:pointer}.btn.alt{background:var(--blue);border:1px solid var(--line);color:white}.btn:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.item{border:1px solid var(--line);padding:12px;border-radius:9px;margin:10px 0}.item-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.pill{font-size:11px;background:#263b58;padding:3px 8px;border-radius:20px;color:#d9e7f8}.status{min-height:24px;color:#b9e8c5}.hidden{display:none!important}.field-card{display:grid;grid-template-columns:1.5fr 1fr auto;gap:8px;align-items:end}.field-card .field{margin:4px 0}.field-card .field-hint{grid-column:1/-1}.field-card input,.field-card select{min-width:0}.output{white-space:pre-wrap;background:#0b1728;border:1px solid var(--line);border-radius:8px;padding:14px;min-height:80px;max-height:360px;overflow:auto;overflow-wrap:anywhere}.preview-doc{display:grid;gap:8px;white-space:normal}.preview-doc h3,.preview-doc h4{margin:5px 0;color:#f4bd50}.preview-doc p{margin:0}.preview-doc ul{margin:0;padding-left:22px}.preview-doc table{width:100%;border-collapse:collapse;font-size:13px}.preview-doc th,.preview-doc td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}.preview-doc th{background:#203653}.footer{text-align:center;color:#7f91a8;font-size:11px;margin:25px}
 @media(max-width:700px){.wrap{padding:12px}.grid,.field-card{grid-template-columns:1fr}.card{padding:14px}}
 </style>
 </head>
@@ -108,7 +108,7 @@ function parseTemplateJson(source){
   if(!label)throw new Error('Every section must have a non-empty label.');
   if(!allowedTypes.includes(f.type))throw new Error('Section '+(i+1)+' uses an unsupported answer type.');
   if(typeof f.required!=='boolean')throw new Error('Section '+(i+1)+' must explicitly define whether it is required.');
-  seen.add(id);return {id,label,type:f.type,required:f.required};
+  seen.add(id);return {id,label,type:f.type,required:f.required,helpText:safeText(f.helpText||'').trim().slice(0,300)};
  });
  const name=safeText(candidate.name||candidate.templateName||'Imported lesson-plan template').trim().slice(0,120);
  const language=safeText(candidate.language||'Other / multilingual').trim().slice(0,60);
@@ -154,7 +154,7 @@ function detect(text,ext){
  }
  const bounded=labels.slice(0,60);
  if(!bounded.length)throw new Error('No clear section labels were detected. Try numbered headings (1. Objectives or 1.1 Activities), Markdown headings, table column headings, or labels ending in a colon. You can also add sections manually.');
- return bounded.map((label,i)=>({id:'f'+(i+1),label,type:'Long text',required:false}));
+ return bounded.map((label,i)=>({id:'f'+(i+1),label,type:'Long text',required:false,helpText:''}));
 }
 function validateTemplateFields(candidateFields){
  const issues=[];
@@ -170,6 +170,7 @@ function validateTemplateFields(candidateFields){
    labels.add(key);
   }
   if(!field||!allowedTypes.includes(field.type))issues.push('Section '+(index+1)+' has an unsupported answer type.');
+  if(field&&safeText(field.helpText||'').length>300)issues.push('Section '+(index+1)+' guidance must be 300 characters or fewer.');
  });
  return issues;
 }
@@ -179,11 +180,12 @@ function renderFields(){
   const box=document.createElement('div');box.className='item field-card';
   const name=document.createElement('div');name.className='field';const lab=document.createElement('label');const input=document.createElement('input');input.id='template-field-'+i;lab.htmlFor=input.id;lab.textContent='Section / field label';input.value=f.label;input.maxLength=140;input.addEventListener('input',()=>{f.label=input.value;invalidateStructureReview();updateReviewSummary();up.setAttribute('aria-label','Move '+safeText(f.label)+' up');down.setAttribute('aria-label','Move '+safeText(f.label)+' down')});name.append(lab,input);
   const typ=document.createElement('div');typ.className='field';const tl=document.createElement('label');const select=document.createElement('select');select.id='template-field-type-'+i;tl.htmlFor=select.id;tl.textContent='Answer type';allowedTypes.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;select.append(o)});select.value=f.type;select.addEventListener('change',()=>{f.type=select.value;invalidateStructureReview();updateReviewSummary()});typ.append(tl,select);
+  const hint=document.createElement('div');hint.className='field field-hint';const hintLabel=document.createElement('label');const hintInput=document.createElement('textarea');hintInput.id='template-field-help-'+i;hintInput.rows=2;hintInput.maxLength=300;hintLabel.htmlFor=hintInput.id;hintLabel.textContent='Teacher guidance / prompt (optional)';hintInput.value=f.helpText||'';hintInput.addEventListener('input',()=>{f.helpText=hintInput.value.slice(0,300);invalidateStructureReview()});hint.append(hintLabel,hintInput);
   const controls=document.createElement('div');controls.className='actions';const req=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.id='template-field-required-'+i;cb.checked=f.required;cb.addEventListener('change',()=>{f.required=cb.checked;invalidateStructureReview();updateReviewSummary()});req.htmlFor=cb.id;req.append(cb,document.createTextNode(' Required'));
   const up=document.createElement('button');up.type='button';up.className='btn alt';up.textContent='↑';up.setAttribute('aria-label','Move '+safeText(f.label)+' up');up.disabled=i===0;up.addEventListener('click',()=>{[fields[i-1],fields[i]]=[fields[i],fields[i-1]];renderFields()});
   const down=document.createElement('button');down.type='button';down.className='btn alt';down.textContent='↓';down.setAttribute('aria-label','Move '+safeText(f.label)+' down');down.disabled=i===fields.length-1;down.addEventListener('click',()=>{[fields[i+1],fields[i]]=[fields[i],fields[i+1]];renderFields()});
   const del=document.createElement('button');del.type='button';del.className='btn alt';del.textContent='Remove';del.addEventListener('click',()=>{fields.splice(i,1);renderFields()});
-  controls.append(req,up,down,del);box.append(name,typ,controls);host.append(box);
+  controls.append(req,up,down,del);box.append(name,typ,hint,controls);host.append(box);
  });
  updateReviewSummary();
  invalidateStructureReview();
@@ -260,7 +262,7 @@ $('analyzeBtn').addEventListener('click',async()=>{
  }catch(e){setStatus('fileStatus',e.message||'Could not read this template.')}
 });
 $('sampleBtn').addEventListener('click',()=>{if(!$('permission').checked){setStatus('fileStatus','Confirm that you have permission to use the sample format.');return}
- $('templateName').value='Sample school lesson plan';startReview('Sample school lesson plan',$('templateLanguage').value,['Date:','Grade and section:','Subject:','Unit and topic:','Learning outcomes:','Teaching and learning materials:','Lesson introduction:','Teacher activities:','Learner activities:','Assessment:','Reflection:'].map((label,i)=>({id:'f'+(i+1),label:label.replace(/:$/,''),type:'Long text',required:i<5})))});
+ $('templateName').value='Sample school lesson plan';startReview('Sample school lesson plan',$('templateLanguage').value,['Date:','Grade and section:','Subject:','Unit and topic:','Learning outcomes:','Teaching and learning materials:','Lesson introduction:','Teacher activities:','Learner activities:','Assessment:','Reflection:'].map((label,i)=>({id:'f'+(i+1),label:label.replace(/:$/,''),type:'Long text',required:i<5,helpText:''})))});
 $('addFieldBtn').addEventListener('click',()=>{if(fields.length>=60){setStatus('fileStatus','A template can contain no more than 60 sections.');return}fields.push({id:'f'+(fields.length+1)+'-'+Date.now(),label:'New section',type:'Long text',required:false});renderFields()});
 $('detectedTitle').addEventListener('input',()=>{invalidateStructureReview();updateReviewSummary()});
 $('templateLanguage').addEventListener('change',()=>{invalidateStructureReview();updateReviewSummary()});
@@ -284,7 +286,7 @@ function renderDynamicForm(initialValues={}){
   else{input=document.createElement('input');input.type=f.type==='Number'?'number':f.type==='Date'?'date':'text'}
   input.id='answer-'+i;input.name=f.id;if(f.required)input.required=true;
   if(f.type==='Checkbox')input.checked=Boolean(initialValues[f.id]);else input.value=initialValues[f.id]??'';
-  input.addEventListener('input',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});input.addEventListener('change',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});wrap.append(label,input);form.append(wrap);
+  input.addEventListener('input',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});input.addEventListener('change',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});wrap.append(label);if(f.helpText){const hint=document.createElement('p');hint.className='muted';hint.textContent=f.helpText;wrap.append(hint)}wrap.append(input);form.append(wrap);
  });
 }
 function collectValues(){const out={};fields.forEach((f,i)=>{const el=$('answer-'+i);out[f.id]=f.type==='Checkbox'?el.checked:el.value});return out}
@@ -295,7 +297,7 @@ $('savePlanBtn').addEventListener('click',()=>{
  try{const plans=getPlans();plans.unshift(plan);if(plans.length>100)plans.length=100;localStorage.setItem(PLANS_KEY,JSON.stringify(plans));setStatus('planStatus','Plan saved in this browser.');renderSaved()}catch(e){setStatus('planStatus','Could not save. Browser storage may be full. Export your work or remove old local data.')}
 });
 $('exportTemplateBtn').addEventListener('click',()=>{
- const backup={format:'SEM-template',version:1,name:template.name,language:template.language,fields:fields.map(f=>({id:f.id,label:f.label,type:f.type,required:Boolean(f.required)})),exportedAt:new Date().toISOString()};
+ const backup={format:'SEM-template',version:1,name:template.name,language:template.language,fields:fields.map(f=>({id:f.id,label:f.label,type:f.type,required:Boolean(f.required),helpText:safeText(f.helpText||'').trim().slice(0,300)})),exportedAt:new Date().toISOString()};
  const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='SEM-template-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $('exportPlanBtn').addEventListener('click',()=>{
@@ -305,7 +307,7 @@ $('exportPlanBtn').addEventListener('click',()=>{
 $('printBtn').addEventListener('click',()=>window.print());
 function openSavedPlan(plan){
  if(!plan||!Array.isArray(plan.fields)){setStatus('planStatus','This saved plan cannot be opened because its structure is invalid.');return}
- const restored=plan.fields.map((f,i)=>({id:safeText(f.id||'field-'+i).slice(0,100),label:safeText(f.label).trim().slice(0,140),type:allowedTypes.includes(f.type)?f.type:'Long text',required:Boolean(f.required)})).filter(f=>f.id&&f.label);
+ const restored=plan.fields.map((f,i)=>({id:safeText(f.id||'field-'+i).slice(0,100),label:safeText(f.label).trim().slice(0,140),type:allowedTypes.includes(f.type)?f.type:'Long text',required:Boolean(f.required),helpText:safeText(f.helpText||'').trim().slice(0,300)})).filter(f=>f.id&&f.label);
  if(!restored.length){setStatus('planStatus','This saved plan has no usable sections.');return}
  fields=restored;
  template={name:safeText(plan.templateName||'Restored lesson plan').slice(0,120),language:safeText(plan.language||'Other / multilingual'),version:Number(plan.templateVersion)||1,sourceFormat:'saved-plan'};
@@ -331,7 +333,7 @@ function restoreSavedTemplate(){
    seen.add(id);
    const label=safeText(f.label).trim().slice(0,140);
    if(!label)return null;
-   return {id,label,type:allowedTypes.includes(f.type)?f.type:'Long text',required:f.required===true};
+   return {id,label,type:allowedTypes.includes(f.type)?f.type:'Long text',required:f.required===true,helpText:safeText(f.helpText||'').trim().slice(0,300)};
   }).filter(Boolean);
   if(!restored.length)return;
   fields=restored;
