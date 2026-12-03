@@ -186,3 +186,18 @@ The current header/footer inspector counts paragraphs, tables, rows and cells an
 GitHub Actions run **#100** (2026-12-03) passed all 109 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47114758850
 
 Next, convert inspected header/footer paragraphs and tables into bounded normalized blocks (including nested-table hierarchy), with inert placeholders/warnings for unsupported drawings and fields. Then add approved, non-sensitive real-world DOCX fixtures and review whether the parser candidate remains acceptable. Do not connect this experimental pipeline to the worker or enable UI uploads until the XML parser, content-type checks, ZIP part flow and review UI have received separate security and product approval.
+
+
+## Header/footer normalized block extraction update — 2026-12-03
+
+The experimental `xml-header-footer-extractor.cjs` now emits a bounded flat block sequence alongside its inspection metadata:
+
+- Paragraphs become `paragraph` blocks with Unicode text, tabs and line breaks preserved.
+- Tables, rows and cells become `table`, `table_row` and `table_cell` blocks with `tableDepth`, including nested-table traversal.
+- Drawings, pictures and embedded objects become inert `image_placeholder` blocks; they are never followed or loaded.
+- Dynamic field instructions are not executed; cached visible text may be retained with a warning that the field needs teacher review.
+- Each block has a unique local ID and order, source part name and header/footer kind. Text and block counts are bounded.
+
+This is a flat extraction representation only. It is not yet merged into the main document's normalized model, does not preserve complete Word styling, and does not calculate header/footer inheritance or pagination. CI run **#103** (2026-12-03) passed all 111 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47115116909
+
+Next, define how header/footer blocks attach to sections in the normalized document schema, then add the same bounded XML block extraction for the main body only if the candidate remains acceptable. Keep the Mammoth body converter as a comparison path until real-world approved fixtures establish that the XML extraction path preserves order and meaning better. Do not switch the production worker or enable uploads yet.
