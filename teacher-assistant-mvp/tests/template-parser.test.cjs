@@ -324,3 +324,11 @@ test('clearly labels the source preview as extracted text and explains heuristic
   assert.match(html,/add anything missing, and correct anything that is not a real section/);
   assert.match(html,/aria-label="Temporary extracted source-text preview"/);
 });
+
+
+test('includes template title and language in the review summary and invalidates acknowledgement when either changes', () => {
+  assert.match(html,/Template: '\+safeText\(\$\('detectedTitle'\)\.value\)\.trim\(\)\+' • Language: '\+safeText\(\$\('templateLanguage'\)\.value\)/);
+  assert.match(html,/\$\('detectedTitle'\)\.addEventListener\('input',\(\)=>\{invalidateStructureReview\(\);updateReviewSummary\(\)\}\)/);
+  assert.match(html,/\$\('templateLanguage'\)\.addEventListener\('change',\(\)=>\{invalidateStructureReview\(\);updateReviewSummary\(\)\}\)/);
+  assert.match(html,/checked the template title and language, compared the detected sections/);
+});
