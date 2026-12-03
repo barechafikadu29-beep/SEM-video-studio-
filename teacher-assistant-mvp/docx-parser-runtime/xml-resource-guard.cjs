@@ -34,8 +34,8 @@ function guardXmlResources(source, overrides = {}) {
   let textChars = 0;
 
   const parser = new SaxesParser({ xmlns: true, fragment: false });
-  parser.onopentagstart = () => { attributesInElement = 0; };
-  parser.onattribute = attribute => {
+  parser.on('opentagstart', () => { attributesInElement = 0; });
+  parser.on('attribute', attribute => {
     attributesInElement += 1;
     totalAttributes += 1;
     if (attributesInElement > limits.maxAttributesPerElement ||
@@ -46,8 +46,8 @@ function guardXmlResources(source, overrides = {}) {
         attribute.value.length > limits.maxAttributeValueChars) {
       throw limitError('XML_ATTRIBUTE_VALUE_LIMIT', 'XML attribute value exceeds its configured limit.');
     }
-  };
-  parser.onopentag = () => {
+  });
+  parser.on('opentag', () => {
     depth += 1;
     elements += 1;
     if (depth > limits.maxDepth) {
@@ -56,22 +56,22 @@ function guardXmlResources(source, overrides = {}) {
     if (elements > limits.maxElements) {
       throw limitError('XML_ELEMENT_LIMIT', 'XML element count exceeds its configured limit.');
     }
-  };
-  parser.onclosetag = () => { depth -= 1; };
+  });
+  parser.on('closetag', () => { depth -= 1; });
   const countText = value => {
     textChars += value.length;
     if (textChars > limits.maxTextChars) {
       throw limitError('XML_TEXT_LIMIT', 'XML text content exceeds its configured limit.');
     }
   };
-  parser.ontext = countText;
-  parser.oncdata = countText;
-  parser.ondoctype = () => {
+  parser.on('text', countText);
+  parser.on('cdata', countText);
+  parser.on('doctype', () => {
     throw limitError('XML_DOCTYPE_FORBIDDEN', 'DOCTYPE declarations are not permitted.');
-  };
-  parser.onerror = () => {
+  });
+  parser.on('error', () => {
     throw limitError('XML_NOT_WELL_FORMED', 'XML part is not well formed.');
-  };
+  });
 
   try {
     parser.write(source).close();
