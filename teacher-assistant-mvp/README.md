@@ -120,3 +120,6 @@ Before approval, the template builder now warns about blank section labels, dupl
 
 
 The review step now shows a live structure summary (total sections, required/optional counts and answer-type counts). Approval is disabled until the teacher checks an explicit review acknowledgement after comparing the proposed structure with the original format. Editing a section label, answer type or required flag clears that acknowledgement and requires another review. Adding, removing or reordering fields also resets the review state.
+
+
+The review screen explicitly labels the preview as extracted source text, not the original document layout. It explains that automatic section detection is heuristic: teachers must compare detected fields against their own format, add missing sections and remove false positives before acknowledging review.
