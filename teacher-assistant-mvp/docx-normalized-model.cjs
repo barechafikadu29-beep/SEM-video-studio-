@@ -41,12 +41,74 @@ function validateLocation(location) {
   for (const [key, value] of Object.entries(location)) {
     if (!allowed.has(key)) fail('INVALID_LOCATION', 'Block location contains an unsupported key.');
     if (key === 'part') {
-      if (typeof value !== 'string' || value.length > 120 || value.includes('..') || value.includes('\\\\') || value.startsWith('/') || value.includes(':') || value.split('/').some(segment => segment === '')) {
+      if (typeof value !== 'string' || value.length > 120 || value.includes('..') || value.includes('\\') || value.startsWith('/') || value.includes(':') || value.split('/').some(segment => segment === '')) {
         fail('INVALID_LOCATION', 'Block part reference is invalid.');
       }
     } else if (value !== null && !safeIndex(value)) {
       fail('INVALID_LOCATION', 'Block location indexes must be non-negative safe integers.');
     }
+  }
+}
+
+function validateSourcePart(value) {
+  if (typeof value !== 'string' || !value || value.length > 1024 ||
+      value.startsWith('/') || value.includes('\\\\') || value.includes('%') ||
+      value.includes(':') || value.includes('?') || value.includes('#') ||
+      value.includes('\\0') || value.split('/').some(segment =>
+        !segment || segment === '.' || segment === '..')) {
+    fail('INVALID_SOURCE_PART', 'Header/footer source part must be a canonical package path.');
+  }
+}
+
+function validateHeaderFooterMetadata(block) {
+  const hasHeaderFooterMetadata = block.headerFooterKind !== undefined ||
+    block.variant !== undefined || block.relationshipId !== undefined || block.sourcePart !== undefined;
+
+  if (block.sectionIndex !== undefined && (!safeIndex(block.sectionIndex) || block.sectionIndex > 199)) {
+    fail('INVALID_SECTION_INDEX', 'Block section index is outside the supported range.');
+  }
+  if (block.headerFooterKind !== undefined &&
+      !['header', 'footer'].includes(block.headerFooterKind)) {
+    fail('INVALID_HEADER_FOOTER_KIND', 'Block header/footer kind is invalid.');
+  }
+  if (block.variant !== undefined && !['default', 'first', 'even'].includes(block.variant)) {
+    fail('INVALID_HEADER_FOOTER_VARIANT', 'Block header/footer variant is invalid.');
+  }
+  if (block.relationshipId !== undefined &&
+      (typeof block.relationshipId !== 'string' ||
+       !/^[A-Za-z_][A-Za-z0-9_.-]*$/.test(block.relationshipId))) {
+    fail('INVALID_RELATIONSHIP_ID', 'Block relationship ID is invalid.');
+  }
+  if (block.sourcePart !== undefined) validateSourcePart(block.sourcePart);
+  if (hasHeaderFooterMetadata &&
+      (block.sectionIndex === undefined || block.headerFooterKind === undefined ||
+       block.variant === undefined || block.relationshipId === undefined ||
+       block.sourcePart === undefined)) {
+    fail('INCOMPLETE_HEADER_FOOTER_METADATA', 'Header/footer blocks require complete section and source metadata.');
+  }
+  if ((block.kind === 'header' || block.kind === 'footer') &&
+      block.headerFooterKind !== block.kind) {
+    fail('INVALID_HEADER_FOOTER_WRAPPER', 'Header/footer wrapper kind must match its metadata.');
+  }
+}
+
+function validateStructuralMetadata(block) {
+  if (block.tableDepth !== undefined &&
+      (!Number.isSafeInteger(block.tableDepth) || block.tableDepth < 0 || block.tableDepth > 32)) {
+    fail('INVALID_TABLE_DEPTH', 'Table depth is outside the supported range.');
+  }
+  if (block.headerCell !== undefined && typeof block.headerCell !== 'boolean') {
+    fail('INVALID_HEADER_CELL', 'Header cell marker must be boolean.');
+  }
+  for (const key of ['columnSpan', 'rowSpan']) {
+    if (block[key] !== undefined &&
+        (!Number.isSafeInteger(block[key]) || block[key] < 1 || block[key] > 1000)) {
+      fail('INVALID_CELL_SPAN', 'Table cell spans must be positive bounded integers.');
+    }
+  }
+  if (block.reason !== undefined &&
+      (typeof block.reason !== 'string' || block.reason.length > 300)) {
+    fail('INVALID_BLOCK_REASON', 'Block reason must be a short string.');
   }
 }
 
@@ -100,6 +162,12 @@ function validateDocxModel(model, customLimits = {}) {
       fail('INVALID_WARNINGS', 'Block warnings must be a bounded list of short strings.');
     }
     validateLocation(block.location);
+    validateHeaderFooterMetadata(block);
+    validateStructuralMetadata(block);
+    if (block.location && block.location.sectionIndex !== undefined &&
+        block.sectionIndex !== undefined && block.location.sectionIndex !== block.sectionIndex) {
+      fail('SECTION_INDEX_MISMATCH', 'Block location and section metadata must agree.');
+    }
   }
   if (model.warnings !== undefined &&
       (!Array.isArray(model.warnings) || model.warnings.length > 200 ||
