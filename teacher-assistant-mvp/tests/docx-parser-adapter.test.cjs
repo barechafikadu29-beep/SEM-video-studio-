@@ -20,6 +20,7 @@ test('passes a buffer to Mammoth with external access disabled and images inert'
   let receivedOptions;
   const adapter = createDocxAdapter({
     mammoth: {
+      images: { imgElement(handler) { return handler; } },
       async convertToHtml(input, options) {
         receivedInput = input;
         receivedOptions = options;
@@ -41,7 +42,7 @@ test('passes a buffer to Mammoth with external access disabled and images inert'
 
 test('rejects non-buffer and empty input', async () => {
   const adapter = createDocxAdapter({
-    mammoth: { convertToHtml: async () => ({ value: '' }) },
+    mammoth: { images: { imgElement: handler => handler }, convertToHtml: async () => ({ value: '' }) },
     htmlToNormalizedModel: async () => validNormalized()
   });
 
@@ -52,7 +53,7 @@ test('rejects non-buffer and empty input', async () => {
 test('rejects input that exceeds configured size limit before parsing', async () => {
   let called = false;
   const adapter = createDocxAdapter({
-    mammoth: { convertToHtml: async () => { called = true; return { value: '' }; } },
+    mammoth: { images: { imgElement: handler => handler }, convertToHtml: async () => { called = true; return { value: '' }; } },
     htmlToNormalizedModel: async () => validNormalized(),
     limits: { maxInputBytes: 4 }
   });
@@ -66,7 +67,7 @@ test('rejects input that exceeds configured size limit before parsing', async ()
 test('rejects oversized converted HTML before normalization', async () => {
   let normalized = false;
   const adapter = createDocxAdapter({
-    mammoth: { convertToHtml: async () => ({ value: '123456', messages: [] }) },
+    mammoth: { images: { imgElement: handler => handler }, convertToHtml: async () => ({ value: '123456', messages: [] }) },
     htmlToNormalizedModel: async () => { normalized = true; return validNormalized(); },
     limits: { maxHtmlCharacters: 5 }
   });
@@ -80,6 +81,7 @@ test('rejects oversized converted HTML before normalization', async () => {
 test('validates normalized blocks and carries bounded parser warnings', async () => {
   const adapter = createDocxAdapter({
     mammoth: {
+      images: { imgElement: handler => handler },
       convertToHtml: async () => ({
         value: '<p>Unicode: Afaan Oromoo, አማርኛ</p>',
         messages: [{ message: 'Unsupported style was ignored.' }]
@@ -95,7 +97,7 @@ test('validates normalized blocks and carries bounded parser warnings', async ()
 
 test('rejects malformed normalizer output and invalid normalized block data', async () => {
   const malformed = createDocxAdapter({
-    mammoth: { convertToHtml: async () => ({ value: '<p>x</p>' }) },
+    mammoth: { images: { imgElement: handler => handler }, convertToHtml: async () => ({ value: '<p>x</p>' }) },
     htmlToNormalizedModel: async () => null
   });
   await assert.rejects(() => malformed.parseBuffer(Buffer.from('docx')), {
@@ -103,7 +105,7 @@ test('rejects malformed normalizer output and invalid normalized block data', as
   });
 
   const invalidBlock = createDocxAdapter({
-    mammoth: { convertToHtml: async () => ({ value: '<p>x</p>' }) },
+    mammoth: { images: { imgElement: handler => handler }, convertToHtml: async () => ({ value: '<p>x</p>' }) },
     htmlToNormalizedModel: async () => ({
       document: {},
       blocks: [{ id: 'bad', kind: 'script', text: 'x', order: 0 }]
@@ -116,13 +118,13 @@ test('rejects malformed normalizer output and invalid normalized block data', as
 
 test('rejects unknown or unsafe parser limits', () => {
   assert.throws(() => createDocxAdapter({
-    mammoth: { convertToHtml: async () => ({ value: '' }) },
+    mammoth: { images: { imgElement: handler => handler }, convertToHtml: async () => ({ value: '' }) },
     htmlToNormalizedModel: async () => validNormalized(),
     limits: { maxInputBytes: 0 }
   }), { code: 'INVALID_LIMITS' });
 
   assert.throws(() => createDocxAdapter({
-    mammoth: { convertToHtml: async () => ({ value: '' }) },
+    mammoth: { images: { imgElement: handler => handler }, convertToHtml: async () => ({ value: '' }) },
     htmlToNormalizedModel: async () => validNormalized(),
     limits: { unlimited: 999 }
   }), { code: 'INVALID_LIMITS' });
