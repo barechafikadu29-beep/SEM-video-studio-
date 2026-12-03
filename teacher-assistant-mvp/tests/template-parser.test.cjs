@@ -233,3 +233,33 @@ test('template field review controls have explicit accessible label associations
   assert.match(renderer, /req\.htmlFor=cb\.id/);
   assert.match(renderer, /Move '\+safeText\(f\.label\)/);
 });
+
+
+test('renders Markdown previews as DOM text without interpreting uploaded markup', () => {
+  const start = html.indexOf('function renderSourcePreview(sourceText,format){');
+  const end = html.indexOf('\nfunction startReview', start);
+  assert.ok(start >= 0 && end > start, 'source preview renderer must exist');
+  const renderer = html.slice(start, end);
+  const result = vm.runInNewContext(`
+    class Element {
+      constructor(tag){this.tagName=tag;this.children=[];this.textContent='';this.childNodes=this.children}
+      append(...items){this.children.push(...items)}
+      replaceChildren(...items){this.children=items;this.childNodes=this.children;this.textContent=''}
+    }
+    const host=new Element('div');
+    const elements={sourcePreview:host};
+    const $=id=>elements[id];
+    const document={createElement:tag=>new Element(tag)};
+    const safeText=v=>String(v??'').replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g,'').slice(0,5000);
+    const parseCsv=text=>text.split('\\n').map(line=>line.split(','));
+    ` + renderer + `
+    renderSourcePreview('# Objectives\\n- <img src=x onerror=alert(1)>\\n|Part|Value|\\n|---|---|\\n|Time|40 min|','md');
+    host;
+  `);
+  const tags = result.children.map(node=>node.tagName);
+  assert.deepEqual(tags,['h3','ul','table']);
+  const listText=result.children[1].children[0].textContent;
+  assert.equal(listText,'<img src=x onerror=alert(1)>');
+  assert.equal(result.children[2].children[0].children[0].children[0].textContent,'Part');
+  assert.equal(result.children[2].children[1].children[0].children[0].textContent,'Time');
+});
