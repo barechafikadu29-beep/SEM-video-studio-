@@ -68,3 +68,6 @@ A first-pass static review of the XML parser candidate is recorded in [the DOCX 
 
 
 The XML adapter now explicitly accepts XML 1.0 and rejects declared XML 1.1 package parts; the added policy tests passed in DOCX runtime workflow #177, including dependency audit, licence metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47131122843. The known DOCTYPE/entity lexical false positives remain documented and unresolved; this does not approve the parser for production uploads.
+
+
+The XML lexical pre-pass now distinguishes actual DTD declarations and entity references from declaration-like or entity-like text inside comments, CDATA and processing instructions. The XML 1.0 version policy is also explicit. DOCX runtime workflow #186 passed 194/194 tests, dependency audit, licence metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47132887495. These are development-pilot improvements only; more adversarial tests, real Word/LibreOffice fixtures and independent security review remain outstanding. DOCX upload remains disabled.
