@@ -5,8 +5,9 @@ const assert = require('node:assert/strict');
 const { normalizeHeaderFooterXml } = require('../docx-header-footer-xml-poc.cjs');
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 function xml(root, body) {
-  return Buffer.from(`<w:${root} xmlns:w="${W}">${body}</w:${root}>`, 'utf8');
+  return Buffer.from(`<w:${root} xmlns:w="${W}" xmlns:r="${R}">${body}</w:${root}>`, 'utf8');
 }
 
 test('extracts multilingual header/footer paragraphs and line breaks', () => {
