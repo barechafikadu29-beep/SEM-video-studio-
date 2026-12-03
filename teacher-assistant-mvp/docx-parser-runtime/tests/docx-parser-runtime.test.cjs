@@ -102,6 +102,16 @@ test('preserves merged table cell spans for teacher review', async () => {
   const next = model.blocks.find(block => block.kind === 'table_cell' && block.text === 'Next');
   assert.equal(next.columnSpan, undefined);
   assert.equal(next.rowSpan, undefined);
+
+  const bounded = await normalizeMammothHtml(
+    '<table><tr><td colspan="1000" rowspan="0">Bounded</td><td colspan="1001">Invalid span</td></tr></table>',
+    { parse: parse5.parse }
+  );
+  const boundedCell = bounded.blocks.find(block => block.kind === 'table_cell' && block.text === 'Bounded');
+  assert.equal(boundedCell.columnSpan, 1000);
+  assert.equal(boundedCell.rowSpan, 0);
+  const invalidCell = bounded.blocks.find(block => block.kind === 'table_cell' && block.text === 'Invalid span');
+  assert.equal(invalidCell.columnSpan, undefined);
 });
 
 test('parses a synthetic DOCX through Mammoth, parse5 and the worker boundary', async () => {
