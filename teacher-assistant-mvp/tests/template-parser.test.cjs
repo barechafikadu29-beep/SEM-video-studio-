@@ -51,8 +51,10 @@ test('detects a header-only CSV as a valid teacher-owned template', () => {
   const detectEnd = html.indexOf('\nfunction renderFields(){', detectStart);
   assert.ok(detectStart >= 0 && detectEnd > detectStart, 'template detector must exist in the builder');
   const detectorSource = html.slice(detectStart, detectEnd) + '\ndetect;';
-  const safeText = value => String(value ?? '').replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, '').slice(0, 5000);
-  const detect = vm.runInNewContext('const safeText = ' + safeText.toString() + '; const parseCsv = ' +
+  const safeStart = html.indexOf('const safeText=');
+  const safeEnd = html.indexOf('\\nfunction setStatus', safeStart);
+  const safeTextSource = html.slice(safeStart, safeEnd);
+  const detect = vm.runInNewContext(safeTextSource + '; const parseCsv = ' +
     parseCsv.toString() + '; ' + detectorSource);
   assert.deepEqual(JSON.parse(JSON.stringify(detect('Date,Grade,Subject,Learning outcomes', 'csv'))), [
     { id: 'f1', label: 'Date', type: 'Long text', required: false },
@@ -66,8 +68,10 @@ test('rejects a CSV with no usable header labels', () => {
   const detectStart = html.indexOf('function detect(text,ext){');
   const detectEnd = html.indexOf('\nfunction renderFields(){', detectStart);
   const detectorSource = html.slice(detectStart, detectEnd) + '\ndetect;';
-  const safeText = value => String(value ?? '').replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, '').slice(0, 5000);
-  const detect = vm.runInNewContext('const safeText = ' + safeText.toString() + '; const parseCsv = ' +
+  const safeStart = html.indexOf('const safeText=');
+  const safeEnd = html.indexOf('\\nfunction setStatus', safeStart);
+  const safeTextSource = html.slice(safeStart, safeEnd);
+  const detect = vm.runInNewContext(safeTextSource + '; const parseCsv = ' +
     parseCsv.toString() + '; ' + detectorSource);
   assert.throws(() => detect(', ,', 'csv'), /No clear section labels/);
 });
