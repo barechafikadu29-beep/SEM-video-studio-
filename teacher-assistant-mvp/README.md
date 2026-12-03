@@ -41,3 +41,6 @@ SEM adapts to the teacher's or school's confirmed format. It does not silently r
 ## Teacher-owned template formats
 
 The product architecture and truthful format capability matrix are documented in [`docs/SEM-TEMPLATE-IMPORT-ARCHITECTURE.md`](../docs/SEM-TEMPLATE-IMPORT-ARCHITECTURE.md). The goal is for teachers to bring their own lesson-plan structure and approve SEM's detected sections before use. TXT, Markdown and CSV are available in the browser prototype; DOCX remains an experimental backend pilot and is not enabled for upload. PDF, XLSX, PPTX, ODT, HTML, RTF and OCR are planned, not implemented.
+
+
+The browser prototype now accepts a header-only CSV as a reusable template definition, restores the teacher-approved structure after a page reload, and retains at most the 100 most recent locally saved lesson plans. It does not persist the uploaded source preview or sync local data between devices. The template builder CI check passed in runs #70 and #71: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47121635931 and https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47121716058.
