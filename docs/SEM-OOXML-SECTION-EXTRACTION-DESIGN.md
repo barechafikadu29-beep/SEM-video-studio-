@@ -248,3 +248,6 @@ This is a better-maintained and more resource-aware candidate than the previous 
 
 
 After the guard adoption and test-suite filename cleanup, GitHub Actions run **#126** (2026-12-03) again passed all 133 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47117231851. The generated lockfile now contains FXP 1.11.4 and xmldom 0.9.12, with no Saxes package entry.
+
+
+The XML parser proof-of-concept now also tests its default limits through the full `parseXmlPart` entry point—not only through the standalone guard. It rejects 129-level nesting, more than 100,000 elements, more than 256 attributes on one element, and attribute values over 65,536 characters before DOM construction. GitHub Actions run **#127** (2026-12-03) passed all 134 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47117425565
