@@ -268,3 +268,10 @@ This worker is a security experiment only. It is not imported by the production 
 
 
 The isolated XML worker tests now also cover UTF-16 multilingual XML and rejection of inputs above the default 2 MiB XML byte cap before spawning a worker. GitHub Actions run **#134** (2026-12-03) passed all 141 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47118383044
+
+
+## Normalized model header/footer metadata validation — 2026-12-03
+
+The normalized model validator now explicitly validates the section metadata added by the header/footer merge: section indexes (0–199), header/footer kind, default/first/even variant, relationship ID syntax, canonical source-part paths, wrapper-kind consistency and agreement between block and location section indexes. It also validates table depth, header-cell markers, row/column spans and block reasons. Source-part paths reject absolute paths, traversal segments, backslashes, encoded paths, URI/query/fragment syntax and NUL characters. This closes the gap where extra metadata fields were previously accepted without schema checks.
+
+GitHub Actions run **#138** (2026-12-03) passed all 145 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47118772408
