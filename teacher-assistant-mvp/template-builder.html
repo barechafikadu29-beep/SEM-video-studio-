@@ -122,7 +122,7 @@ function detect(text,ext){
  };
  if(ext==='csv'){
   const rows=parseCsv(text);if(!rows.length)throw new Error('The CSV file is empty.');
-  rows[0].forEach(addLabel);
+  rows[0].forEach(label=>addLabel(label,0));
  }else{
   const source=String(text||'').replace(/^\uFEFF/,'');
   const lines=source.split(/\r?\n/);
@@ -137,7 +137,7 @@ function detect(text,ext){
      i++;
     }
     i--;
-    if(tableRows.length)tableRows[0].forEach(addLabel);
+    if(tableRows.length)tableRows[0].forEach(label=>addLabel(label,0));
     continue;
    }
    let match=line.match(/^#{1,6}\s+(.+)$/);
