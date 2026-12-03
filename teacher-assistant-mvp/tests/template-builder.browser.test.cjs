@@ -76,6 +76,42 @@ test('JSON import preserves an additional teacher language choice through approv
   await page.close();
 });
 
+test('imported JSON metadata, guidance and table headings remain inert text', async () => {
+  const page = await openBuilder();
+  await page.evaluate(() => { window.__SEM_IMPORT_XSS__ = 0; });
+  const attack = '<img src=x onerror="window.__SEM_IMPORT_XSS__=1">';
+  const backup = {
+    format: 'SEM-template',
+    version: 1,
+    name: attack,
+    language: 'English',
+    fields: [{
+      id: 'safe-table',
+      label: attack,
+      type: 'Table (repeatable rows)',
+      required: false,
+      helpText: '<svg onload="window.__SEM_IMPORT_XSS__=1">',
+      exampleText: '<script>window.__SEM_IMPORT_XSS__=1</script>',
+      tableColumns: [attack, 'Learner activity']
+    }]
+  };
+  await page.locator('#permission').check();
+  await page.locator('#templateJsonFile').setInputFiles({
+    name: 'inert-content.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup))
+  });
+  await page.locator('#importTemplateBtn').click();
+  assert.equal(await page.locator('#detectedTitle').inputValue(), attack);
+  await page.locator('#reviewedStructure').check();
+  await page.locator('#confirmBtn').click();
+  await page.locator('#builderCard').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#answer-0 thead th').first().innerText(), attack);
+  assert.equal(await page.locator('#dynamicForm img, #dynamicForm svg, #dynamicForm script, #dynamicForm iframe').count(), 0);
+  assert.equal(await page.evaluate(() => window.__SEM_IMPORT_XSS__), 0);
+  await page.close();
+});
+
 test('uploaded text is previewed as text, not interpreted as executable HTML', async () => {
   const page = await openBuilder();
   await page.locator('#permission').check();
