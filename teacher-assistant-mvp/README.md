@@ -36,3 +36,8 @@ The GitHub file view displays source code, not the running application. To run i
 ## Product principle
 
 SEM adapts to the teacher's or school's confirmed format. It does not silently replace official sections, impose a teaching method, or change existing lesson plans when a template is revised.
+
+
+## Teacher-owned template formats
+
+The product architecture and truthful format capability matrix are documented in [`docs/SEM-TEMPLATE-IMPORT-ARCHITECTURE.md`](../docs/SEM-TEMPLATE-IMPORT-ARCHITECTURE.md). The goal is for teachers to bring their own lesson-plan structure and approve SEM's detected sections before use. TXT, Markdown and CSV are available in the browser prototype; DOCX remains an experimental backend pilot and is not enabled for upload. PDF, XLSX, PPTX, ODT, HTML, RTF and OCR are planned, not implemented.
