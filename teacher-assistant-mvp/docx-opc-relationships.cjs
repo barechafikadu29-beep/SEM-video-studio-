@@ -18,7 +18,7 @@ function decodeTargetSegment(segment) {
     fail('INVALID_RELATIONSHIP_TARGET', 'Relationship target contains invalid URI escaping.');
   }
   if (!decoded || decoded.includes('/') || decoded.includes('\\') ||
-      decoded.includes('\\u0000') || decoded.includes('%') ||
+      decoded.includes('\u0000') || decoded.includes('%') ||
       decoded.includes(':') ||
       ((decoded === '.' || decoded === '..') && segment !== decoded)) {
     fail('UNSAFE_RELATIONSHIP_TARGET', 'Relationship target contains an unsafe path segment.');
@@ -43,14 +43,14 @@ function resolveInternalTarget(sourcePart, target, targetMode) {
   }
   if (sourcePart !== '' &&
       (sourcePart.startsWith('/') || sourcePart.includes('\\') ||
-       sourcePart.includes('\\u0000') || sourcePart.includes('?') ||
+       sourcePart.includes('\u0000') || sourcePart.includes('?') ||
        sourcePart.includes('#') || sourcePart.includes('%') ||
        sourcePart.includes(':') ||
        sourcePart.split('/').some(part => !part || part === '.' || part === '..'))) {
     fail('INVALID_RELATIONSHIP_SOURCE', 'Relationship source part name is invalid.');
   }
   if (target.startsWith('/') || target.startsWith('\\') ||
-      target.includes('\\') || target.includes('\\u0000') ||
+      target.includes('\\') || target.includes('\u0000') ||
       target.includes('?') || target.includes('#') ||
       /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('//')) {
     fail('UNSAFE_RELATIONSHIP_TARGET', 'Relationship target must be a relative package URI.');
