@@ -65,6 +65,14 @@ test('preserves ordinary letters while normalizing whitespace and non-breaking s
   assert.equal(model.blocks[0].text, 'Teaching Afaan Oromoo and Amharic together');
 });
 
+test('preserves explicit line breaks as actual newlines', async () => {
+  const { normalize } = normalizerFor(doc(el('body',
+    el('p', text('Line one'), el('br'), text('Line two'))
+  )));
+  const model = await normalize('<p>fixture</p>');
+  assert.equal(model.blocks[0].text, 'Line one\nLine two');
+});
+
 test('omits active embedded content and marks images without retaining markup or attributes', async () => {
   const tree = doc(
     el('body',
