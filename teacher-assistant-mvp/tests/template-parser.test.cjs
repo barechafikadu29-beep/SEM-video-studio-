@@ -254,18 +254,19 @@ test('renders Markdown previews as DOM text without interpreting uploaded markup
     const parseCsv=text=>text.split('\\n').map(line=>line.split(','));
     ` + renderer + `
     renderSourcePreview('# Objectives\\n- <img src=x onerror=alert(1)>\\n|Part|Value|\\n|---|---|\\n|Time|40 min|','md');
-    host;
+    ({host,renderSourcePreview});
   `);
-  const tags = Array.from(result.children,node=>node.tagName);
+  const host=result.host;
+  const tags = Array.from(host.children,node=>node.tagName);
   assert.equal(tags.join(','),'h3,ul,table');
-  const listText=result.children[1].children[0].textContent;
+  const listText=host.children[1].children[0].textContent;
   assert.equal(listText,'<img src=x onerror=alert(1)>');
-  assert.equal(result.children[2].children[0].children[0].children[0].textContent,'Part');
-  assert.equal(result.children[2].children[1].children[0].children[0].textContent,'Time');
-  renderSourcePreview('Date,Subject\\nMonday,Science','csv');
-  assert.equal(result.children[0].tagName,'table');
-  assert.equal(result.children[0].children[0].children[0].children[0].textContent,'Date');
-  assert.equal(result.children[0].children[1].children[0].children[0].textContent,'Monday');
+  assert.equal(host.children[2].children[0].children[0].children[0].textContent,'Part');
+  assert.equal(host.children[2].children[1].children[0].children[0].textContent,'Time');
+  result.renderSourcePreview('Date,Subject\\nMonday,Science','csv');
+  assert.equal(host.children[0].tagName,'table');
+  assert.equal(host.children[0].children[0].children[0].children[0].textContent,'Date');
+  assert.equal(host.children[0].children[1].children[0].children[0].textContent,'Monday');
 });
 
 
