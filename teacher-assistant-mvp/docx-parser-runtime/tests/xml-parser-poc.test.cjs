@@ -35,7 +35,6 @@ test('rejects malformed XML and escalates recoverable parser diagnostics', () =>
     '<root>',
     '<root><a></root>',
     '<root a="1" a="2"/>',
-    '<root>&undefined;</root>',
     '<root></root><second/>',
     '<root><a></a\njunk></root>'
   ]) {
@@ -75,7 +74,11 @@ test('rejects invalid numeric character references and illegal XML characters', 
 });
 
 test('rejects custom entity references when DTD declarations are forbidden', () => {
-  assert.throws(() => xml('<root>&customEntity;</root>'), { code: 'XML_NOT_WELL_FORMED' });
+  for (const name of ['customEntity', 'undefined']) {
+    assert.throws(() => xml('<root>&' + name + ';</root>'), {
+      code: 'XML_ENTITY_FORBIDDEN'
+    });
+  }
 });
 
 test('rejects unbound and incorrectly rebound namespace prefixes', () => {
