@@ -30,3 +30,24 @@ The worker thread limits V8 heap and can be terminated on timeout. It is **not**
 Mammoth HTML is never rendered. External file access is disabled and source images are represented by inert empty-source placeholders. The normalized result is validated by SEM's schema guard.
 
 This is a pilot parser runtime, not yet connected to the teacher upload UI or cloud storage.
+
+
+## Restricted container pilot
+
+The container accepts one DOCX on standard input and writes only the normalized JSON model to standard output. It does not write the uploaded document to disk.
+
+Build from the repository root:
+
+```sh
+docker build -f teacher-assistant-mvp/docx-parser-runtime/Dockerfile -t sem-docx-parser .
+```
+
+Run with a read-only filesystem, no network, no Linux capabilities, non-root user, memory/CPU/PID limits and a small non-executable temporary filesystem:
+
+```sh
+docker run --rm -i --network none --read-only --cap-drop ALL \
+  --security-opt no-new-privileges --memory 256m --cpus 1 --pids-limit 32 \
+  --tmpfs /tmp:rw,noexec,nosuid,size=16m sem-docx-parser < lesson-plan.docx > normalized-plan.json
+```
+
+GitHub Actions builds this image and runs a synthetic DOCX through it with the same restrictions. This verifies the container path in CI; it does not mean a hosted upload service or teacher-facing upload screen has been deployed.
