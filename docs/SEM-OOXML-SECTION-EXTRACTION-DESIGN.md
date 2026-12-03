@@ -175,3 +175,14 @@ The combined synthetic test now parses section XML, parses the relationship part
 GitHub Actions run **#85** (2026-12-03) passed all 86 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47113831846
 
 Next, parse package-level `_rels/.rels` to identify the officeDocument relationship and verify the main document part's content type using `[Content_Types].xml`. Then wire the already bounded in-memory package-part reader to these isolated XML modules inside the worker only after the parser boundary and resource policy receive a separate review. Continue to keep the UI upload control disabled.
+
+
+## DOCX buffer metadata and header/footer pilot update — 2026-12-03
+
+The isolated `docx-buffer-metadata-pilot.cjs` now connects the bounded in-memory ZIP reader to the experimental XML metadata pipeline. It reads the four core parts (content types, package relationships, main document XML and main-document relationships), derives the section map, then reads each unique referenced header/footer part. Before decompressing the header/footer set, it checks each entry exists and checks the combined expanded-size budget against the core-part read. It requires explicit header/footer content-type overrides and verifies each part's WordprocessingML root (`w:hdr` or `w:ftr`). It never follows relationships from those parts.
+
+The current header/footer inspector counts paragraphs, tables, rows and cells and concatenates text runs in source order while preserving Unicode. It is an inspection pilot only; it does not yet normalize header/footer tables into the SEM document model, follow images, resolve fields or render layout. The synthetic ZIP fixture now tests shared header references, separate footer parts, missing parts, incorrect content types, external target rejection and aggregate expanded-size limits.
+
+GitHub Actions run **#100** (2026-12-03) passed all 109 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47114758850
+
+Next, convert inspected header/footer paragraphs and tables into bounded normalized blocks (including nested-table hierarchy), with inert placeholders/warnings for unsupported drawings and fields. Then add approved, non-sensitive real-world DOCX fixtures and review whether the parser candidate remains acceptable. Do not connect this experimental pipeline to the worker or enable UI uploads until the XML parser, content-type checks, ZIP part flow and review UI have received separate security and product approval.
