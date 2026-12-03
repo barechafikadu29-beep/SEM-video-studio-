@@ -20,8 +20,8 @@ function warningText(item) {
 function mergeHeaderFooterBlocks(model, metadata, customLimits = {}) {
   if (!model || typeof model !== 'object' || Array.isArray(model) ||
       !Array.isArray(model.blocks) || !metadata ||
-      !metadata.sectionMap || !Array.isArray(metadata.sectionMap.sections) ||
-      !Array.isArray(metadata.headerFooterParts)) {
+      !metadata.sectionMap || !Array.isArray(metadata.sectionMap.sections) || metadata.sectionMap.sections.length > 200 ||
+      !Array.isArray(metadata.headerFooterParts) || metadata.headerFooterParts.length > 64) {
     fail('INVALID_HEADER_FOOTER_MERGE_INPUT', 'Normalized model or header/footer metadata is invalid.');
   }
 
