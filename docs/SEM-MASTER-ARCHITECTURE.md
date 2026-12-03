@@ -53,6 +53,17 @@ Capture new ideas with origin, intended users and problem. Assess value, feasibi
 
 The known project is early-stage and includes a media-studio prototype. This architecture describes intended direction, not confirmed production features. AI generation, translation, voice/video rendering and social publishing integrations require inspection and verification. Teacher Network, scheduling, virtual classroom, school management and Challenge & Rewards are not confirmed implemented. Before changes, inspect code and database, preserve existing data, back up, and make small reversible changes. Avoid destructive imports and migrations.
 
+## Teacher-owned lesson-plan formats
+
+The Intelligent Teaching Assistant must support teachers and schools that use their own authorized lesson-plan formats. SEM should extract a proposed structure, show the source beside the extraction, let the teacher correct and confirm it, and then build a dynamic planner from the confirmed version. Existing plans remain pinned to the template version used to create them. Original files remain unchanged; personal templates are private by default and organization templates require role-based access.
+
+This capability is being designed in stages. The current prototype supports only TXT, Markdown and CSV locally in the browser. DOCX, XLSX, PDF, OCR, cloud file storage, sharing and original-layout export are not released.
+
+Implementation references:
+- [Template import technical design](SEM-TEMPLATE-IMPORT-TECHNICAL-DESIGN.md)
+- [Template parser implementation plan](SEM-TEMPLATE-PARSER-IMPLEMENTATION-PLAN.md)
+- [DOCX parser specification](SEM-DOCX-PARSER-SPEC.md)
+
 ## Planning note
 
 This is a living planning baseline, not a legal compliance certification, final technical specification or claim that all capabilities are available. Validate country-specific legal, privacy, education, employment, payment and child-protection requirements before launch.
