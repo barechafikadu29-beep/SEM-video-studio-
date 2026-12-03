@@ -7,6 +7,7 @@ const { preflightDocxZip } = require('../docx-zip-preflight.cjs');
 const { analyzeDocxMetadataParts } = require('./xml-metadata-pipeline.cjs');
 const { parseContentTypesPart } = require('./xml-package-metadata-extractor.cjs');
 const { inspectHeaderFooterPart } = require('./xml-header-footer-extractor.cjs');
+const { mergeHeaderFooterBlocks } = require('../docx-header-footer-model.cjs');
 
 const CORE_METADATA_PARTS = Object.freeze([
   '[Content_Types].xml',
@@ -92,4 +93,10 @@ function analyzeDocxBufferMetadata(input, readerLimits = {}, xmlOptions = {}) {
   });
 }
 
-module.exports = { analyzeDocxBufferMetadata, CORE_METADATA_PARTS };
+function mergeDocxBufferMetadata(input, normalizedBodyModel, readerLimits = {}, xmlOptions = {}) {
+  const metadata = analyzeDocxBufferMetadata(input, readerLimits, xmlOptions);
+  const model = mergeHeaderFooterBlocks(normalizedBodyModel, metadata);
+  return Object.freeze({ model, metadata });
+}
+
+module.exports = { analyzeDocxBufferMetadata, mergeDocxBufferMetadata, CORE_METADATA_PARTS };
