@@ -85,7 +85,7 @@ test('restores a bounded teacher-approved template from local browser storage', 
   const source = `
     const TEMPLATE_KEY='template-key';
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
-    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,8):[];
+    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,9):[];
     let fields=[],template={};
     const elements={};
     const localStorage={getItem:()=>${JSON.stringify(JSON.stringify(saved))}};
@@ -117,7 +117,7 @@ test('ignores malformed or oversized saved template structures', () => {
   const source = `
     const TEMPLATE_KEY='template-key';
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
-    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,8):[];
+    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,9):[];
     let fields=[],template={};
     const elements={};
     const localStorage={getItem:()=>${JSON.stringify(JSON.stringify(oversized))}};
@@ -145,7 +145,7 @@ test('imports a valid SEM template JSON backup with bounded, normalized fields',
   const parserSource = html.slice(start, end);
   const parseTemplateJson = vm.runInNewContext(safeSource + `
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
-    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,8):[];
+    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,9):[];
     ` + parserSource + '\nparseTemplateJson;');
   const result = parseTemplateJson(JSON.stringify({
     name: 'My school template',
@@ -172,7 +172,7 @@ test('rejects malformed, oversized, duplicate-ID and unsupported template JSON',
   const parserSource = html.slice(start, end);
   const parseTemplateJson = vm.runInNewContext(safeSource + `
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
-    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,8):[];
+    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,9):[];
     ` + parserSource + '\nparseTemplateJson;');
   assert.throws(() => parseTemplateJson('{broken'), /not valid JSON/);
   assert.throws(() => parseTemplateJson('x'.repeat(256*1024+1)), /no larger than 256 KB/);
@@ -198,7 +198,7 @@ test('imports a template from a supported template envelope and rejects empty or
   const parserSource = html.slice(start, end);
   const parseTemplateJson = vm.runInNewContext(safeSource + `
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
-    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,8):[];
+    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,9):[];
     ` + parserSource + '\nparseTemplateJson;');
   const nested = parseTemplateJson(JSON.stringify({template:{
     name:'Envelope template',language:'Amharic',fields:[
@@ -292,7 +292,7 @@ test('warns about blank, duplicate, unsupported and excessive template sections 
   const safeEnd=html.indexOf('\nfunction setStatus',safeStart);
   const source=html.slice(safeStart,safeEnd)+`
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
-    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,8):[];
+    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,9):[];
     `+html.slice(start,end)+'\nvalidateTemplateFields;';
   const validate=vm.runInNewContext(source);
   assert.equal(Array.from(validate([
@@ -465,7 +465,7 @@ test('imports optional teacher guidance while remaining compatible with older ba
   const safeSource = html.slice(safeStart, safeEnd);
   const parseTemplateJson = vm.runInNewContext(safeSource + `
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
-    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,8):[];
+    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,9):[];
     ` + parserSource + '\nparseTemplateJson;');
   const imported = parseTemplateJson(JSON.stringify({fields:[
     {id:'objective',label:'Objectives',type:'Long text',required:true,helpText:'Use observable verbs.'},
@@ -499,7 +499,7 @@ test('imports outline levels and defaults older template backups to the main lev
   const parserSource=html.slice(start,end),safeSource=html.slice(safeStart,safeEnd);
   const parseTemplateJson=vm.runInNewContext(safeSource+`
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
-    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,8):[];
+    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,9):[];
     `+parserSource+'\nparseTemplateJson;');
   const current=parseTemplateJson(JSON.stringify({fields:[{id:'a',label:'A',type:'Long text',required:true,level:2}]}));
   const legacy=parseTemplateJson(JSON.stringify({fields:[{id:'b',label:'B',type:'Long text',required:false}]}));
@@ -527,7 +527,7 @@ test('imports repeatable table schemas and rejects invalid column definitions', 
   const safeEnd=html.indexOf('\nfunction setStatus',safeStart);
   const helpers=vm.runInNewContext(html.slice(safeStart,safeEnd)+`
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
-    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,8):[];
+    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,9):[];
     `+html.slice(start,end)+'\nparseTemplateJson;');
   const imported=helpers(JSON.stringify({fields:[{id:'activities',label:'Activities',type:'Table (repeatable rows)',required:true,tableColumns:['Time','Teacher activity','Learner activity','Assessment']}]}));
   assert.deepEqual(Array.from(imported.fields[0].tableColumns),['Time','Teacher activity','Learner activity','Assessment']);
@@ -542,9 +542,30 @@ test('validates repeatable table column count and duplicate headings', () => {
   const safeEnd=html.indexOf('\nfunction setStatus',safeStart);
   const validate=vm.runInNewContext(html.slice(safeStart,safeEnd)+`
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
-    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,8):[];
+    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,9):[];
     `+html.slice(start,end)+'\nvalidateTemplateFields;');
   assert.equal(validate([{label:'Activities',type:'Table (repeatable rows)',tableColumns:['Time','Activity']}]).length,0);
   assert.ok(validate([{label:'Activities',type:'Table (repeatable rows)',tableColumns:['Activity']}]).some(x=>/between 2 and 8/.test(x)));
   assert.ok(validate([{label:'Activities',type:'Table (repeatable rows)',tableColumns:['Activity','activity']}]).some(x=>/duplicate/.test(x)));
+});
+
+
+test('caps repeatable table schemas at eight columns and 100 rows with bounded cell text', () => {
+  const start=html.indexOf('function normalizeTableRows(value,columnCount){');
+  const end=html.indexOf('\nfunction setStatus',start);
+  assert.ok(start>=0&&end>start,'table row normalizer must exist');
+  const normalizeRows=vm.runInNewContext(html.slice(start,end)+'\\nnormalizeTableRows;');
+  const normalized=normalizeRows(Array.from({length:120},()=>['x'.repeat(700),'value']),2);
+  assert.equal(normalized.length,100);
+  assert.equal(normalized[0][0].length,500);
+  assert.equal(normalized[0][1],'value');
+  const parseStart=html.indexOf('function parseTemplateJson(source){');
+  const parseEnd=html.indexOf('\nfunction detect(text,ext){',parseStart);
+  const safeStart=html.indexOf('function safeText(v){');
+  const safeEnd=html.indexOf('\nfunction setStatus',safeStart);
+  const parser=vm.runInNewContext(html.slice(safeStart,safeEnd)+`
+    const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
+    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,9):[];
+    `+html.slice(parseStart,parseEnd)+'\\nparseTemplateJson;');
+  assert.throws(()=>parser(JSON.stringify({fields:[{id:'wide',label:'Wide table',type:'Table (repeatable rows)',required:false,tableColumns:Array.from({length:9},(_,i)=>'Column '+i)}]})),/2 to 8 unique/);
 });
