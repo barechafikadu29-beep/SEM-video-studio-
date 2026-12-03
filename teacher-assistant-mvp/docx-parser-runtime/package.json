@@ -19,6 +19,7 @@
   "devDependencies": {
     "jszip": "3.10.2",
     "@xmldom/xmldom": "0.9.12",
-    "saxes": "6.0.0"
+    "saxes": "6.0.0",
+    "@nodable/flexible-xml-parser": "1.11.4"
   }
 }
