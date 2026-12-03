@@ -41,3 +41,21 @@ Do not rebuild or replace the prototype until the comparison is complete. Reuse 
 ## Current conclusion
 
 The project has useful prototype and planning history, but the precise source of truth is not yet reconciled across the current GitHub repository, uploaded archives and earlier Supabase-connected demo. This is a Phase 0 blocker for choosing the production architecture, not a reason to abandon prior work.
+
+## Newly confirmed current-main prototype
+
+A source file is present on the current default branch at `teacher-assistant-mvp/index.html` (blob SHA `0535b9a04eef4edabba06bff4e671983478f4cb1`). Its own visible notice says it does not sync to SEM cloud, generate AI content or publish.
+
+Source inspection confirms:
+- It is a standalone HTML/CSS/JavaScript page.
+- Lesson plans are saved in browser `localStorage` under `sem_teacher_plans_mvp_v1`.
+- It provides local JSON export and import, print, edit and delete.
+- It includes lesson context, objectives, prior knowledge, materials, teacher-chosen approach, activities, differentiation, formative assessment and reflection.
+- It offers English, Afaan Oromoo, Amharic and Tigrigna as language choices.
+- It does not implement account login, multi-user workspaces, cloud persistence, server-side authorization, AI generation, media rendering or publishing.
+
+A source review also found that the current-main renderer interpolated imported plan IDs into inline JavaScript handlers. A targeted fix has been submitted as draft PR #4; it is not merged and still needs browser regression tests. Do not treat the fix as deployed.
+
+## Reconciliation conclusion
+
+The current-main lesson planner is a local-only teacher-assistant prototype. The earlier notes describing a six-section Supabase-connected SEM Studio may refer to another version or project. They must be located separately and compared. Do not describe the current-main local planner as cloud-synced, and do not assume the historical Supabase prototype is available in this repository until its exact source and database are verified.
