@@ -172,3 +172,19 @@ test('review layout remains usable without horizontal overflow on a narrow phone
   assert.equal(dimensions.confirmVisible, true);
   await page.close();
 });
+
+
+test('teacher guidance survives review, approval and local restore, then appears beside the response field', async () => {
+  const page = await openBuilder({ width: 390, height: 844 });
+  await page.locator('#permission').check();
+  await page.locator('#sampleBtn').click();
+  await page.locator('#template-field-help-0').fill('Use measurable verbs and describe what learners will demonstrate.');
+  await page.locator('#reviewedStructure').check();
+  await page.locator('#confirmBtn').click();
+  await page.locator('#builderCard').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#dynamicForm').innerText(), /Use measurable verbs and describe what learners will demonstrate\./);
+  await page.reload();
+  await page.locator('#builderCard').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#dynamicForm').innerText(), /Use measurable verbs and describe what learners will demonstrate\./);
+  await page.close();
+});
