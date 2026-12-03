@@ -6,7 +6,7 @@
 <title>SEM | Bring Your Own Lesson-Plan Format</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#15263e;--line:#30445f;--txt:#eff5ff;--muted:#a9bad0;--gold:#f4bd50;--blue:#254467}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1220,#14243a);color:var(--txt);font:15px/1.5 system-ui,Segoe UI,Arial}.wrap{max-width:1050px;margin:auto;padding:22px}.brand{color:var(--gold);font-weight:900;letter-spacing:1px}.muted{color:var(--muted)}h1{font-size:clamp(24px,4vw,34px);margin:5px 0 14px}h2{font-size:19px;margin:0 0 12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}.notice{background:#332d1d;border:1px solid #6a5831;color:#f6dda4;padding:12px;border-radius:10px;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:12px;color:var(--muted);font-weight:700}.field input,.field textarea,.field select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#0b1728;color:white;font:inherit}.field textarea{min-height:100px}.full{grid-column:1/-1}.btn{border:0;border-radius:8px;padding:10px 14px;background:var(--gold);color:#172238;font-weight:800;cursor:pointer}.btn.alt{background:var(--blue);border:1px solid var(--line);color:white}.btn:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.item{border:1px solid var(--line);padding:12px;border-radius:9px;margin:10px 0}.item-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.pill{font-size:11px;background:#263b58;padding:3px 8px;border-radius:20px;color:#d9e7f8}.status{min-height:24px;color:#b9e8c5}.hidden{display:none!important}.field-card{display:grid;grid-template-columns:1.5fr 1fr auto;gap:8px;align-items:end}.field-card .field{margin:4px 0}.field-card input,.field-card select{min-width:0}.output{white-space:pre-wrap;background:#0b1728;border:1px solid var(--line);border-radius:8px;padding:14px;min-height:80px;max-height:260px;overflow:auto;overflow-wrap:anywhere}.footer{text-align:center;color:#7f91a8;font-size:11px;margin:25px}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1220,#14243a);color:var(--txt);font:15px/1.5 system-ui,Segoe UI,Arial}.wrap{max-width:1050px;margin:auto;padding:22px}.brand{color:var(--gold);font-weight:900;letter-spacing:1px}.muted{color:var(--muted)}h1{font-size:clamp(24px,4vw,34px);margin:5px 0 14px}h2{font-size:19px;margin:0 0 12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}.notice{background:#332d1d;border:1px solid #6a5831;color:#f6dda4;padding:12px;border-radius:10px;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:12px;color:var(--muted);font-weight:700}.field input,.field textarea,.field select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#0b1728;color:white;font:inherit}.field textarea{min-height:100px}.full{grid-column:1/-1}.btn{border:0;border-radius:8px;padding:10px 14px;background:var(--gold);color:#172238;font-weight:800;cursor:pointer}.btn.alt{background:var(--blue);border:1px solid var(--line);color:white}.btn:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.item{border:1px solid var(--line);padding:12px;border-radius:9px;margin:10px 0}.item-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.pill{font-size:11px;background:#263b58;padding:3px 8px;border-radius:20px;color:#d9e7f8}.status{min-height:24px;color:#b9e8c5}.hidden{display:none!important}.field-card{display:grid;grid-template-columns:1.5fr 1fr auto;gap:8px;align-items:end}.field-card .field{margin:4px 0}.field-card input,.field-card select{min-width:0}.output{white-space:pre-wrap;background:#0b1728;border:1px solid var(--line);border-radius:8px;padding:14px;min-height:80px;max-height:360px;overflow:auto;overflow-wrap:anywhere}.preview-doc{display:grid;gap:8px;white-space:normal}.preview-doc h3,.preview-doc h4{margin:5px 0;color:#f4bd50}.preview-doc p{margin:0}.preview-doc ul{margin:0;padding-left:22px}.preview-doc table{width:100%;border-collapse:collapse;font-size:13px}.preview-doc th,.preview-doc td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}.preview-doc th{background:#203653}.footer{text-align:center;color:#7f91a8;font-size:11px;margin:25px}
 @media(max-width:700px){.wrap{padding:12px}.grid,.field-card{grid-template-columns:1fr}.card{padding:14px}}
 </style>
 </head>
@@ -31,7 +31,7 @@
 <h2>2. Review and correct the detected structure</h2>
 <p class="muted">Edit section names, choose field types, reorder sections, or add/remove fields. This preview is your confirmation step; SEM will use only the structure you approve.</p>
 <div class="field"><label for="detectedTitle">Template title</label><input id="detectedTitle"></div>
-<div class="field"><label>Original file preview (temporary, not saved)</label><pre id="sourcePreview" class="output">No source file preview yet.</pre></div>
+<div class="field"><label>Original file preview (temporary, not saved)</label><div id="sourcePreview" class="output preview-doc" aria-label="Temporary source document preview">No source file preview yet.</div></div>
 <div id="fieldList"></div>
 <div class="actions"><button class="btn alt" id="addFieldBtn" type="button">＋ Add section</button><button class="btn" id="confirmBtn" type="button">Confirm this structure</button></div>
 </section>
@@ -143,7 +143,37 @@ function renderFields(){
   controls.append(req,up,down,del);box.append(name,typ,controls);host.append(box);
  });
 }
-function startReview(name,lang,detected,sourceText=''){template={name:name||'My lesson-plan template',language:lang||'English',sourceFormat:'sample',version:1};fields=detected;sourcePreviewText=safeText(sourceText).slice(0,12000);$('sourcePreview').textContent=sourcePreviewText||'Sample format: no uploaded source file.'; $('detectedTitle').value=template.name;renderFields();$('reviewCard').classList.remove('hidden');$('builderCard').classList.add('hidden');setStatus('fileStatus','Structure detected. Please review every section before confirming.')}
+function renderSourcePreview(sourceText,format){
+ const host=$('sourcePreview');host.replaceChildren();
+ const source=safeText(sourceText).slice(0,12000);
+ if(!source.trim()){host.textContent='No source file preview yet.';return}
+ if(format==='csv'){
+  let rows;try{rows=parseCsv(source)}catch(e){host.textContent='CSV preview unavailable: '+e.message;return}
+  const table=document.createElement('table'),thead=document.createElement('thead'),tbody=document.createElement('tbody');
+  rows.slice(0,41).forEach((row,i)=>{
+   const tr=document.createElement('tr');
+   row.slice(0,12).forEach(cell=>{const el=document.createElement(i===0?'th':'td');el.textContent=safeText(cell).slice(0,500);tr.append(el)});
+   (i===0?thead:tbody).append(tr);
+  });
+  if(rows.length>41){const note=document.createElement('p');note.textContent='Preview limited to the first 40 data rows.';host.append(note)}
+  table.append(thead,tbody);host.append(table);return;
+ }
+ const lines=source.replace(/^\uFEFF/,'').split(/\r?\n/);
+ let list=null;
+ const flushList=()=>{if(list){host.append(list);list=null}};
+ for(const raw of lines){
+  const line=raw.trim();if(!line){flushList();continue}
+  const heading=line.match(/^(#{1,4})\s+(.+)$/);
+  const bullet=line.match(/^[-*•]\s+(.+)$/);
+  const mdTable=line.startsWith('|')&&line.endsWith('|');
+  if(heading){flushList();const h=document.createElement(heading[1].length<=2?'h3':'h4');h.textContent=heading[2];host.append(h)}
+  else if(bullet){if(!list){list=document.createElement('ul')}const li=document.createElement('li');li.textContent=bullet[1];list.append(li)}
+  else{flushList();const p=document.createElement('p');p.textContent=line;host.append(p)}
+ }
+ flushList();
+ if(!host.childNodes.length)host.textContent='The source file contains no previewable text.';
+}
+function startReview(name,lang,detected,sourceText=''){template={name:name||'My lesson-plan template',language:lang||'English',sourceFormat:'sample',version:1};fields=detected;sourcePreviewText=safeText(sourceText).slice(0,12000);renderSourcePreview(sourcePreviewText,template.sourceFormat); $('detectedTitle').value=template.name;renderFields();$('reviewCard').classList.remove('hidden');$('builderCard').classList.add('hidden');setStatus('fileStatus','Structure detected. Please review every section before confirming.')}
 $('templateFile').addEventListener('change',()=>{$('analyzeBtn').disabled=!$('templateFile').files.length;setStatus('fileStatus','')});
 $('importTemplateBtn').addEventListener('click',async()=>{
  try{
@@ -174,7 +204,7 @@ $('confirmBtn').addEventListener('click',()=>{
  if(!fields.length){setStatus('fileStatus','Add at least one section before confirming.');return}
  template.name=safeText($('detectedTitle').value).trim()||'My lesson-plan template';template.language=$('templateLanguage').value;template.fields=fields;template.confirmedAt=new Date().toISOString();
  try{localStorage.setItem(TEMPLATE_KEY,JSON.stringify(template))}catch(e){setStatus('fileStatus','Could not save template structure in this browser.');return}
- sourcePreviewText='';$('sourcePreview').textContent='Source preview cleared after confirmation. The approved section structure is saved.';
+ sourcePreviewText='';$('sourcePreview').replaceChildren(document.createTextNode('Source preview cleared after confirmation. The approved section structure is saved.'));
  renderDynamicForm();$('builderCard').classList.remove('hidden');$('confirmedSummary').textContent=template.name+' • '+fields.length+' fields • '+template.language;setStatus('fileStatus','Template structure confirmed and saved in this browser.');$('builderCard').scrollIntoView({behavior:'smooth'});
 });
 function renderDynamicForm(initialValues={}){
