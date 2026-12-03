@@ -451,14 +451,14 @@ test('deduplicates repeated daily headings while preserving distinct week and da
 
 test('imports optional teacher guidance while remaining compatible with older backups', () => {
   const start = html.indexOf('function parseTemplateJson(source){');
-  const end = html.indexOf('\\nfunction detect(text,ext){', start);
+  const end = html.indexOf('\nfunction detect(text,ext){', start);
   const safeStart = html.indexOf('function safeText(v){');
-  const safeEnd = html.indexOf('\\nfunction setStatus', safeStart);
+  const safeEnd = html.indexOf('\nfunction setStatus', safeStart);
   const parserSource = html.slice(start, end);
   const safeSource = html.slice(safeStart, safeEnd);
   const parseTemplateJson = vm.runInNewContext(safeSource + `
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
-    ` + parserSource + '\\nparseTemplateJson;');
+    ` + parserSource + '\nparseTemplateJson;');
   const imported = parseTemplateJson(JSON.stringify({fields:[
     {id:'objective',label:'Objectives',type:'Long text',required:true,helpText:'Use observable verbs.'},
     {id:'date',label:'Date',type:'Date',required:false}
