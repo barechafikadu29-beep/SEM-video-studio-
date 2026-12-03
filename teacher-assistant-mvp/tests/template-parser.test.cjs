@@ -63,3 +63,71 @@ test('detects a header-only CSV as a valid teacher-owned template', () => {
     { id: 'f4', label: 'Learning outcomes', type: 'Long text', required: false }
   ]);
 });
+
+
+test('restores a bounded teacher-approved template from local browser storage', () => {
+  const restoreStart = html.indexOf('function restoreSavedTemplate(){');
+  const restoreEnd = html.indexOf('\nrenderSaved();', restoreStart);
+  assert.ok(restoreStart >= 0 && restoreEnd > restoreStart, 'saved template restore function must exist');
+  const restoreSource = html.slice(restoreStart, restoreEnd);
+  const safeStart = html.indexOf('function safeText(v){');
+  const safeEnd = html.indexOf('\nfunction setStatus', safeStart);
+  const safeSource = html.slice(safeStart, safeEnd);
+  const saved = {
+    name: 'My school format',
+    language: 'Afaan Oromoo',
+    version: 2,
+    fields: [
+      { id: 'date', label: 'Guyyaa', type: 'Date', required: true },
+      { id: 'objective', label: 'Kaayyoo barnootaa', type: 'Long text', required: false }
+    ]
+  };
+  const source = `
+    const TEMPLATE_KEY='template-key';
+    const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
+    let fields=[],template={};
+    const elements={};
+    const localStorage={getItem:()=>${JSON.stringify(JSON.stringify(saved))}};
+    const $=id=>elements[id]||(elements[id]={textContent:'',classList:{remove(){}}});
+    let rendered=false;
+    function renderDynamicForm(){rendered=true}
+    function setStatus(id,message){elements[id]=elements[id]||{};elements[id].textContent=message}
+    ` + safeSource + restoreSource + `
+    restoreSavedTemplate();
+    ({fields,template,rendered,summary:elements.confirmedSummary.textContent});
+  `;
+  const result = vm.runInNewContext(source);
+  assert.equal(result.rendered, true);
+  assert.equal(result.template.name, 'My school format');
+  assert.equal(result.template.language, 'Afaan Oromoo');
+  assert.equal(result.fields.length, 2);
+  assert.equal(result.fields[0].label, 'Guyyaa');
+  assert.match(result.summary, /restored saved template/);
+});
+
+test('ignores malformed or oversized saved template structures', () => {
+  const restoreStart = html.indexOf('function restoreSavedTemplate(){');
+  const restoreEnd = html.indexOf('\nrenderSaved();', restoreStart);
+  const restoreSource = html.slice(restoreStart, restoreEnd);
+  const safeStart = html.indexOf('function safeText(v){');
+  const safeEnd = html.indexOf('\nfunction setStatus', safeStart);
+  const safeSource = html.slice(safeStart, safeEnd);
+  const oversized = { name: 'Too many', fields: Array.from({length:61},(_,i)=>({id:'f'+i,label:'Field '+i})) };
+  const source = `
+    const TEMPLATE_KEY='template-key';
+    const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
+    let fields=[],template={};
+    const elements={};
+    const localStorage={getItem:()=>${JSON.stringify(JSON.stringify(oversized))}};
+    const $=id=>elements[id]||(elements[id]={textContent:'',classList:{remove(){}}});
+    let rendered=false;
+    function renderDynamicForm(){rendered=true}
+    function setStatus(id,message){elements[id]=elements[id]||{};elements[id].textContent=message}
+    ` + safeSource + restoreSource + `
+    restoreSavedTemplate();
+    ({fields,template,rendered});
+  `;
+  const result = vm.runInNewContext(source);
+  assert.equal(result.rendered, false);
+  assert.equal(result.fields.length, 0);
+});
