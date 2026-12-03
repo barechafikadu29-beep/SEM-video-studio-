@@ -128,3 +128,23 @@ test('rejects duplicate relationship IDs before section mapping', async () => {
   const archive = await makeDocx(document, relationships);
   assert.throws(() => extractDocxSectionMap(archive), { code: 'DUPLICATE_RELATIONSHIP_ID' });
 });
+
+
+test('maps Strict OOXML section and package relationship namespaces', async () => {
+  const strictWord = 'http://purl.oclc.org/ooxml/wordprocessingml/main';
+  const strictOfficeRel = 'http://purl.oclc.org/ooxml/officeDocument/relationships';
+  const strictPackageRel = 'http://purl.oclc.org/ooxml/package/relationships';
+  const document =
+    '<w:document xmlns:w="' + strictWord + '" xmlns:r="' + strictOfficeRel + '">' +
+    '<w:body><w:sectPr><w:headerReference w:type="default" r:id="strictHeader"/></w:sectPr></w:body>' +
+    '</w:document>';
+  const relationships =
+    '<Relationships xmlns="' + strictPackageRel + '">' +
+    '<Relationship Id="strictHeader" Type="' + strictOfficeRel + '/header" Target="header-strict.xml"/>' +
+    '</Relationships>';
+  const result = extractDocxSectionMap(await makeDocx(document, relationships));
+  assert.deepEqual(result.sections[0].references, [
+    { kind: 'header', variant: 'default', relationshipId: 'strictHeader', partName: 'word/header-strict.xml' }
+  ]);
+  assert.deepEqual(result.parts.map(part => part.partName), ['word/header-strict.xml']);
+});
