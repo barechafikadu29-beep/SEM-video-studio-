@@ -55,7 +55,7 @@ jobs:
           }
           console.log('License metadata present for all locked packages.');
           NODE
-      - name: Run DOCX parser tests
+      - name: Run DOCX parser and ZIP preflight tests
         working-directory: teacher-assistant-mvp/docx-parser-runtime
         run: npm test
       - name: Commit generated lockfile on development branch
