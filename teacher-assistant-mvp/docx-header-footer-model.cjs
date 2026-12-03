@@ -72,9 +72,10 @@ function mergeHeaderFooterBlocks(model, metadata, customLimits = {}) {
     });
   }
 
-  for (const section of metadata.sectionMap.sections) {
-    if (!section || !Number.isSafeInteger(section.sectionIndex) || section.sectionIndex < 0 ||
-        !Array.isArray(section.references)) {
+  for (let sectionPosition = 0; sectionPosition < metadata.sectionMap.sections.length; sectionPosition++) {
+    const section = metadata.sectionMap.sections[sectionPosition];
+    if (!section || section.sectionIndex !== sectionPosition ||
+        !Array.isArray(section.references) || section.references.length > 6) {
       fail('INVALID_HEADER_FOOTER_SECTION', 'Section reference metadata is malformed.');
     }
     for (const reference of section.references) {
