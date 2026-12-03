@@ -119,6 +119,27 @@ function createHtmlNormalizer({ parse } = {}) {
       return Array.isArray(node && node.childNodes) ? node.childNodes : [];
     }
 
+    function textOutsideNestedTables(node, depth = 0) {
+      if (!node || depth > 80) return '';
+      const tag = tagOf(node);
+      if (tag === 'table' && depth > 0) return '';
+      if (tag === 'br') return '\\n';
+      if (tag && IGNORED_SUBTREES.has(tag)) return '';
+      if (typeof node.value === 'string') return node.value;
+      return childrenOf(node).map(child => textOutsideNestedTables(child, depth + 1)).join('');
+    }
+
+    function walkNestedTables(node, context, depth = 0) {
+      if (!node || depth > 80) return;
+      for (const child of childrenOf(node)) {
+        if (tagOf(child) === 'table') {
+          walk(child, { ...context, tableDepth: (context.tableDepth || 1) + 1 }, depth + 1);
+        } else if (!IGNORED_SUBTREES.has(tagOf(child))) {
+          walkNestedTables(child, context, depth + 1);
+        }
+      }
+    }
+
     function walk(node, context = {}, depth = 0) {
       if (!node || depth > 80) {
         if (depth > 80) warn('Deeply nested content was truncated.');
