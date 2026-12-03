@@ -257,12 +257,12 @@ test('teacher-configured repeatable activity tables save and reopen with all row
   await page.locator('#confirmBtn').click();
   await page.locator('#builderCard').waitFor({state:'visible'});
   assert.deepEqual(await page.locator('#answer-0 thead th').allTextContents(),['Time','Teacher activity','Learner activity','Assessment','Row actions']);
-  await page.locator('input[aria-label="Activity row 1"]').fill('10 minutes');
+  await page.locator('input[aria-label="Time row 1"]').fill('10 minutes');
   await page.locator('input[aria-label="Teacher activity row 1"]').fill('Demonstrates the experiment');
   await page.locator('input[aria-label="Learner activity row 1"]').fill('Observe and record');
   await page.locator('input[aria-label="Assessment row 1"]').fill('Oral questions');
   await page.locator('#dynamicForm button:has-text("＋ Add row")').click();
-  await page.locator('input[aria-label="Activity row 2"]').fill('15 minutes');
+  await page.locator('input[aria-label="Time row 2"]').fill('15 minutes');
   await page.locator('input[aria-label="Teacher activity row 2"]').fill('Guides group work');
   await page.locator('input[aria-label="Learner activity row 2"]').fill('Complete a worksheet');
   await page.locator('input[aria-label="Assessment row 2"]').fill('Review responses');
@@ -329,8 +329,8 @@ test('repeatable table controls keep accessible names unique after removing and 
   await page.locator('#dynamicForm button:has-text("＋ Add row")').click();
   await page.locator('button[aria-label="Remove row 1 from Date"]').click();
   await page.locator('#dynamicForm button:has-text("＋ Add row")').click();
-  assert.equal(await page.locator('input[aria-label="Activity row 2"]').count(),1);
-  assert.equal(await page.locator('input[aria-label="Activity row 3"]').count(),1);
+  assert.equal(await page.locator('input[aria-label="Time row 2"]').count(),1);
+  assert.equal(await page.locator('input[aria-label="Time row 3"]').count(),1);
   await page.close();
 });
 
@@ -359,7 +359,7 @@ test('lesson-plan JSON export includes repeatable table row values', async () =>
   await page.locator('#reviewedStructure').check();
   await page.locator('#confirmBtn').click();
   await page.locator('#builderCard').waitFor({state:'visible'});
-  await page.locator('input[aria-label="Activity row 1"]').fill('20 minutes');
+  await page.locator('input[aria-label="Time row 1"]').fill('20 minutes');
   await page.locator('input[aria-label="Teacher activity row 1"]').fill('Explains the task');
   await page.locator('input[aria-label="Learner activity row 1"]').fill('Work in pairs');
   await page.locator('input[aria-label="Assessment row 1"]').fill('Peer feedback');
