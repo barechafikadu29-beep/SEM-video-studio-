@@ -1,0 +1,108 @@
+# SEM OOXML Section, Header and Footer Extraction Design
+
+**Status:** Design and dependency review; no production extraction code enabled  
+**Branch:** `sem-development`  
+**Date:** 2026-12-03
+
+## Goal
+
+Define a separate, bounded OOXML extraction path that can preserve document section boundaries and identify header/footer content without pretending that a DOCX is a flat HTML page. The work begins with synthetic fixtures. Teacher-facing DOCX upload remains disabled.
+
+## Non-goals
+
+- Pixel-perfect Word pagination or page-layout reconstruction.
+- Fetching external relationships, hyperlinks, images, templates or linked resources.
+- Executing macros, embedded objects, fields, scripts or document-supplied code.
+- Rewriting the source DOCX or inferring missing section boundaries.
+- Treating headers/footers as ordinary body paragraphs.
+- Adding an XML parser dependency before its maintenance, security, license and behavior are reviewed.
+
+## Package navigation and relationship rules
+
+A DOCX is an OPC package. The package-level relationship identifies the main document part; the main document part has its own relationship set. Relationship targets are interpreted relative to the source part when internal, while external relationships point outside the package. SEM will never dereference an external target.
+
+The implementation must:
+
+1. Run the existing ZIP metadata preflight before any part decompression.
+2. Read only a narrow allowlist of package parts needed for this feature: `[Content_Types].xml`, `_rels/.rels`, `word/document.xml`, and `word/_rels/document.xml.rels`, plus referenced header/footer parts.
+3. Enforce per-part and aggregate decompressed-byte limits before parsing XML. Enforce a maximum number of relationships and section references.
+4. Parse XML with a reviewed parser configured to reject malformed XML and prohibit DTD/entity expansion, external entities, network access and filesystem access. XML parser limits must be explicit.
+5. Require the expected relationship namespace and known relationship type URIs. Relationship IDs must be unique within their relationship set.
+6. Resolve only `TargetMode=Internal` (or the OPC default when TargetMode is absent). Reject `External`, absolute URI schemes, query/fragment components, backslashes, NULs, encoded separators, encoded dot segments, and any normalized path that escapes the package root.
+7. Resolve a part-level target relative to `word/document.xml`, then canonicalize it as a package part name. Do not pass a target to filesystem APIs or network APIs.
+8. Require each referenced part to exist exactly once in the ZIP index and to have a compatible content type. Reject duplicate part names and ambiguous targets.
+9. Treat a missing, malformed, unsupported or ambiguous relationship as a bounded warning or a hard parse error according to a documented policy; never silently substitute another part.
+
+The OPC rule that internal relationship targets are relative to their source part is documented in ECMA-376 Part 2 and Microsoft Packaging API documentation. External relationships identify resources outside the package and must not be fetched by SEM.
+
+## Section and reference model
+
+WordprocessingML section properties can occur as an intermediate section boundary inside a paragraph's paragraph properties, and as the final section properties child of the document body. The extractor must traverse the body in document order and distinguish those positions.
+
+Proposed normalized representation (schema version bump required before implementation):
+
+- `section_break`: a structural marker with a stable block ID, monotonically increasing section index, source part and source order.
+- `header` / `footer`: separate content blocks linked to a section index and a variant (`default`, `first`, or `even`), plus the relationship ID and canonical source part name.
+- Each header/footer content block contains its own ordered child blocks; it is not flattened into body text.
+- Multiple sections may reference the same header/footer part. Preserve each section-to-part reference while deduplicating the part parse internally.
+- Preserve the order in which section boundaries appear in the main document. Do not invent physical page numbers.
+- Missing references, unsupported reference types, malformed content and duplicate/ambiguous relationships must produce explicit warnings or fail closed.
+
+The model must not assume that a first-page or even-page header is displayed on every page. Those are distinct variants whose effective display depends on document settings and section configuration. This pilot records the source references only; it does not calculate final rendered page appearance.
+
+## Safe extraction scope
+
+For the first iteration, extract only textual paragraphs, headings/styles where reliably available, lists where supported, and simple tables from header/footer parts. Represent unsupported drawings, images, charts, text boxes, fields and embedded objects with inert placeholders or warnings. Never follow relationships from header/footer parts as part of this feature.
+
+No comment or tracked-change content is included in this path. No content is promoted into a teacher template automatically.
+
+## XML parser dependency review
+
+The current runtime has Mammoth and parse5, but parse5 is an HTML parser and is not the XML parser for this job. The candidate `saxes` 6.0.0 is a strict SAX-style XML parser with an ISC license and one dependency, but its release is old and independent package-health sources flag maintenance/archival concerns. It is therefore not approved for production use merely because no known direct vulnerability is listed. Evaluate maintained alternatives and test namespace handling, DTD rejection, malformed XML behavior, resource bounds, license and transitive dependencies before pinning anything.
+
+A parser choice is a separate engineering decision. Do not parse OOXML using regular expressions or a permissive HTML parser.
+
+## Synthetic fixture matrix
+
+Before implementation, tests must cover:
+
+- One section with default header and footer.
+- Two sections with different default headers and footers.
+- First-page and even-page header references.
+- One shared header part referenced by multiple sections.
+- Section properties inside paragraph properties and final body section properties.
+- Missing relationship ID, duplicate relationship ID and duplicate part name.
+- External relationship target and absent TargetMode.
+- Parent traversal, encoded traversal, encoded separators, absolute paths, URI scheme, query and fragment.
+- Referenced part missing from ZIP or incompatible content type.
+- Malformed relationship XML and malformed header/footer XML.
+- Oversized part, aggregate decompressed-byte limit and excessive relationship count.
+- Header/footer with multilingual Unicode text and nested/simple tables.
+- Unsupported drawing/image/field content represented safely without external access.
+
+Every negative fixture must assert that no external resource is requested and no filesystem path is opened.
+
+## Release gates
+
+- [ ] Select and pin a maintained XML parser after security/license review.
+- [ ] Implement a pure in-memory package-part reader behind the existing isolated worker.
+- [ ] Implement canonical internal relationship resolution with adversarial path tests.
+- [ ] Implement bounded XML parsing with DTD/entity restrictions.
+- [ ] Implement section-order traversal and header/footer relationship mapping.
+- [ ] Add normalized-model schema/version changes and dedicated tests.
+- [ ] Verify Microsoft Word and LibreOffice generated fixtures (synthetic or non-sensitive approved samples).
+- [ ] Build teacher review UI that shows body, sections, headers, footers and warnings separately.
+- [ ] Require explicit teacher confirmation before creating a reusable template.
+- [ ] Keep DOCX upload disabled until all release gates and operational controls are complete.
+
+## References
+
+- ECMA-376 Part 2, Open Packaging Conventions, relationship markup and internal/external target semantics: https://cdn.ooxml.dev/ecma-376/part2.pdf
+- Microsoft Learn, `PackageRelationship.TargetUri`, including resolution relative to the source part: https://learn.microsoft.com/en-us/dotnet/api/system.io.packaging.packagerelationship.targeturi
+- Microsoft Learn, relationships overview: https://learn.microsoft.com/en-us/previous-versions/windows/desktop/opc/relationships-overview
+- Saxes package documentation and parser behavior: https://www.npmjs.com/package/saxes
+- Saxes package health and maintenance notes: https://security.snyk.io/package/npm/saxes
+
+## Current decision
+
+This document records a design boundary and test plan only. No new XML parser dependency, ZIP extraction code, header/footer parser, upload endpoint or teacher-facing DOCX upload has been added by this decision.
