@@ -18,7 +18,8 @@ assert.ok(parseStart >= 0 && parseEnd > parseStart);
 assert.ok(validateStart >= 0 && validateEnd > validateStart);
 
 const helpers = vm.runInNewContext(safeSource + `
-  const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
+  const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
+  const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,8):[];
   ` + parseSource + '\n' + validateSource + '\n({parseTemplateJson,validateTemplateFields});');
 
 test('imports and preserves a teacher-authored example response', () => {
