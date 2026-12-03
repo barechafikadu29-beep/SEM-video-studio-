@@ -5,6 +5,7 @@ on:
       - sem-development
     paths:
       - "teacher-assistant-mvp/template-builder.html"
+      - "teacher-assistant-mvp/tests/**"
       - ".github/workflows/check-template-builder.yml"
   pull_request:
     branches:
@@ -27,6 +28,7 @@ jobs:
           print("Extracted one inline JavaScript block.")
           PY
           node --check /tmp/sem-template-builder.js
+          node --test teacher-assistant-mvp/tests/template-parser.test.cjs
       - name: Check required template workflow features
         run: |
           python - <<'PY'
