@@ -51,7 +51,7 @@ test('detects a header-only CSV as a valid teacher-owned template', () => {
   const detectEnd = html.indexOf('\nfunction renderFields(){', detectStart);
   assert.ok(detectStart >= 0 && detectEnd > detectStart, 'template detector must exist in the builder');
   const detectorSource = html.slice(detectStart, detectEnd) + '\ndetect;';
-  const safeStart = html.indexOf('const safeText=');
+  const safeStart = html.indexOf('function safeText(v){');
   const safeEnd = html.indexOf('\nfunction setStatus', safeStart);
   const safeTextSource = html.slice(safeStart, safeEnd);
   const detect = vm.runInNewContext(safeTextSource + '; const parseCsv = ' +
@@ -68,7 +68,7 @@ test('rejects a CSV with no usable header labels', () => {
   const detectStart = html.indexOf('function detect(text,ext){');
   const detectEnd = html.indexOf('\nfunction renderFields(){', detectStart);
   const detectorSource = html.slice(detectStart, detectEnd) + '\ndetect;';
-  const safeStart = html.indexOf('const safeText=');
+  const safeStart = html.indexOf('function safeText(v){');
   const safeEnd = html.indexOf('\nfunction setStatus', safeStart);
   const safeTextSource = html.slice(safeStart, safeEnd);
   const detect = vm.runInNewContext(safeTextSource + '; const parseCsv = ' +
