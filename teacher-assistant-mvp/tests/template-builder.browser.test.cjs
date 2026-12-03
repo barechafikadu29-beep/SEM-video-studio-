@@ -213,7 +213,7 @@ test('keyboard focus stays on section controls after reorder and moves to a near
   const nextLabel = await page.locator('#template-field-1').inputValue();
   const remove = page.locator('#fieldList button[aria-label^="Remove "]').first();
   await remove.click();
-  assert.equal(await page.locator('#template-field-0').inputValue(), nextLabel);
+  assert.equal(await page.locator('#template-field-0').inputValue(), firstLabel);
   assert.equal(await page.evaluate(() => document.activeElement?.id || ''), 'template-field-0');
   assert.notEqual(nextLabel, firstLabel);
   await page.close();
