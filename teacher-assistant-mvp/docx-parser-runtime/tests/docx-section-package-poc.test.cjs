@@ -93,3 +93,38 @@ test('honors bounded requested-part limits', async () => {
     partLimits: { maxPartBytes: 8 }
   }), { code: 'DOCX_PART_SIZE_LIMIT' });
 });
+
+
+test('maps even-page headers and first-page footers to distinct internal parts', async () => {
+  const document = docXml(
+    '<w:sectPr>' +
+    '<w:headerReference w:type="even" r:id="rEven"/>' +
+    '<w:footerReference w:type="first" r:id="rFirst"/>' +
+    '</w:sectPr>'
+  );
+  const relationships =
+    '<Relationships xmlns="' + P + '">' +
+    '<Relationship Id="rEven" Type="' + base + 'header" Target="headerEven.xml"/>' +
+    '<Relationship Id="rFirst" Type="' + base + 'footer" Target="footerFirst.xml"/>' +
+    '</Relationships>';
+  const result = extractDocxSectionMap(await makeDocx(document, relationships));
+  assert.deepEqual(result.sections[0].references, [
+    { kind: 'header', variant: 'even', relationshipId: 'rEven', partName: 'word/headerEven.xml' },
+    { kind: 'footer', variant: 'first', relationshipId: 'rFirst', partName: 'word/footerFirst.xml' }
+  ]);
+  assert.deepEqual(result.parts.map(part => part.partName), [
+    'word/headerEven.xml',
+    'word/footerFirst.xml'
+  ]);
+});
+
+test('rejects duplicate relationship IDs before section mapping', async () => {
+  const document = docXml('<w:sectPr><w:headerReference r:id="rH"/></w:sectPr>');
+  const relationships =
+    '<Relationships xmlns="' + P + '">' +
+    '<Relationship Id="rH" Type="' + base + 'header" Target="header1.xml"/>' +
+    '<Relationship Id="rH" Type="' + base + 'header" Target="header2.xml"/>' +
+    '</Relationships>';
+  const archive = await makeDocx(document, relationships);
+  assert.throws(() => extractDocxSectionMap(archive), { code: 'DUPLICATE_RELATIONSHIP_ID' });
+});
