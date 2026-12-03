@@ -313,3 +313,12 @@ The pilot now reads the mapped header/footer XML parts from the DOCX ZIP through
 The latest DOCX runtime workflow **#166** passed all 181 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47123788048.
 
 This remains an experimental path. It is not wired into the production worker, and the XML DOM parser has not been approved for untrusted production uploads. Real representative Word/LibreOffice fixtures, full worker isolation and security review are still release gates.
+
+
+## Isolated header/footer package worker proof-of-concept — 2026-12-03
+
+A separate worker-thread runner now executes the complete package-level header/footer extraction and normalized-model merge pilot away from its caller. Defaults are a 10 MiB input cap, 10-second parent-enforced timeout, 96 MiB old-generation heap, 24 MiB young-generation heap, 20 MiB per requested part, 50 MiB combined requested-part cap and 2 MiB per XML part. It returns only the normalized model, section/part counts, warnings and loaded-byte total. It is a standalone proof-of-concept and does not modify or replace the existing production DOCX worker.
+
+GitHub Actions run **#172** passed all 186 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47124330208.
+
+The next gate is an independent security review and representative real-world Word/LibreOffice fixtures. The candidate XML dependency is still a development dependency; uploads remain disabled.
