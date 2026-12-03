@@ -221,3 +221,12 @@ The merge contract is now explicit: existing body blocks remain first and unchan
 Large synthetic tests cover 200 sections sharing a header, unique IDs and globally increasing block order, and rejection when the merged model exceeds its 10,000-block or 1,000,000-character normalized text budgets. GitHub Actions run **#110** (2026-12-03) passed all 120 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47115680551
 
 The next engineering gate is a security-focused adversarial/fuzz pass over the XML and ZIP boundary, followed by review of the parser candidate's maintenance and memory behavior. No production worker integration or upload UI activation is authorized by these tests alone.
+
+
+## Deterministic adversarial/fuzz smoke update — 2026-12-03
+
+A deterministic, seeded mutation corpus was added for the XML and ZIP boundaries. It mutates well-formed XML documents, checks that parser failures use stable `XML_*` codes, exercises deep nesting and excessive attribute counts, and includes DTD, custom-entity, invalid numeric-reference and malformed-tag cases. A separate ZIP corpus mutates bytes in a synthetic DOCX archive and generates truncated/random byte buffers, checking that failures remain classified rather than leaking unexpected exceptions.
+
+GitHub Actions run **#111** (2026-12-03) passed all 124 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47115847450
+
+This is a deterministic smoke/fuzz corpus, not exhaustive fuzzing, formal verification, or proof of safety. The XML candidate remains a two-pass experimental parser using development-only dependencies; it is not approved for untrusted public uploads. Next work should expand the corpus with generated OPC relationship/path combinations, malformed ZIP central/local record mutations and larger synthetic section/table fixtures, then assess parser alternatives and memory/CPU behavior under container limits.
