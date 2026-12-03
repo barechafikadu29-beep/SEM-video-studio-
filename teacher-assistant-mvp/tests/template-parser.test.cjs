@@ -341,3 +341,79 @@ test('keeps the selected or imported template language visible and consistent du
   assert.match(html,/\$\('templateLanguage'\)\.value=reviewLanguage/);
   assert.match(html,/startReview\('Sample school lesson plan',\$\('templateLanguage'\)\.value/);
 });
+
+
+function loadTemplateDetector() {
+  const detectStart = html.indexOf('function detect(text,ext){');
+  const detectEnd = html.indexOf('\\nfunction validateTemplateFields', detectStart);
+  assert.ok(detectStart >= 0 && detectEnd > detectStart, 'template detector must exist');
+  const safeStart = html.indexOf('function safeText(v){');
+  const safeEnd = html.indexOf('\\nfunction setStatus', safeStart);
+  const detectorSource = html.slice(detectStart, detectEnd) + '\\ndetect;';
+  return vm.runInNewContext(html.slice(safeStart, safeEnd) +
+    '; const parseCsv = ' + parseCsv.toString() + '; ' + detectorSource);
+}
+
+test('detects numbered and nested lesson-plan headings without losing their hierarchy', () => {
+  const detect = loadTemplateDetector();
+  const result = detect([
+    '1. Lesson preparation',
+    '1.1 Learning objectives',
+    '1.2 Teaching materials',
+    '2) Teaching and learning process',
+    '2.1 Activities',
+    'II. Assessment',
+    'A. Reflection'
+  ].join('\\n'), 'txt');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.map(field => field.label))), [
+    '1. Lesson preparation',
+    '1.1 Learning objectives',
+    '1.2 Teaching materials',
+    '2) Teaching and learning process',
+    '2.1 Activities',
+    'II. Assessment',
+    'A. Reflection'
+  ]);
+});
+
+test('detects common Afaan Oromoo and Amharic lesson-plan headings', () => {
+  const detect = loadTemplateDetector();
+  const result = detect([
+    'Kaayyoo barnootaa',
+    'Meeshaalee barnootaa:',
+    'Gochaalee barattootaa:',
+    'Madaallii:',
+    'የትምህርቱ ዓላማ',
+    'የትምህርት ዝግጅት:',
+    'ግምገማ:'
+  ].join('\\n'), 'txt');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.map(field => field.label))), [
+    'Kaayyoo barnootaa',
+    'Meeshaalee barnootaa',
+    'Gochaalee barattootaa',
+    'Madaallii',
+    'የትምህርቱ ዓላማ',
+    'የትምህርት ዝግጅት',
+    'ግምገማ'
+  ]);
+});
+
+test('detects Markdown table column headings and ignores the separator row', () => {
+  const detect = loadTemplateDetector();
+  const result = detect([
+    '| Time | Teacher activity | Student activity | Assessment |',
+    '| --- | :---: | ---: | --- |',
+    '| 10 min | Explain | Discuss | Questions |'
+  ].join('\\n'), 'md');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.map(field => field.label))), [
+    'Time', 'Teacher activity', 'Student activity', 'Assessment'
+  ]);
+});
+
+test('deduplicates repeated section labels without case differences', () => {
+  const detect = loadTemplateDetector();
+  const result = detect('## Objectives\\n## objectives\\n1. Assessment\\n2. Assessment', 'md');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.map(field => field.label))), [
+    'Objectives', '1. Assessment'
+  ]);
+});
