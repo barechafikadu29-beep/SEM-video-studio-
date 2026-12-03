@@ -98,7 +98,10 @@ function resolveMainDocumentPart(rootRelationshipsXml, contentTypesXml, options 
   const relationship = officeDocumentRelationships[0];
   const partName = resolveInternalTarget('', relationship.target, relationship.targetMode);
   const contentTypes = parseContentTypesPart(contentTypesXml, options);
-  const contentType = contentTypeForPart(partName, contentTypes);
+  if (!contentTypes.overrides.has(partName)) {
+    fail('MISSING_MAIN_DOCUMENT_CONTENT_TYPE_OVERRIDE', 'Main document part must have an explicit content type override.');
+  }
+  const contentType = contentTypes.overrides.get(partName);
 
   if (contentType !== DOCX_MAIN_CONTENT_TYPE) {
     fail('UNSUPPORTED_MAIN_DOCUMENT_CONTENT_TYPE', 'Main document part is not a supported non-macro DOCX document.');
