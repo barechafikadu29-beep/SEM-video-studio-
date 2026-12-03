@@ -65,6 +65,7 @@ function preflightDocxZip(input, customLimits = {}) {
   const required = new Set(['[Content_Types].xml', '_rels/.rels', 'word/document.xml']);
   const localRanges = [];
   const localOffsets = new Set();
+  const entries = [];
 
   for (let index = 0; index < entryCount; index++) {
     if (cursor + 46 > eocd || input.readUInt32LE(cursor) !== 0x02014b50) {
@@ -171,6 +172,15 @@ function preflightDocxZip(input, customLimits = {}) {
     }
 
     localRanges.push({ start: localOffset, end: localRecordEnd });
+    entries.push(Object.freeze({
+      name,
+      method,
+      flags,
+      crc32: input.readUInt32LE(cursor + 16),
+      compressedSize,
+      expandedSize,
+      dataOffset: dataStart
+    }));
     required.delete(name);
     cursor = recordEnd;
   }
@@ -184,7 +194,11 @@ function preflightDocxZip(input, customLimits = {}) {
   }
   if (required.size) fail('NOT_A_DOCX', 'ZIP archive is missing required DOCX package parts.');
 
-  return Object.freeze({ entryCount, totalExpandedBytes: totalExpanded });
+  return Object.freeze({
+    entryCount,
+    totalExpandedBytes: totalExpanded,
+    entries: Object.freeze(entries)
+  });
 }
 
 module.exports = { preflightDocxZip, DEFAULT_LIMITS };
