@@ -57,8 +57,8 @@ function resolveInternalTarget(sourcePart, target, targetMode) {
     fail('UNSAFE_RELATIONSHIP_TARGET', 'Relationship target contains an empty path segment.');
   }
   const decodedSegments = segments.map(segment => {
-    // Encoded dot segments and encoded separators are rejected before decoding.
-    if (/%(?:2e|2f|5c)/i.test(segment)) {
+    // Encoded separators are rejected before decoding; decoded dot segments are rejected below.
+    if (/%(?:2f|5c)/i.test(segment)) {
       fail('UNSAFE_RELATIONSHIP_TARGET', 'Encoded dot segments and path separators are not allowed.');
     }
     return decodeTargetSegment(segment);
