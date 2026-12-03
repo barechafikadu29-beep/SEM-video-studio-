@@ -5,6 +5,7 @@
 const { readDocxParts } = require('./docx-in-memory-parts.cjs');
 const { extractDocxSectionMap } = require('./docx-section-package-poc.cjs');
 const { normalizeHeaderFooterXml } = require('./docx-header-footer-xml-poc.cjs');
+const { mergeHeaderFooterBlocks } = require('./docx-header-footer-model.cjs');
 
 const MAX_HEADER_FOOTER_PARTS = 64;
 
@@ -48,7 +49,19 @@ function extractDocxHeaderFooterPackage(input, options = {}) {
   });
 }
 
+function mergeDocxHeaderFooterPackage(input, normalizedBodyModel, options = {}) {
+  const extraction = extractDocxHeaderFooterPackage(input, options);
+  const model = mergeHeaderFooterBlocks(normalizedBodyModel, extraction, options.modelLimits || {});
+  return Object.freeze({
+    model,
+    sectionMap: extraction.sectionMap,
+    warnings: model.warnings,
+    loadedBytes: extraction.loadedBytes
+  });
+}
+
 module.exports = {
   extractDocxHeaderFooterPackage,
+  mergeDocxHeaderFooterPackage,
   MAX_HEADER_FOOTER_PARTS
 };
