@@ -251,3 +251,10 @@ After the guard adoption and test-suite filename cleanup, GitHub Actions run **#
 
 
 The XML parser proof-of-concept now also tests its default limits through the full `parseXmlPart` entry point—not only through the standalone guard. It rejects 129-level nesting, more than 100,000 elements, more than 256 attributes on one element, and attribute values over 65,536 characters before DOM construction. GitHub Actions run **#127** (2026-12-03) passed all 134 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47117425565
+
+
+## XML encoding compatibility update — 2026-12-03
+
+The XML proof-of-concept now accepts UTF-8 and UTF-16 XML parts with valid byte-order marks and matching declarations, rejects unsupported encodings, rejects mismatched declarations/BOMs, and rejects UTF-16 byte streams without a BOM. The tests include UTF-16 little-endian and big-endian multilingual content. This avoids an unnecessary UTF-8-only restriction on otherwise valid OPC XML parts while retaining fatal decoding and the existing byte cap.
+
+GitHub Actions run **#130** (2026-12-03) passed all 136 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47117898894
