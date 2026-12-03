@@ -208,3 +208,19 @@ test('teacher can correct a detected section outline level before confirming', a
   assert.match(await page.locator('#dynamicForm .field').first().getAttribute('style'),/margin-inline-start:\s*28px/);
   await page.close();
 });
+
+
+test('teacher-authored example responses appear in the form and survive local restore', async () => {
+  const page = await openBuilder({ width: 390, height: 844 });
+  await page.locator('#permission').check();
+  await page.locator('#sampleBtn').click();
+  await page.locator('#template-field-example-0').fill('Learners identify three measurable outcomes.');
+  await page.locator('#reviewedStructure').check();
+  await page.locator('#confirmBtn').click();
+  await page.locator('#builderCard').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#dynamicForm').innerText(), /Example response: Learners identify three measurable outcomes\./);
+  await page.reload();
+  await page.locator('#builderCard').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#dynamicForm').innerText(), /Example response: Learners identify three measurable outcomes\./);
+  await page.close();
+});
