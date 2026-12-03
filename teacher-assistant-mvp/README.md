@@ -114,3 +114,6 @@ The teacher's editable section labels, answer-type selectors and required checkb
 
 
 Preview initialization now receives the detected source format before rendering. CSV uploads therefore use the bounded CSV table preview immediately, rather than briefly falling back to the plain-text renderer. Regression coverage checks the format handoff and exercises Markdown rendering with a lightweight DOM model, including a markup-like string that must remain inert text.
+
+
+Before approval, the template builder now warns about blank section labels, duplicate labels (case-insensitive), unsupported answer types and templates exceeding 60 sections. It keeps the teacher in the review step until these issues are corrected instead of silently dropping blank fields. The add-section control also enforces the same 60-section limit.
