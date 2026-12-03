@@ -4,8 +4,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const JSZip = require('jszip');
 const {
-  analyzeDocxBufferMetadata
+  analyzeDocxBufferMetadata,
+  mergeDocxBufferMetadata
 } = require('../docx-buffer-metadata-pilot.cjs');
+const { validateDocxModel } = require('../../docx-normalized-model.cjs');
 
 const OPC_REL_NS = 'http://schemas.openxmlformats.org/package/2006/relationships';
 const CONTENT_TYPES_NS = 'http://schemas.openxmlformats.org/package/2006/content-types';
@@ -115,4 +117,26 @@ test('enforces aggregate core plus header/footer expanded-size limit', async () 
     () => analyzeDocxBufferMetadata(input, { maxTotalBytes: core.totalBytes + 1 }),
     { code: 'DOCX_PART_TOTAL_LIMIT' }
   );
+});
+
+
+test('merges the bounded DOCX header/footer metadata into a normalized body model', async () => {
+  const input = await syntheticDocx();
+  const bodyModel = {
+    schemaVersion: 1,
+    source: { format: 'docx', parser: 'Mammoth', parserVersion: '1.13.0' },
+    document: { title: 'Synthetic lesson' },
+    blocks: [{ id: 'body-0', kind: 'paragraph', text: 'Lesson body', order: 0 }]
+  };
+  const result = mergeDocxBufferMetadata(input, bodyModel);
+  assert.equal(bodyModel.blocks.length, 1);
+  assert.ok(result.model.blocks.length > bodyModel.blocks.length);
+  assert.ok(result.model.blocks.some(block =>
+    block.headerFooterKind === 'header' && block.text === 'Header'
+  ));
+  assert.ok(result.model.blocks.some(block =>
+    block.headerFooterKind === 'footer' && block.text === 'Footer'
+  ));
+  assert.equal(validateDocxModel(result.model), true);
+  assert.equal(result.metadata.mainDocument.partName, 'word/document.xml');
 });
