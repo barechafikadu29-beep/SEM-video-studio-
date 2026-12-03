@@ -46,7 +46,7 @@ test('rejects invalid UTF-8 and non-Buffer inputs', () => {
   assert.throws(() => parseXmlPart('not a buffer'), { code: 'INVALID_XML_INPUT' });
   assert.throws(
     () => parseXmlPart(Buffer.from([0x3c, 0x72, 0x3e, 0xff, 0x3c, 0x2f, 0x72, 0x3e])),
-    { code: 'INVALID_XML_ENCODING' }
+    { code: 'XML_INVALID_ENCODING' }
   );
 });
 
@@ -127,4 +127,51 @@ test('applies default XML resource limits before constructing the DOM', () => {
 
   const longAttribute = '<root a="' + 'x'.repeat(65537) + '"/>';
   assert.throws(() => xml(longAttribute), { code: 'XML_ATTRIBUTE_VALUE_LIMIT' });
+});
+
+
+function encodeUtf16LeWithBom(source) {
+  return Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(source, 'utf16le')]);
+}
+
+function encodeUtf16BeWithBom(source) {
+  const littleEndian = Buffer.from(source, 'utf16le');
+  const bigEndian = Buffer.from(littleEndian);
+  for (let i = 0; i < bigEndian.length; i += 2) {
+    bigEndian[i] = littleEndian[i + 1];
+    bigEndian[i + 1] = littleEndian[i];
+  }
+  return Buffer.concat([Buffer.from([0xfe, 0xff]), bigEndian]);
+}
+
+test('accepts OPC UTF-8 and UTF-16 XML encodings with matching declarations', () => {
+  const utf8 = Buffer.from('<?xml version="1.0" encoding="UTF-8"?><root>hello</root>', 'utf8');
+  const utf16le = encodeUtf16LeWithBom('<?xml version="1.0" encoding="UTF-16"?><root>Afaan Oromoo</root>');
+  const utf16be = encodeUtf16BeWithBom('<?xml version="1.0" encoding="UTF-16"?><root>አማርኛ</root>');
+  assert.equal(parseXmlPart(utf8).documentElement.textContent, 'hello');
+  assert.equal(parseXmlPart(utf16le).documentElement.textContent, 'Afaan Oromoo');
+  assert.equal(parseXmlPart(utf16be).documentElement.textContent, 'አማርኛ');
+});
+
+test('rejects unsupported XML encodings, missing UTF-16 BOMs and declaration mismatches', () => {
+  assert.throws(
+    () => parseXmlPart(Buffer.from('<?xml version="1.0" encoding="ISO-8859-1"?><root/>')),
+    { code: 'XML_UNSUPPORTED_ENCODING' }
+  );
+  assert.throws(
+    () => parseXmlPart(Buffer.from('<?xml version="1.0" encoding="UTF-16"?><root/>')),
+    { code: 'XML_ENCODING_MISMATCH' }
+  );
+  assert.throws(
+    () => parseXmlPart(Buffer.from([0x3c, 0x00, 0x3f, 0x00, 0x78, 0x00, 0x6d, 0x00])),
+    { code: 'XML_INVALID_ENCODING' }
+  );
+  assert.throws(
+    () => parseXmlPart(encodeUtf16LeWithBom('<?xml version="1.0" encoding="UTF-8"?><root/>')),
+    { code: 'XML_ENCODING_MISMATCH' }
+  );
+  assert.throws(
+    () => parseXmlPart(encodeUtf16LeWithBom('<?xml version="1.0" encoding="UTF-16LE"?><root/>')),
+    { code: 'XML_UNSUPPORTED_ENCODING' }
+  );
 });
