@@ -103,7 +103,7 @@ test('parses a bounded deep namespace chain without quadratic namespace copying'
   const closing = Array.from({ length: depth }, (_, i) =>
     '</n' + (depth - i - 1) + ':node>'
   ).join('');
-  const document = xml(opening + 'lesson' + closing);
+  const document = xml(opening + 'lesson' + closing, { resourceLimits: { maxDepth: 512 } });
   assert.equal(document.documentElement.localName, 'node');
   assert.equal(document.getElementsByTagNameNS('urn:n399', 'node').length, 1);
 });
