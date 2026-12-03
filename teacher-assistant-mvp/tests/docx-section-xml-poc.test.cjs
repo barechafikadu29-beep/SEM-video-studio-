@@ -83,13 +83,18 @@ test('rejects multiple body section properties and a non-final body sectPr', () 
   )), { code: 'BODY_SECTION_PROPERTIES_NOT_LAST' });
 });
 
-test('rejects duplicate section reference variants and misplaced paragraph sectPr', () => {
+test('rejects duplicate section reference variants and warns on noncanonical paragraph property order', () => {
   assert.throws(() => extractDocxSections(xml(
     '<w:sectPr><w:headerReference r:id="r1"/><w:headerReference r:id="r2"/></w:sectPr>'
   )), { code: 'DUPLICATE_SECTION_REFERENCE' });
-  assert.throws(() => extractDocxSections(xml(
+  const result = extractDocxSections(xml(
     '<w:p><w:pPr><w:sectPr/><w:spacing w:after="0"/></w:pPr></w:p>'
-  )), { code: 'PARAGRAPH_SECTION_PROPERTIES_NOT_LAST' });
+  ));
+  assert.deepEqual(result.warnings, [{
+    code: 'NONCANONICAL_PARAGRAPH_PROPERTY_ORDER',
+    sectionIndex: 0,
+    trailingWordPropertyNames: ['spacing']
+  }]);
 });
 
 test('enforces the maximum section count', () => {

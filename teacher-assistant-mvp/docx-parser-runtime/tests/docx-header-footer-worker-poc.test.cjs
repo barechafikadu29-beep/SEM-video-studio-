@@ -62,14 +62,7 @@ test('parses and merges DOCX header/footer content inside a bounded worker', asy
 
 
 function libreOfficeFixture() {
-  const fixtureDir = path.join(__dirname, 'fixtures');
-  const names = [
-    'part1', 'part2a', 'part2b', 'part3', 'part4a', 'part4b'
-  ];
-  const encoded = names.map(name =>
-    fs.readFileSync(path.join(fixtureDir, 'libreoffice-two-section.' + name + '.b64'), 'utf8').trim()
-  ).join('');
-  const buffer = Buffer.from(encoded, 'base64');
+  const buffer = fs.readFileSync(path.join(__dirname, 'fixtures', 'libreoffice-two-section.docx'));
   assert.equal(buffer.length, 6503);
   assert.equal(
     crypto.createHash('sha256').update(buffer).digest('hex'),
@@ -79,7 +72,8 @@ function libreOfficeFixture() {
 }
 
 test('parses a genuine LibreOffice-generated two-section multilingual DOCX fixture', async () => {
-  const result = await parseDocxHeaderFooterBufferInWorker(libreOfficeFixture(), bodyModel());
+  const fixture = libreOfficeFixture();
+  const result = await parseDocxHeaderFooterBufferInWorker(fixture, bodyModel());
   assert.equal(result.sectionCount, 2);
   assert.equal(result.uniqueHeaderFooterPartCount, 8);
   assert.ok(result.loadedHeaderFooterBytes > 0);

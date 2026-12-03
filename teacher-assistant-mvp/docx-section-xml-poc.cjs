@@ -133,8 +133,25 @@ function extractDocxSections(xmlBuffer, options = {}) {
     if (!sectionNodes.length) continue;
 
     const pPrChildren = elementChildren(paragraphProperties[0]);
-    if (pPrChildren[pPrChildren.length - 1] !== sectionNodes[0]) {
-      fail('PARAGRAPH_SECTION_PROPERTIES_NOT_LAST', 'Paragraph section properties must be the last paragraph-property element.');
+    const sectionPosition = pPrChildren.indexOf(sectionNodes[0]);
+    const trailingWordProperties = pPrChildren.slice(sectionPosition + 1)
+      .filter(node => WORD_NAMESPACES.has(node.namespaceURI));
+    if (trailingWordProperties.length) {
+      warnings.push({
+        code: 'NONCANONICAL_PARAGRAPH_PROPERTY_ORDER',
+        sectionIndex: sections.length,
+        trailingWordPropertyNames: trailingWordProperties
+          .slice(0, 8)
+          .map(node => String(node.localName || 'unknown').slice(0, 40))
+      });
+    }
+    const trailingForeignProperties = pPrChildren.slice(sectionPosition + 1)
+      .filter(node => !WORD_NAMESPACES.has(node.namespaceURI));
+    if (trailingForeignProperties.length) {
+      warnings.push({
+        code: 'IGNORED_FOREIGN_PARAGRAPH_PROPERTY_EXTENSION',
+        sectionIndex: sections.length
+      });
     }
     if (sections.length >= MAX_SECTIONS - 1) {
       fail('SECTION_LIMIT', 'Document exceeds the supported section limit.');
