@@ -72,10 +72,10 @@ function createHtmlNormalizer({ parse } = {}) {
 
     function cleanText(value) {
       return value
-        .replace(/\\u00a0/g, ' ')
-        .replace(/[\\t\\f\\v ]+/g, ' ')
-        .replace(/ *\\n */g, '\\n')
-        .replace(/\\n{3,}/g, '\\n\\n')
+        .replace(/\u00a0/g, ' ')
+        .replace(/[\t\f\v ]+/g, ' ')
+        .replace(/ *\n */g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
         .trim();
     }
 
