@@ -79,7 +79,7 @@ The existing normalized-model validator currently checks the schema and bounded 
 - Normalized DOCX model validator: implemented as a schema guard.
 - DOCX parser adapter boundary: implemented with input/output bounds, external file access disabled, inert image conversion, normalized-model validation and tests using a stub converter.
 - Structural HTML normalizer: implemented in `docx-html-normalizer.cjs`; maps headings, paragraphs, lists, tables and cells, preserves Unicode, omits active embedded content, and applies bounded output checks. Its parser is injected for tests; production entry point lazy-loads parse5.
-- Normalizer tests: implemented with synthetic parser trees. These validate mapping logic but do not yet exercise the real parse5 package.
+- Normalizer tests: implemented with synthetic parser trees. The current GitHub Actions run passed all 32 Node tests; these validate mapping logic but do not yet exercise the real parse5 package.
 - The adapter still requires an isolated runtime; Mammoth 1.13.0 and parse5 8.1.1 are not installed, and there is no committed dependency lockfile.
 - Actual DOCX ZIP/XML extraction from a real Word file: **not implemented**.
 - Parser worker/service, dependency, upload API, cloud storage and teacher DOCX review UI: **not implemented**.
