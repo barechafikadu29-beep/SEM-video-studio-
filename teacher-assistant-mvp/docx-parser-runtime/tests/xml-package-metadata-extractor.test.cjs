@@ -2,6 +2,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { extractSectionDescriptors } = require('../xml-section-extractor.cjs');
+const { parseRelationshipsPart } = require('../xml-relationships-extractor.cjs');
+const { buildSectionMap } = require('../../docx-section-map.cjs');
 const {
   parseContentTypesPart,
   resolveMainDocumentPart,
@@ -117,4 +120,42 @@ test('rejects malformed content type roots and unsupported child elements', () =
   assert.throws(() => parseContentTypesPart(contentTypes('<Unexpected/>')), {
     code: 'UNSUPPORTED_CONTENT_TYPE_ELEMENT'
   });
+});
+
+
+test('connects package metadata, section XML, document relationships and section mapping', () => {
+  const main = resolveMainDocumentPart(
+    rootRelationships(
+      '<Relationship Id="rDoc" Type="' + OFFICE_REL + '" Target="word/document.xml"/>'
+    ),
+    contentTypes(
+      '<Override PartName="/word/document.xml" ContentType="' + DOCX_MAIN_CONTENT_TYPE + '"/>'
+    )
+  );
+  assert.equal(main.partName, 'word/document.xml');
+
+  const wordNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const relNs = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const document = Buffer.from(
+    '<w:document xmlns:w="' + wordNs + '" xmlns:r="' + relNs + '">' +
+      '<w:body><w:p><w:pPr><w:sectPr>' +
+        '<w:headerReference w:type="default" r:id="rHeader"/>' +
+      '</w:sectPr></w:pPr></w:p>' +
+      '<w:sectPr><w:footerReference w:type="default" r:id="rFooter"/></w:sectPr>' +
+      '</w:body></w:document>',
+    'utf8'
+  );
+  const sections = extractSectionDescriptors(document);
+  const documentRelationships = parseRelationshipsPart(Buffer.from(
+    '<Relationships xmlns="' + REL_NS + '">' +
+      '<Relationship Id="rHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>' +
+      '<Relationship Id="rFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>' +
+    '</Relationships>',
+    'utf8'
+  ));
+  const mapped = buildSectionMap(sections.sections, documentRelationships);
+  assert.equal(mapped.sections.length, 2);
+  assert.equal(mapped.parts.length, 2);
+  assert.equal(mapped.parts[0].partName, 'word/header1.xml');
+  assert.equal(mapped.parts[1].partName, 'word/footer1.xml');
 });
