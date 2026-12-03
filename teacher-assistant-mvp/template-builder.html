@@ -161,7 +161,7 @@ function getPlans(){try{const x=JSON.parse(localStorage.getItem(PLANS_KEY)||'[]'
 $('savePlanBtn').addEventListener('click',()=>{
  if(!$('dynamicForm').reportValidity())return;
  const plan={id:'plan-'+Date.now(),templateName:template.name,templateVersion:template.version||1,language:template.language,fields:fields.map(f=>({...f})),values:collectValues(),savedAt:new Date().toISOString()};
- try{const plans=getPlans();plans.unshift(plan);localStorage.setItem(PLANS_KEY,JSON.stringify(plans));setStatus('planStatus','Plan saved in this browser.');renderSaved()}catch(e){setStatus('planStatus','Could not save. Browser storage may be full. Export your work or remove old local data.')}
+ try{const plans=getPlans();plans.unshift(plan);if(plans.length>100)plans.length=100;localStorage.setItem(PLANS_KEY,JSON.stringify(plans));setStatus('planStatus','Plan saved in this browser.');renderSaved()}catch(e){setStatus('planStatus','Could not save. Browser storage may be full. Export your work or remove old local data.')}
 });
 $('exportPlanBtn').addEventListener('click',()=>{
  const data={template,plan:{templateName:template.name,templateVersion:template.version||1,language:template.language,fields,values:collectValues(),exportedAt:new Date().toISOString()}};
