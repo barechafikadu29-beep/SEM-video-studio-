@@ -199,6 +199,26 @@ test('teacher review controls expose accessible labels and support keyboard appr
 });
 
 
+test('keyboard focus stays on section controls after reorder and moves to a nearby field after removal', async () => {
+  const page = await openBuilder();
+  await page.locator('#permission').check();
+  await page.locator('#sampleBtn').click();
+
+  const moveDown = page.locator('#fieldList button[aria-label^="Move "]').filter({ hasText: '↓' }).nth(0);
+  const focusKey = await moveDown.getAttribute('data-focus-key');
+  await moveDown.click();
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.focusKey || ''), focusKey);
+
+  const firstLabel = await page.locator('#template-field-0').inputValue();
+  const nextLabel = await page.locator('#template-field-1').inputValue();
+  const remove = page.locator('#fieldList button[aria-label^="Remove "]').first();
+  await remove.click();
+  assert.equal(await page.locator('#template-field-0').inputValue(), nextLabel);
+  assert.equal(await page.evaluate(() => document.activeElement?.id || ''), 'template-field-0');
+  assert.notEqual(nextLabel, firstLabel);
+  await page.close();
+});
+
 test('review layout remains usable without horizontal overflow on a narrow phone screen', async () => {
   const page = await openBuilder({ width: 320, height: 740 });
   await page.locator('#permission').check();
