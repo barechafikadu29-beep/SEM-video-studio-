@@ -27,7 +27,7 @@ Provide authentication, role-based access and server-side workspace isolation. R
 Capture subject, grade/age band, topic, curriculum reference, duration, language and learning objectives. Long-term design should accommodate KG through secondary levels; the MVP should begin with a testable subset. Ask the teacher to resolve uncertain information rather than inventing it.
 
 ### FR-04 — Teaching content
-Support teacher-selected outputs such as explanations, worked examples, stories, activities, visual briefs, narration scripts, quizzes and video scripts. Keep source references and objectives attached. Mark generated material as draft and allow different teaching approaches.
+For the MVP, support teacher-selected outputs such as explanations, worked examples, stories, activities, visual briefs, narration scripts, quizzes and video scripts. Long-term formats may include pictures, animation/3D explanations, songs/music, drama, interactive learning activities and full video lessons, subject to rights, safety, accessibility and cost review. Keep source references and objectives attached. Mark generated material as draft and allow different teaching approaches.
 
 ### FR-05 — Languages
 Initial language scope: English, Afaan Oromoo, Amharic and Tigrigna. Keep language configuration extensible so additional languages and locales can be added. Store language metadata per version and support human terminology and language review for all four initial languages. Machine translation is not final approval.
