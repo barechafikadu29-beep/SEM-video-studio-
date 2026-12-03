@@ -230,3 +230,6 @@ A deterministic, seeded mutation corpus was added for the XML and ZIP boundaries
 GitHub Actions run **#111** (2026-12-03) passed all 124 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47115847450
 
 This is a deterministic smoke/fuzz corpus, not exhaustive fuzzing, formal verification, or proof of safety. The XML candidate remains a two-pass experimental parser using development-only dependencies; it is not approved for untrusted public uploads. Next work should expand the corpus with generated OPC relationship/path combinations, malformed ZIP central/local record mutations and larger synthetic section/table fixtures, then assess parser alternatives and memory/CPU behavior under container limits.
+
+
+The resource guard now has default-boundary regression tests as well as small-limit unit tests: it rejects more than 100,000 elements, more than 20,000 total attributes, attribute values over 65,536 characters, and aggregate text over 2 MiB. GitHub Actions run **#113** (2026-12-03) passed all 125 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47116079542
