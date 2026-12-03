@@ -130,6 +130,23 @@ function detect(text,ext){
  if(!labels.length)throw new Error('No clear section labels were detected. Try a template with headings (for example, ## Objectives) or labels ending in a colon (Objectives:). You can also add sections manually.');
  return labels.map((label,i)=>({id:'f'+(i+1),label,type:'Long text',required:false}));
 }
+function validateTemplateFields(candidateFields){
+ const issues=[];
+ if(!Array.isArray(candidateFields)||candidateFields.length<1)issues.push('Add at least one section before confirming.');
+ if(Array.isArray(candidateFields)&&candidateFields.length>60)issues.push('A template can contain no more than 60 sections.');
+ const labels=new Set();
+ (Array.isArray(candidateFields)?candidateFields:[]).forEach((field,index)=>{
+  const label=safeText(field&&field.label).trim();
+  if(!label)issues.push('Section '+(index+1)+' needs a label.');
+  else{
+   const key=label.toLocaleLowerCase();
+   if(labels.has(key))issues.push('The section label "'+label+'" is repeated. Give each section a distinct label.');
+   labels.add(key);
+  }
+  if(!field||!allowedTypes.includes(field.type))issues.push('Section '+(index+1)+' has an unsupported answer type.');
+ });
+ return issues;
+}
 function renderFields(){
  const host=$('fieldList');host.replaceChildren();
  fields.forEach((f,i)=>{
@@ -210,10 +227,11 @@ $('analyzeBtn').addEventListener('click',async()=>{
 });
 $('sampleBtn').addEventListener('click',()=>{if(!$('permission').checked){setStatus('fileStatus','Confirm that you have permission to use the sample format.');return}
  $('templateName').value='Sample school lesson plan';startReview('Sample school lesson plan','English',['Date:','Grade and section:','Subject:','Unit and topic:','Learning outcomes:','Teaching and learning materials:','Lesson introduction:','Teacher activities:','Learner activities:','Assessment:','Reflection:'].map((label,i)=>({id:'f'+(i+1),label:label.replace(/:$/,''),type:'Long text',required:i<5})))});
-$('addFieldBtn').addEventListener('click',()=>{fields.push({id:'f'+(fields.length+1)+'-'+Date.now(),label:'New section',type:'Long text',required:false});renderFields()});
+$('addFieldBtn').addEventListener('click',()=>{if(fields.length>=60){setStatus('fileStatus','A template can contain no more than 60 sections.');return}fields.push({id:'f'+(fields.length+1)+'-'+Date.now(),label:'New section',type:'Long text',required:false});renderFields()});
 $('confirmBtn').addEventListener('click',()=>{
- fields=fields.map((f,i)=>({...f,label:safeText(f.label).trim(),id:f.id||'f'+i})).filter(f=>f.label);
- if(!fields.length){setStatus('fileStatus','Add at least one section before confirming.');return}
+ fields=fields.map((f,i)=>({...f,label:safeText(f.label).trim(),id:f.id||'f'+i}));
+ const issues=validateTemplateFields(fields);
+ if(issues.length){setStatus('fileStatus','Please correct these template issues: '+issues.join(' '));return}
  template.name=safeText($('detectedTitle').value).trim()||'My lesson-plan template';template.language=$('templateLanguage').value;template.fields=fields;template.confirmedAt=new Date().toISOString();
  try{localStorage.setItem(TEMPLATE_KEY,JSON.stringify(template))}catch(e){setStatus('fileStatus','Could not save template structure in this browser.');return}
  sourcePreviewText='';$('sourcePreview').replaceChildren(document.createTextNode('Source preview cleared after confirmation. The approved section structure is saved.'));
