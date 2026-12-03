@@ -79,3 +79,26 @@ test('rejects malformed warning metadata', () => {
   model.blocks[0].warnings = ['x'.repeat(301)];
   assert.throws(() => validateDocxModel(model), { code: 'INVALID_WARNINGS' });
 });
+
+test('rejects duplicate block identifiers and order values', () => {
+  const duplicateId = validModel();
+  duplicateId.blocks.push({ ...duplicateId.blocks[0], order: 1 });
+  assert.throws(() => validateDocxModel(duplicateId), { code: 'DUPLICATE_BLOCK_ID' });
+  const duplicateOrder = validModel();
+  duplicateOrder.blocks.push({ id: 'block-002', kind: 'paragraph', text: 'Second', order: 0 });
+  assert.throws(() => validateDocxModel(duplicateOrder), { code: 'DUPLICATE_BLOCK_ORDER' });
+});
+
+test('rejects Windows-style and URI-like package part references', () => {
+  const windowsPath = validModel();
+  windowsPath.blocks[0].location.part = 'word\\\\..\\\\outside.xml';
+  assert.throws(() => validateDocxModel(windowsPath), { code: 'INVALID_LOCATION' });
+  const uriPath = validModel();
+  uriPath.blocks[0].location.part = 'file:outside.xml';
+  assert.throws(() => validateDocxModel(uriPath), { code: 'INVALID_LOCATION' });
+});
+
+test('rejects invalid custom validation limits', () => {
+  assert.throws(() => validateDocxModel(validModel(), { maxBlocks: -1 }), { code: 'INVALID_LIMITS' });
+  assert.throws(() => validateDocxModel(validModel(), { maxTotalText: Infinity }), { code: 'INVALID_LIMITS' });
+});
