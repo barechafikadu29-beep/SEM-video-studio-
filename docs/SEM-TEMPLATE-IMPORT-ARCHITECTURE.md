@@ -36,7 +36,7 @@ The parser must not execute macros, scripts, formulas, external relationships, e
 |---|---|---|
 | TXT | Available in Phase A browser prototype | Plain-text headings and labels |
 | Markdown | Available in Phase A browser prototype | Heading/list/table structure |
-| CSV | Available in Phase A browser prototype | Header row and tabular fields |
+| CSV | Available in Phase A browser prototype; a header-only file can define a reusable template | Header row and tabular fields |
 | DOCX | Experimental parser and header/footer pilot; **not enabled in the UI or production worker** | Sandboxed OOXML adapter |
 | PDF | Planned | Text/layout extraction; OCR only when explicitly selected |
 | XLSX | Planned | Worksheet, cell, table and formula-as-text adapter; never execute formulas |
@@ -95,7 +95,8 @@ The preview is not a promise of exact page-layout preservation. Exact-layout exp
 
 Implemented and verified in the development branch:
 
-- Browser-only TXT, Markdown and CSV template detection and teacher review prototype.
+- Browser-only TXT, Markdown and CSV template detection and teacher review prototype, including a header-only CSV template path.
+- Confirmed template schemas are restored on page reload from local browser storage; the original source preview is not persisted. The browser prototype retains up to 100 recent lesson plans and does not sync them across devices.
 - DOCX ZIP preflight, bounded in-memory part reader, XML guard candidate, section/relationship extraction pilot, header/footer block inspection and normalized-model merge helper.
 - DOCX security/format tests and restricted CI container checks.
 
