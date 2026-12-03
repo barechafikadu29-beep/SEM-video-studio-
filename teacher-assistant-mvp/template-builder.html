@@ -130,7 +130,7 @@ $('analyzeBtn').addEventListener('click',async()=>{
  if(file.size>1024*1024)throw new Error('This prototype accepts files up to 1 MB.');
  const ext=(file.name.split('.').pop()||'').toLowerCase();if(!['txt','md','csv'].includes(ext))throw new Error('This prototype currently supports only TXT, Markdown and CSV. DOCX, PDF, XLSX, PPTX, ODT and image OCR are planned, not yet available.');
  const text=await file.text();if(!text.trim())throw new Error('The selected file is empty.');
- const detected=detect(text,ext);startReview($('templateName').value||file.name.replace(/\.[^.]+$/,''),$('templateLanguage').value,detected);template.sourceFormat=ext;template.sourceFileName=file.name;template.sourceText=text;
+ const detected=detect(text,ext);startReview($('templateName').value||file.name.replace(/\.[^.]+$/,''),$('templateLanguage').value,detected);template.sourceFormat=ext;template.sourceFileName=file.name;
  }catch(e){setStatus('fileStatus',e.message||'Could not read this template.')}
 });
 $('sampleBtn').addEventListener('click',()=>{if(!$('permission').checked){setStatus('fileStatus','Confirm that you have permission to use the sample format.');return}
