@@ -73,7 +73,7 @@ function libreOfficeFixture() {
   assert.equal(buffer.length, 6503);
   assert.equal(
     crypto.createHash('sha256').update(buffer).digest('hex'),
-    '208fc9ba2ca2e203af1ea35c524284d664ee6ac32d2fc43a2976ab3f4446d0cf'
+    '032be11f0cdd828291c2262bc0623b9952dd70a7633f979da745d5620d9dccdf'
   );
   return buffer;
 }
