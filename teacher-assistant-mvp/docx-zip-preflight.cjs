@@ -63,6 +63,8 @@ function preflightDocxZip(input, customLimits = {}) {
   let totalExpanded = 0;
   const names = new Set();
   const required = new Set(['[Content_Types].xml', '_rels/.rels', 'word/document.xml']);
+  const localRanges = [];
+  const localOffsets = new Set();
 
   for (let index = 0; index < entryCount; index++) {
     if (cursor + 46 > eocd || input.readUInt32LE(cursor) !== 0x02014b50) {
@@ -121,21 +123,65 @@ function preflightDocxZip(input, customLimits = {}) {
     if (localOffset + 30 > centralOffset || input.readUInt32LE(localOffset) !== 0x04034b50) {
       fail('INVALID_ZIP', 'ZIP local file header is invalid.');
     }
+    if (localOffsets.has(localOffset)) {
+      fail('INVALID_ZIP', 'ZIP entries cannot share a local file header.');
+    }
+    localOffsets.add(localOffset);
+
+    const localFlags = input.readUInt16LE(localOffset + 6);
+    const localMethod = input.readUInt16LE(localOffset + 8);
+    const localCrc = input.readUInt32LE(localOffset + 14);
+    const localCompressedSize = input.readUInt32LE(localOffset + 18);
+    const localExpandedSize = input.readUInt32LE(localOffset + 22);
     const localNameLength = input.readUInt16LE(localOffset + 26);
     const localExtraLength = input.readUInt16LE(localOffset + 28);
     const localNameStart = localOffset + 30;
     const dataStart = localNameStart + localNameLength + localExtraLength;
-    if (dataStart + compressedSize > centralOffset) {
-      fail('INVALID_ZIP', 'ZIP entry data exceeds the central-directory boundary.');
-    }
-    const localName = input.subarray(localNameStart, localNameStart + localNameLength).toString('utf8');
-    if (localName !== name) fail('INVALID_ZIP', 'ZIP local and central entry names do not match.');
+    const dataEnd = dataStart + compressedSize;
 
+    if (localFlags !== flags || localMethod !== method || localNameLength !== nameLength ||
+        dataStart > centralOffset || dataEnd > centralOffset) {
+      fail('INVALID_ZIP', 'ZIP local and central entry headers are inconsistent.');
+    }
+    const localNameBytes = input.subarray(localNameStart, localNameStart + localNameLength);
+    if (!localNameBytes.equals(nameBytes)) {
+      fail('INVALID_ZIP', 'ZIP local and central entry names do not match.');
+    }
+
+    let localRecordEnd = dataEnd;
+    if ((flags & 0x0008) !== 0) {
+      if (localCrc !== 0 || localCompressedSize !== 0 || localExpandedSize !== 0) {
+        fail('INVALID_ZIP', 'ZIP entries using data descriptors must zero local CRC and size fields.');
+      }
+      const descriptorHasSignature = dataEnd + 16 <= centralOffset &&
+        input.readUInt32LE(dataEnd) === 0x08074b50;
+      const descriptorMatches = offset => offset + 12 <= centralOffset &&
+        input.readUInt32LE(offset) === input.readUInt32LE(cursor + 16) &&
+        input.readUInt32LE(offset + 4) === compressedSize &&
+        input.readUInt32LE(offset + 8) === expandedSize;
+      const withSignatureMatches = descriptorHasSignature && descriptorMatches(dataEnd + 4);
+      const withoutSignatureMatches = descriptorMatches(dataEnd);
+      if (!withSignatureMatches && !withoutSignatureMatches) {
+        fail('INVALID_ZIP', 'ZIP data descriptor does not match its central directory entry.');
+      }
+      localRecordEnd = withSignatureMatches ? dataEnd + 16 : dataEnd + 12;
+    } else if (localCrc !== input.readUInt32LE(cursor + 16) ||
+        localCompressedSize !== compressedSize || localExpandedSize !== expandedSize) {
+      fail('INVALID_ZIP', 'ZIP local and central CRC or size fields do not match.');
+    }
+
+    localRanges.push({ start: localOffset, end: localRecordEnd });
     required.delete(name);
     cursor = recordEnd;
   }
 
   if (cursor !== eocd) fail('INVALID_ZIP', 'ZIP central directory size does not match its entries.');
+  localRanges.sort((a, b) => a.start - b.start);
+  for (let index = 1; index < localRanges.length; index++) {
+    if (localRanges[index].start < localRanges[index - 1].end) {
+      fail('INVALID_ZIP', 'ZIP local entry records overlap.');
+    }
+  }
   if (required.size) fail('NOT_A_DOCX', 'ZIP archive is missing required DOCX package parts.');
 
   return Object.freeze({ entryCount, totalExpandedBytes: totalExpanded });
