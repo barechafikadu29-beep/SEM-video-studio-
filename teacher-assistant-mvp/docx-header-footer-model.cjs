@@ -98,7 +98,7 @@ function mergeHeaderFooterBlocks(model, metadata, customLimits = {}) {
           fail('INVALID_HEADER_FOOTER_BLOCK', 'Header/footer block is malformed.');
         }
         const extra = {};
-        for (const key of ['tableDepth', 'headerCell', 'columnSpan', 'rowSpan', 'reason']) {
+        for (const key of ['tableDepth', 'headerCell', 'headerRow', 'columnSpan', 'rowSpan', 'reason']) {
           if (block[key] !== undefined) extra[key] = block[key];
         }
         add(block.kind, block.text, section.sectionIndex, reference, reference.partName, extra);
