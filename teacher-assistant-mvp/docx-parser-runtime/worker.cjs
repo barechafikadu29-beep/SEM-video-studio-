@@ -6,8 +6,10 @@ const { parentPort, workerData } = require('node:worker_threads');
 const mammoth = require('mammoth');
 const { createDocxAdapter } = require('../docx-parser-adapter.cjs');
 const { normalizeMammothHtml } = require('../docx-html-normalizer.cjs');
+const { preflightDocxZip } = require('../docx-zip-preflight.cjs');
 
 (async () => {
+  preflightDocxZip(Buffer.from(workerData));
   const parse5 = await import('parse5');
   const htmlToNormalizedModel = html => normalizeMammothHtml(html, { parse: parse5.parse });
   const adapter = createDocxAdapter({
