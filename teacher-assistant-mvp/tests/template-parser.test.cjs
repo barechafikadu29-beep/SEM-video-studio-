@@ -131,3 +131,55 @@ test('ignores malformed or oversized saved template structures', () => {
   assert.equal(result.rendered, false);
   assert.equal(result.fields.length, 0);
 });
+
+
+test('imports a valid SEM template JSON backup with bounded, normalized fields', () => {
+  const start = html.indexOf('function parseTemplateJson(source){');
+  const end = html.indexOf('\\nfunction detect(text,ext){', start);
+  assert.ok(start >= 0 && end > start, 'template JSON parser must exist in the builder');
+  const safeStart = html.indexOf('function safeText(v){');
+  const safeEnd = html.indexOf('\\nfunction setStatus', safeStart);
+  const safeSource = html.slice(safeStart, safeEnd);
+  const parserSource = html.slice(start, end);
+  const parseTemplateJson = vm.runInNewContext(safeSource + `
+    const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
+    ` + parserSource + '\\nparseTemplateJson;');
+  const result = parseTemplateJson(JSON.stringify({
+    name: 'My school template',
+    language: 'Afaan Oromoo',
+    version: 3,
+    fields: [
+      {id:'objective',label:'Kaayyoo barnootaa',type:'Long text',required:true},
+      {id:'date',label:'Guyyaa',type:'Date',required:false}
+    ]
+  }));
+  assert.equal(result.name, 'My school template');
+  assert.equal(result.language, 'Afaan Oromoo');
+  assert.equal(result.version, 3);
+  assert.equal(result.fields.length, 2);
+  assert.equal(result.fields[0].required, true);
+});
+
+test('rejects malformed, oversized, duplicate-ID and unsupported template JSON', () => {
+  const start = html.indexOf('function parseTemplateJson(source){');
+  const end = html.indexOf('\\nfunction detect(text,ext){', start);
+  const safeStart = html.indexOf('function safeText(v){');
+  const safeEnd = html.indexOf('\\nfunction setStatus', safeStart);
+  const safeSource = html.slice(safeStart, safeEnd);
+  const parserSource = html.slice(start, end);
+  const parseTemplateJson = vm.runInNewContext(safeSource + `
+    const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
+    ` + parserSource + '\\nparseTemplateJson;');
+  assert.throws(() => parseTemplateJson('{broken'), /not valid JSON/);
+  assert.throws(() => parseTemplateJson('x'.repeat(256*1024+1)), /no larger than 256 KB/);
+  assert.throws(() => parseTemplateJson(JSON.stringify({fields:[
+    {id:'same',label:'A',type:'Long text',required:false},
+    {id:'same',label:'B',type:'Long text',required:false}
+  ]})), /unique/);
+  assert.throws(() => parseTemplateJson(JSON.stringify({fields:[
+    {id:'x',label:'A',type:'Script',required:false}
+  ]})), /unsupported answer type/);
+  assert.throws(() => parseTemplateJson(JSON.stringify({fields:[
+    {id:'x',label:'A',type:'Long text'}
+  ]})), /explicitly define/);
+});
