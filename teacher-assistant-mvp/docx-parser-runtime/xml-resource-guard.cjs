@@ -4,6 +4,7 @@
 // It builds no DOM/tree; all limits are enforced while tokens are emitted.
 const imported = require('@nodable/flexible-xml-parser');
 const XMLParser = imported.default || imported.XMLParser || imported;
+const { assertNoDoctypeDeclaration } = require('./xml-lexical-guard.cjs');
 
 const DEFAULT_LIMITS = Object.freeze({
   maxDepth: 128,
@@ -27,9 +28,7 @@ function guardXmlResources(source, overrides = {}) {
       throw limitError('XML_LIMIT_CONFIGURATION', 'Invalid XML resource limit: ' + key);
     }
   }
-  if (source.includes('<!DOCTYPE')) {
-    throw limitError('XML_DOCTYPE_FORBIDDEN', 'DOCTYPE declarations are not permitted.');
-  }
+  assertNoDoctypeDeclaration(source);
 
   class GuardBuilder {
     constructor() {
