@@ -19,8 +19,15 @@ You can also choose **Try sample format** to explore the flow without preparing 
 - The review step shows a temporary preview of the uploaded text; the preview is cleared when the structure is confirmed, and the original text is not saved in the template record.
 - It saves template structure and plans in the current browser's local storage only.
 - JSON export is available; it is not an export back into the original DOCX/PDF/XLSX layout.
-- DOCX, PDF, XLSX/XLS, PPTX, ODT, scanned-image OCR, cloud sync, organization libraries, sharing, authentication and server-side file scanning are not implemented.
+- PDF, XLSX/XLS, PPTX, ODT, scanned-image OCR, cloud sync, organization libraries, sharing, authentication and production server-side file scanning are not implemented. DOCX has a separate parser pilot, but is not enabled in this browser upload screen.
 - Do not upload confidential school documents or identifiable student information into this prototype.
+
+
+## DOCX parser pilot (not enabled in the UI)
+
+A separate Node.js runtime now converts synthetic DOCX fixtures through Mammoth and parse5, validates the normalized model, preflights ZIP archive metadata, and runs inside a restricted no-network container in CI. The latest verified run passed 31 DOCX-specific tests, the dependency audit, the Docker build and the container smoke test.
+
+This pilot is not a teacher-facing upload feature. It has not yet been tested against a representative set of real Word documents from different office suites, and it is not connected to the template review screen. See [the DOCX parser evaluation](../../docs/SEM-DOCX-PARSER-LIBRARY-EVALUATION.md) for exact scope and remaining release gates.
 
 ## How to preview
 
