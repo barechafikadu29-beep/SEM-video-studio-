@@ -5,7 +5,7 @@
 // declaration/entity tokens. The standards parser remains responsible for
 // complete well-formedness validation.
 function maskCommentsCdataAndProcessingInstructions(source) {
-  const chars = Array.from(source);
+  const chars = source.split('');
   let i = 0;
   while (i < source.length) {
     let opener = null;
