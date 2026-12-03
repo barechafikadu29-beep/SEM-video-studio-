@@ -90,3 +90,12 @@ test('enforces block, text and nested-table limits', () => {
     limits: { maxTableDepth: 1 }
   }), { code: 'HEADER_FOOTER_TABLE_DEPTH_LIMIT' });
 });
+
+
+test('ignores XML indentation between runs instead of inventing line breaks', () => {
+  const input = xml('hdr',
+    '\n  <w:p>\n    <w:r><w:t>Afaan</w:t></w:r>\n    <w:r><w:t>Oromoo</w:t></w:r>\n  </w:p>\n'
+  );
+  const result = normalizeHeaderFooterXml(input, 'header');
+  assert.equal(result.blocks[0].text, 'AfaanOromoo');
+});
