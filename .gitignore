@@ -1,0 +1,28 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials/
+
+# Private user and school material — never commit by default
+private/
+private-uploads/
+user-uploads/
+student-data/
+school-records/
+voice-recordings/
+personal-portraits/
+generated-private-media/
+
+# Local build and editor output
+node_modules/
+dist/
+build/
+coverage/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
