@@ -101,7 +101,7 @@ function normalizeHeaderFooterXml(xmlBuffer, expectedKind, options = {}) {
 
   function collectText(node, skipNestedTables = false) {
     if (!node) return '';
-    if (node.nodeType === 3 || node.nodeType === 4) return node.nodeValue || '';
+    if (node.nodeType === 3 || node.nodeType === 4) return '';
     if (node.nodeType !== 1) return '';
     if (!WORD_NAMESPACES.has(node.namespaceURI)) return '';
     const name = node.localName;
