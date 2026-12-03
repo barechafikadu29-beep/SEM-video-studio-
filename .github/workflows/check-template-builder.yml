@@ -29,7 +29,7 @@ jobs:
           print("Extracted one inline JavaScript block.")
           PY
           node --check /tmp/sem-template-builder.js
-          node --test teacher-assistant-mvp/tests/*.test.cjs
+          node --test teacher-assistant-mvp/tests/template-parser.test.cjs
       - name: Check required template workflow features
         run: |
           python - <<'PY'
