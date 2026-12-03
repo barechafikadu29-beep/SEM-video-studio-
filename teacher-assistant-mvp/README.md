@@ -137,3 +137,8 @@ Lesson-plan structure detection recognizes Markdown headings, numbered and neste
 ### Optional teacher guidance for each lesson-plan section
 
 Teachers can now attach a short optional instruction or prompt to each section while reviewing a custom template. Guidance is limited to 300 characters, edited as plain text, included in JSON template backups and local saved plans, and displayed beside the matching response field when completing a lesson plan. Older backups and locally saved templates without guidance remain compatible. This helps teachers preserve school-specific instructions without forcing a single lesson-plan format.
+
+
+### Nested lesson-plan outline levels
+
+Detected numbered and Markdown headings now carry an outline level (main section through five nested levels). Teachers can correct each level in the review screen before approval. The level is preserved in template JSON backups and saved lesson plans, and nested sections are visually indented in the review. Older templates without outline metadata default to the main level. Outline levels are a presentation aid; SEM does not assume that every source document uses a formal hierarchy.
