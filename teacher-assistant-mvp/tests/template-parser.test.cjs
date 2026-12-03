@@ -302,3 +302,17 @@ test('warns about blank, duplicate, unsupported and excessive template sections 
     label:'Section '+i,type:'Long text'
   })))).some(x=>x.includes('no more than 60')));
 });
+
+
+test('requires explicit teacher review before template approval and invalidates approval after edits', () => {
+  assert.match(html,/id="reviewSummary"[^>]*aria-live="polite"/);
+  assert.match(html,/id="reviewedStructure" type="checkbox"/);
+  assert.match(html,/id="confirmBtn" type="button" disabled/);
+  assert.match(html,/\$\('reviewedStructure'\)\.addEventListener\('change',\(\)=>\{\$\('confirmBtn'\)\.disabled=!\$\('reviewedStructure'\)\.checked\}\)/);
+  assert.match(html,/function invalidateStructureReview\(\)\{\s*\$\('reviewedStructure'\)\.checked=false;\$\('confirmBtn'\)\.disabled=true;/);
+  assert.match(html,/f\.label=input\.value;invalidateStructureReview\(\);updateReviewSummary\(\)/);
+  assert.match(html,/f\.type=select\.value;invalidateStructureReview\(\);updateReviewSummary\(\)/);
+  assert.match(html,/f\.required=cb\.checked;invalidateStructureReview\(\);updateReviewSummary\(\)/);
+  assert.match(html,/Please review the original format and all detected fields before confirming/);
+  assert.match(html,/sections detected • .* required • .* optional/);
+});
