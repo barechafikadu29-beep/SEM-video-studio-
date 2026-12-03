@@ -82,12 +82,14 @@ test('rejects unbound and incorrectly rebound namespace prefixes', () => {
   assert.throws(() => xml('<w:document><w:body/></w:document>'), {
     code: 'XML_NOT_WELL_FORMED'
   });
-  for (const payload of [
-    '<root xmlns:xml="urn:not-the-xml-namespace"/>',
-    '<root xmlns:p="urn:one"><p:item xmlns:p=""><p:child/></p:item></root>'
-  ]) {
-    assert.throws(() => xml(payload), { code: 'XML_NOT_WELL_FORMED' });
-  }
+  assert.throws(
+    () => xml('<root xmlns:xml="urn:not-the-xml-namespace"/>'),
+    { code: 'XML_INVALID_NAMESPACE' }
+  );
+  assert.throws(
+    () => xml('<root xmlns:p="urn:one"><p:item xmlns:p=""><p:child/></p:item></root>'),
+    { code: 'XML_NOT_WELL_FORMED' }
+  );
 });
 
 test('parses a bounded deep namespace chain without quadratic namespace copying', () => {
