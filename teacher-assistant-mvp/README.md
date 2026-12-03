@@ -101,3 +101,9 @@ This remains proof-of-concept validation. No production parser integration, DOCX
 ### Teacher template backup portability
 
 The browser template builder now supports importing a previously exported SEM template JSON backup (maximum 256 KB). Imports are parsed as data only, checked for 1–60 sections, unique non-empty field IDs, non-empty labels, supported answer types and explicit required/optional flags, then shown in the normal teacher review screen. The teacher must still confirm the structure before SEM uses it. This is a local-browser portability feature, not cloud sync or a general-purpose DOCX/PDF importer. It does not execute imported content or upload the backup.
+
+
+
+### Structured teacher source preview
+
+The template review step now presents CSV files as bounded tables and formats Markdown/plain-text headings and lists into readable blocks. Markdown pipe tables are also previewed as tables. Preview rendering creates DOM elements and assigns imported text through text nodes; it does not interpret the source as HTML. The preview remains temporary and is cleared after the teacher confirms the extracted structure. Regression checks cover the supported preview branches and guard against HTML-interpreting DOM APIs. This is a text-structure preview, not a pixel-faithful reproduction of the original document layout.
