@@ -1,9 +1,10 @@
 'use strict';
 
 const test = require('node:test');
+const { EventEmitter } = require('node:events');
 const assert = require('node:assert/strict');
 const JSZip = require('jszip');
-const { parseDocxBuffer } = require('../index.cjs');
+const { parseDocxBuffer, waitForWorker } = require('../index.cjs');
 const { normalizeMammothHtml } = require('../../docx-html-normalizer.cjs');
 const { preflightDocxZip } = require('../../docx-zip-preflight.cjs');
 
@@ -149,4 +150,43 @@ test('rejects invalid input and unsafe worker limits before starting a worker', 
   await assert.rejects(() => parseDocxBuffer(Buffer.alloc(20), { maxInputBytes: 10 }), {
     code: 'INPUT_LIMIT_EXCEEDED'
   });
+});
+
+test('times out a silent worker and requests worker termination exactly once', async () => {
+  class SilentWorker extends EventEmitter {
+    constructor() {
+      super();
+      this.terminationCount = 0;
+    }
+    terminate() {
+      this.terminationCount += 1;
+      return Promise.resolve(1);
+    }
+  }
+
+  const worker = new SilentWorker();
+  await assert.rejects(() => waitForWorker(worker, 100), {
+    code: 'PARSER_TIMEOUT'
+  });
+  assert.equal(worker.terminationCount, 1);
+});
+
+test('accepts a worker result and terminates the worker after completion', async () => {
+  class ResultWorker extends EventEmitter {
+    constructor() {
+      super();
+      this.terminationCount = 0;
+    }
+    terminate() {
+      this.terminationCount += 1;
+      return Promise.resolve(0);
+    }
+  }
+
+  const worker = new ResultWorker();
+  const expected = { schemaVersion: 1, blocks: [] };
+  setImmediate(() => worker.emit('message', { ok: true, model: expected }));
+  const actual = await waitForWorker(worker, 1000);
+  assert.deepEqual(actual, expected);
+  assert.equal(worker.terminationCount, 1);
 });
