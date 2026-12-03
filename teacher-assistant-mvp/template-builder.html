@@ -115,22 +115,46 @@ function parseTemplateJson(source){
  return {name:name||'Imported lesson-plan template',language:language||'Other / multilingual',version:Number.isSafeInteger(candidate.version)&&candidate.version>0?candidate.version:1,fields:restored};
 }
 function detect(text,ext){
- let labels=[];
+ const labels=[];
+ const addLabel=value=>{
+  const label=safeText(value).trim().replace(/\\s+/g,' ').slice(0,140);
+  if(label&&!labels.some(existing=>existing.toLocaleLowerCase()===label.toLocaleLowerCase()))labels.push(label);
+ };
  if(ext==='csv'){
   const rows=parseCsv(text);if(!rows.length)throw new Error('The CSV file is empty.');
-  labels=rows[0].map(x=>x.trim()).filter(Boolean);
+  rows[0].forEach(addLabel);
  }else{
-  const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-  for(const line of lines){
-   let m=line.match(/^#{1,6}\s+(.+)$/)||line.match(/^[-*•]\s+(.+)$/);
-   if(m)labels.push(m[1].trim());
-   else if(line.length<=120&&/[:：]$/.test(line))labels.push(line.replace(/[:：]$/,'').trim());
+  const source=String(text||'').replace(/^\\uFEFF/,'');
+  const lines=source.split(/\\r?\\n/);
+  const multilingualHeading=/^(?:learning objectives?|lesson objectives?|lesson outcomes?|expected outcomes?|teaching methods?|learning activities|teaching aids?|assessment|evaluation|reflection|homework|assignment|date|grade|subject|topic|duration|materials|references|kaayyoo(?:ota)?(?:\\s+barnootaa)?|kaayyoo barachuu|bu\\x27aa barnootaa|mata duree|qophii barnootaa|meeshaalee barnootaa|gochaalee barattootaa|madaallii|xumura|hoji manaa|guyyaa|kutaa|barnoota|የትምህርቱ ዓላማ|የትምህርት ዓላማ|የትምህርት ዝግጅት|የትምህርት ውጤቶች|የመማር ተግባራት|የማስተማሪያ መርጃዎች|ግምገማ|ቀን|ክፍል|ትምህርት)(?:\\s*[:：-].*)?$/i;
+  for(let i=0;i<lines.length;i++){
+   const line=lines[i].trim();if(!line)continue;
+   if(line.startsWith('|')&&line.endsWith('|')){
+    const tableRows=[];
+    while(i<lines.length&&lines[i].trim().startsWith('|')&&lines[i].trim().endsWith('|')){
+     const cells=lines[i].trim().replace(/^\\|/,'').replace(/\\|$/,'').split('|').map(cell=>cell.trim());
+     if(!cells.every(cell=>/^:?-{3,}:?$/.test(cell)))tableRows.push(cells);
+     i++;
+    }
+    i--;
+    if(tableRows.length)tableRows[0].forEach(addLabel);
+    continue;
+   }
+   let match=line.match(/^#{1,6}\\s+(.+)$/);
+   if(match){addLabel(match[1]);continue}
+   match=line.match(/^((?:\\d+(?:\\.\\d+){0,5}[.)]|[IVXLCDM]{1,8}[.)]|[A-Z][.)])\\s+(.+)$/i);
+   if(match){addLabel(match[1]+' '+match[2]);continue}
+   match=line.match(/^(.{2,120}?)[：:]\\s*(?:.*)$/);
+   if(match){addLabel(match[1]);continue}
+   if(line.length<=100&&multilingualHeading.test(line)){addLabel(line);continue}
   }
-  if(!labels.length)labels=lines.filter(x=>x.length<=100).slice(0,20).map(x=>x.replace(/[:：]$/,''));
+  if(!labels.length){
+   lines.map(line=>line.trim()).filter(line=>line.length>=2&&line.length<=100).slice(0,20).forEach(addLabel);
+  }
  }
- labels=[...new Set(labels.map(safeText).filter(Boolean))].slice(0,60);
- if(!labels.length)throw new Error('No clear section labels were detected. Try a template with headings (for example, ## Objectives) or labels ending in a colon (Objectives:). You can also add sections manually.');
- return labels.map((label,i)=>({id:'f'+(i+1),label,type:'Long text',required:false}));
+ const bounded=labels.slice(0,60);
+ if(!bounded.length)throw new Error('No clear section labels were detected. Try numbered headings (1. Objectives or 1.1 Activities), Markdown headings, table column headings, or labels ending in a colon. You can also add sections manually.');
+ return bounded.map((label,i)=>({id:'f'+(i+1),label,type:'Long text',required:false}));
 }
 function validateTemplateFields(candidateFields){
  const issues=[];
