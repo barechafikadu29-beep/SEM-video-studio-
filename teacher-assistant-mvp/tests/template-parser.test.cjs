@@ -345,11 +345,11 @@ test('keeps the selected or imported template language visible and consistent du
 
 function loadTemplateDetector() {
   const detectStart = html.indexOf('function detect(text,ext){');
-  const detectEnd = html.indexOf('\\nfunction validateTemplateFields', detectStart);
+  const detectEnd = html.indexOf('\nfunction validateTemplateFields', detectStart);
   assert.ok(detectStart >= 0 && detectEnd > detectStart, 'template detector must exist');
   const safeStart = html.indexOf('function safeText(v){');
-  const safeEnd = html.indexOf('\\nfunction setStatus', safeStart);
-  const detectorSource = html.slice(detectStart, detectEnd) + '\\ndetect;';
+  const safeEnd = html.indexOf('\nfunction setStatus', safeStart);
+  const detectorSource = html.slice(detectStart, detectEnd) + '\ndetect;';
   return vm.runInNewContext(html.slice(safeStart, safeEnd) +
     '; const parseCsv = ' + parseCsv.toString() + '; ' + detectorSource);
 }
@@ -364,7 +364,7 @@ test('detects numbered and nested lesson-plan headings without losing their hier
     '2.1 Activities',
     'II. Assessment',
     'A. Reflection'
-  ].join('\\n'), 'txt');
+  ].join('\n'), 'txt');
   assert.deepEqual(JSON.parse(JSON.stringify(result.map(field => field.label))), [
     '1. Lesson preparation',
     '1.1 Learning objectives',
@@ -386,7 +386,7 @@ test('detects common Afaan Oromoo and Amharic lesson-plan headings', () => {
     'የትምህርቱ ዓላማ',
     'የትምህርት ዝግጅት:',
     'ግምገማ:'
-  ].join('\\n'), 'txt');
+  ].join('\n'), 'txt');
   assert.deepEqual(JSON.parse(JSON.stringify(result.map(field => field.label))), [
     'Kaayyoo barnootaa',
     'Meeshaalee barnootaa',
@@ -404,7 +404,7 @@ test('detects Markdown table column headings and ignores the separator row', () 
     '| Time | Teacher activity | Student activity | Assessment |',
     '| --- | :---: | ---: | --- |',
     '| 10 min | Explain | Discuss | Questions |'
-  ].join('\\n'), 'md');
+  ].join('\n'), 'md');
   assert.deepEqual(JSON.parse(JSON.stringify(result.map(field => field.label))), [
     'Time', 'Teacher activity', 'Student activity', 'Assessment'
   ]);
@@ -412,7 +412,7 @@ test('detects Markdown table column headings and ignores the separator row', () 
 
 test('deduplicates repeated section labels without case differences', () => {
   const detect = loadTemplateDetector();
-  const result = detect('## Objectives\\n## objectives\\n1. Assessment\\n1. assessment', 'md');
+  const result = detect('## Objectives\n## objectives\n1. Assessment\n1. assessment', 'md');
   assert.deepEqual(JSON.parse(JSON.stringify(result.map(field => field.label))), [
     'Objectives', '1. Assessment'
   ]);
