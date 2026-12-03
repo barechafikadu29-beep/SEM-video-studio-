@@ -313,3 +313,23 @@ test('repeatable table column definitions are included in portable template back
   assert.equal(backup.fields[0].type,'Table (repeatable rows)');
   await page.close();
 });
+
+
+test('repeatable table controls keep accessible names unique after removing and adding rows', async () => {
+  const page=await openBuilder();
+  await page.locator('#permission').check();
+  await page.locator('#sampleBtn').click();
+  await page.locator('#template-field-type-0').selectOption({label:'Table (repeatable rows)'});
+  await page.locator('#reviewedStructure').check();
+  await page.locator('#confirmBtn').click();
+  await page.locator('#builderCard').waitFor({state:'visible'});
+  const table=page.locator('#answer-0');
+  const labelId=await table.getAttribute('aria-labelledby');
+  assert.equal(await page.locator('#'+labelId).innerText(),'Date *');
+  await page.locator('#dynamicForm button:has-text("＋ Add row")').click();
+  await page.locator('button[aria-label="Remove row 1 from Date"]').click();
+  await page.locator('#dynamicForm button:has-text("＋ Add row")').click();
+  assert.equal(await page.locator('input[aria-label="Time row 2"]').count(),1);
+  assert.equal(await page.locator('input[aria-label="Time row 3"]').count(),1);
+  await page.close();
+});
