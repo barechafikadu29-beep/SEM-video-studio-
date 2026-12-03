@@ -19,7 +19,7 @@ const SUPPORTED_BLOCK = new Set([
 ]);
 const IGNORED_SUBTREES = new Set([
   'script', 'style', 'iframe', 'object', 'embed', 'svg', 'math',
-  'template', 'noscript', 'head'
+  'template', 'noscript'
 ]);
 
 function fail(code, message) {
@@ -116,6 +116,7 @@ function createHtmlNormalizer({ parse } = {}) {
         return;
       }
       if (tag.startsWith('#')) return;
+      if (tag === 'head') return;
       if (IGNORED_SUBTREES.has(tag)) {
         warn('Unsupported embedded or active content was omitted (' + tag + ').');
         return;
