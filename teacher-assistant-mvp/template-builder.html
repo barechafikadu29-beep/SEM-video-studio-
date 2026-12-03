@@ -151,7 +151,8 @@ function renderDynamicForm(initialValues={}){
   else if(f.type==='Checkbox'){input=document.createElement('input');input.type='checkbox'}
   else{input=document.createElement('input');input.type=f.type==='Number'?'number':f.type==='Date'?'date':'text'}
   input.id='answer-'+i;input.name=f.id;if(f.required)input.required=true;
-  if(f.type==='Checkbox')input.checked=Boolean(initialValues[f.id]);else input.value=initialValues[f.id]??'';\n  input.addEventListener('input',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});input.addEventListener('change',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});wrap.append(label,input);form.append(wrap);
+  if(f.type==='Checkbox')input.checked=Boolean(initialValues[f.id]);else input.value=initialValues[f.id]??'';
+  input.addEventListener('input',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});input.addEventListener('change',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});wrap.append(label,input);form.append(wrap);
  });
 }
 function collectValues(){const out={};fields.forEach((f,i)=>{const el=$('answer-'+i);out[f.id]=f.type==='Checkbox'?el.checked:el.value});return out}
