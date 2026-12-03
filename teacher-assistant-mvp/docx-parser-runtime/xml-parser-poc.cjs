@@ -125,8 +125,8 @@ function parseXmlPart(buffer, options = {}) {
     throw error;
   }
 
-  guardXmlResources(source, options.resourceLimits);
   validateEntityReferences(source);
+  guardXmlResources(source, options.resourceLimits);
 
   const parser = new DOMParser({
     locator: false,
