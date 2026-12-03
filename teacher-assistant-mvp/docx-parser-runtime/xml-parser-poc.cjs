@@ -89,6 +89,55 @@ function validateNamespaceBindings(document) {
   }
 }
 
+function decodeXmlBytes(buffer) {
+  let encoding = 'utf-8';
+  let bomEncoding = null;
+
+  if (buffer.length >= 3 && buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf) {
+    bomEncoding = 'utf-8';
+  } else if (buffer.length >= 2 && buffer[0] === 0xff && buffer[1] === 0xfe) {
+    encoding = 'utf-16le';
+    bomEncoding = 'utf-16le';
+  } else if (buffer.length >= 2 && buffer[0] === 0xfe && buffer[1] === 0xff) {
+    encoding = 'utf-16be';
+    bomEncoding = 'utf-16be';
+  } else if ((buffer[0] === 0x00 && buffer[1] === 0x3c) ||
+             (buffer[0] === 0x3c && buffer[1] === 0x00)) {
+    const error = new Error('UTF-16 XML parts must include a byte-order mark.');
+    error.code = 'XML_INVALID_ENCODING';
+    throw error;
+  }
+
+  let source;
+  try {
+    source = new TextDecoder(encoding, { fatal: true }).decode(buffer);
+  } catch {
+    const error = new Error('XML part is not valid ' + encoding.toUpperCase() + '.');
+    error.code = 'XML_INVALID_ENCODING';
+    throw error;
+  }
+
+  const declaration = source.match(/^<\\?xml\\b[^?]*\\bencoding\\s*=\\s*(['"])([^'"]+)\\1/i);
+  if (declaration) {
+    const declared = declaration[2].toUpperCase();
+    if (declared !== 'UTF-8' && declared !== 'UTF-16') {
+      const error = new Error('OPC XML parts may use only UTF-8 or UTF-16.');
+      error.code = 'XML_UNSUPPORTED_ENCODING';
+      throw error;
+    }
+    if ((declared === 'UTF-8' && bomEncoding && bomEncoding !== 'utf-8') ||
+        (declared === 'UTF-16' && bomEncoding !== 'utf-16le' && bomEncoding !== 'utf-16be')) {
+      const error = new Error('XML byte-order mark does not match the declared encoding.');
+      error.code = 'XML_ENCODING_MISMATCH';
+      throw error;
+    }
+  } else if (bomEncoding && bomEncoding.startsWith('utf-16')) {
+    // UTF-16 XML without an encoding declaration is valid when a BOM is present.
+  }
+
+  return source;
+}
+
 function parseXmlPart(buffer, options = {}) {
   const maxXmlBytes = options.maxXmlBytes === undefined
     ? DEFAULT_MAX_XML_BYTES
@@ -108,11 +157,13 @@ function parseXmlPart(buffer, options = {}) {
 
   let source;
   try {
-    source = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
-  } catch {
-    const error = new Error('XML part is not valid UTF-8.');
-    error.code = 'INVALID_XML_ENCODING';
-    throw error;
+    source = decodeXmlBytes(buffer);
+  } catch (error) {
+    if (error && error.code && error.code.startsWith('XML_')) throw error;
+    const wrapped = new Error('XML part encoding is invalid.');
+    wrapped.code = 'INVALID_XML_ENCODING';
+    wrapped.cause = error;
+    throw wrapped;
   }
 
   // DOCX package XML does not need DTDs. Reject every DOCTYPE declaration,
@@ -156,4 +207,4 @@ function parseXmlPart(buffer, options = {}) {
   return document;
 }
 
-module.exports = { parseXmlPart, DEFAULT_MAX_XML_BYTES };
+module.exports = { parseXmlPart, decodeXmlBytes, DEFAULT_MAX_XML_BYTES };
