@@ -73,3 +73,15 @@ test('enforces the default element, aggregate-attribute, attribute-value and tex
   const tooMuchText = '<root>' + 'x'.repeat(2 * 1024 * 1024 + 1) + '</root>';
   assert.throws(() => guardXmlResources(tooMuchText), { code: 'XML_TEXT_LIMIT' });
 });
+
+test('does not mistake declaration-like literals in comments and CDATA for a DTD', () => {
+  const result = guardXmlResources('<root><!-- <!DOCTYPE fake> --><![CDATA[ <!DOCTYPE literal> ]]></root>');
+  assert.equal(result.elements, 1);
+});
+
+test('still rejects a real DOCTYPE after comments and processing instructions', () => {
+  assert.throws(
+    () => guardXmlResources('<?note <!DOCTYPE fake>?><!-- harmless --><!DOCTYPE root><root/>'),
+    { code: 'XML_DOCTYPE_FORBIDDEN' }
+  );
+});
