@@ -287,7 +287,7 @@ test('warns about blank, duplicate, unsupported and excessive template sections 
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
     `+html.slice(start,end)+'\nvalidateTemplateFields;';
   const validate=vm.runInNewContext(source);
-  assert.deepEqual(Array.from(validate([
+  assert.equal(Array.from(validate([
     {label:'Objectives',type:'Long text'},
     {label:'objectives',type:'Short text'}
   ])).length,1);
