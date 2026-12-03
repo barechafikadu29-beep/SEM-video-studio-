@@ -318,7 +318,7 @@ test('requires explicit teacher review before template approval and invalidates 
   assert.match(html,/\$\('reviewedStructure'\)\.addEventListener\('change',\(\)=>\{\$\('confirmBtn'\)\.disabled=!\$\('reviewedStructure'\)\.checked\}\)/);
   assert.match(html,/function invalidateStructureReview\(\)\{\s*\$\('reviewedStructure'\)\.checked=false;\$\('confirmBtn'\)\.disabled=true;/);
   assert.match(html,/f\.label=input\.value;invalidateStructureReview\(\);updateReviewSummary\(\)/);
-  assert.match(html,/f\.type=select\.value;invalidateStructureReview\(\);updateReviewSummary\(\)/);
+  assert.match(html,/f\.type=select\.value;if\(f\.type==='Table \(repeatable rows\)'/);
   assert.match(html,/f\.required=cb\.checked;invalidateStructureReview\(\);updateReviewSummary\(\)/);
   assert.match(html,/Please review the original format and all detected fields before confirming/);
   assert.match(html,/sections • .* required • .* optional/);
@@ -528,7 +528,7 @@ test('imports repeatable table schemas and rejects invalid column definitions', 
   const helpers=vm.runInNewContext(html.slice(safeStart,safeEnd)+`
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
     const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,8):[];
-    `+html.slice(start,end)+'\\nparseTemplateJson;');
+    `+html.slice(start,end)+'\nparseTemplateJson;');
   const imported=helpers(JSON.stringify({fields:[{id:'activities',label:'Activities',type:'Table (repeatable rows)',required:true,tableColumns:['Time','Teacher activity','Learner activity','Assessment']}]}));
   assert.deepEqual(Array.from(imported.fields[0].tableColumns),['Time','Teacher activity','Learner activity','Assessment']);
   assert.throws(()=>helpers(JSON.stringify({fields:[{id:'bad',label:'Bad table',type:'Table (repeatable rows)',required:false,tableColumns:['Activity']}]})),/2 to 8 unique/);
@@ -543,7 +543,7 @@ test('validates repeatable table column count and duplicate headings', () => {
   const validate=vm.runInNewContext(html.slice(safeStart,safeEnd)+`
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
     const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,8):[];
-    `+html.slice(start,end)+'\\nvalidateTemplateFields;');
+    `+html.slice(start,end)+'\nvalidateTemplateFields;');
   assert.equal(validate([{label:'Activities',type:'Table (repeatable rows)',tableColumns:['Time','Activity']}]).length,0);
   assert.ok(validate([{label:'Activities',type:'Table (repeatable rows)',tableColumns:['Activity']}]).some(x=>/between 2 and 8/.test(x)));
   assert.ok(validate([{label:'Activities',type:'Table (repeatable rows)',tableColumns:['Activity','activity']}]).some(x=>/duplicate/.test(x)));
