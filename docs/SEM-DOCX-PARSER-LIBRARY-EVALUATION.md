@@ -1,6 +1,6 @@
 # SEM DOCX Parser Library Evaluation
 
-**Status:** Architecture decision record — Mammoth 1.13.0 selected for a controlled pilot; dependency not installed  
+**Status:** Architecture decision record — Mammoth 1.13.0 and parse5 8.1.1 selected for a controlled pilot; neither runtime dependency is installed  
 **Branch:** `sem-development`  
 **Decision date:** 2026-12-03
 
@@ -8,7 +8,7 @@
 
 Use **Mammoth.js as the first DOCX extraction candidate**, behind a dedicated adapter and isolated parsing boundary. Do not use its generated HTML directly in the application. Convert the result into SEM's normalized document model, validate it with `docx-normalized-model.cjs`, and render all extracted text as text (never as trusted HTML).
 
-This is a pilot decision, not a declaration that Mammoth is secure for arbitrary uploads or that the DOCX feature is implemented. The npm registry currently lists Mammoth 1.13.0 with a BSD-2-Clause license. A September 2026 advisory documents prototype pollution in versions before 1.12.2; 1.13.0 is beyond that affected range. The 1.12.3 release notes also describe a denial-of-service fix and recommend processing untrusted documents in a separate thread with a timeout. Before adding the dependency, still audit the complete transitive tree, verify package integrity and license, pin the exact release, commit a lockfile, and run synthetic hostile fixtures.
+This is a pilot decision, not a declaration that Mammoth is secure for arbitrary uploads or that the DOCX feature is implemented. The npm registry currently lists Mammoth 1.13.0 with a BSD-2-Clause license. A September 2026 advisory documents prototype pollution in versions before 1.12.2; 1.13.0 is beyond that affected range. The 1.12.3 release notes also describe a denial-of-service fix and recommend processing untrusted documents in a separate thread with a timeout. For HTML normalization, select parse5 8.1.1 (MIT): its November 2026 release includes fixes for multiple security-relevant parser and serializer issues, and package metadata identifies it as ESM-only. The normalizer is implemented behind an injected parser boundary and lazy-loads parse5, but neither runtime dependency is installed. Before adding either dependency, audit the complete transitive tree, verify package integrity and licenses, pin exact releases, commit a lockfile, and run synthetic hostile fixtures.
 
 ## Why this is the current candidate
 
@@ -64,7 +64,7 @@ The existing normalized-model validator currently checks the schema and bounded 
 ## Release gates before enabling uploads
 
 - [ ] Create a minimal Node package workspace or a dedicated parser service; do not bolt dependencies into the existing static HTML by CDN.
-- [ ] Pin Mammoth and all transitive dependencies; commit the lockfile.
+- [ ] Pin Mammoth 1.13.0, parse5 8.1.1 and all transitive dependencies; commit the lockfile.
 - [ ] Run dependency and license checks; review advisories and package integrity.
 - [ ] Add synthetic DOCX fixtures created for tests (no real school or student documents).
 - [ ] Test headings, nested tables, merged cells, lists, empty paragraphs, headers/footers, Unicode and malformed ZIP/XML.
@@ -78,11 +78,13 @@ The existing normalized-model validator currently checks the schema and bounded 
 
 - Normalized DOCX model validator: implemented as a schema guard.
 - DOCX parser adapter boundary: implemented with input/output bounds, external file access disabled, inert image conversion, normalized-model validation and tests using a stub converter.
-- The adapter still requires a separately reviewed HTML-to-normalized-model parser and an isolated runtime; the Mammoth dependency is not installed.
+- Structural HTML normalizer: implemented in `docx-html-normalizer.cjs`; maps headings, paragraphs, lists, tables and cells, preserves Unicode, omits active embedded content, and applies bounded output checks. Its parser is injected for tests; production entry point lazy-loads parse5.
+- Normalizer tests: implemented with synthetic parser trees. These validate mapping logic but do not yet exercise the real parse5 package.
+- The adapter still requires an isolated runtime; Mammoth 1.13.0 and parse5 8.1.1 are not installed, and there is no committed dependency lockfile.
 - Actual DOCX ZIP/XML extraction from a real Word file: **not implemented**.
 - Parser worker/service, dependency, upload API, cloud storage and teacher DOCX review UI: **not implemented**.
 - The existing template builder still supports TXT, Markdown and CSV only, with browser-local storage.
 
 ## Next engineering task
 
-Add a reviewed HTML-to-normalized-model parser (never regex-based), introduce Mammoth 1.13.0 with a lockfile and dependency audit in an isolated Node worker, then add synthetic DOCX fixtures and run the release gates above. Do not enable DOCX in the file input until those gates pass.
+Create an isolated Node parser workspace, install and pin Mammoth 1.13.0 plus parse5 8.1.1 with a generated lockfile and dependency audit, then run the normalizer against the real parse5 implementation. Add synthetic DOCX fixtures and run the release gates above. Do not enable DOCX in the file input until those gates pass.
