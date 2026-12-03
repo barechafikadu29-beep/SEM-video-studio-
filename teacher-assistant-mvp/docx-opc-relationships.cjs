@@ -17,10 +17,10 @@ function decodeTargetSegment(segment) {
   } catch {
     fail('INVALID_RELATIONSHIP_TARGET', 'Relationship target contains invalid URI escaping.');
   }
-  if (!decoded || decoded === '.' || decoded === '..' ||
-      decoded.includes('/') || decoded.includes('\\') ||
-      decoded.includes('\u0000') || decoded.includes('%') ||
-      decoded.includes(':')) {
+  if (!decoded || decoded.includes('/') || decoded.includes('\\') ||
+      decoded.includes('\\u0000') || decoded.includes('%') ||
+      decoded.includes(':') ||
+      ((decoded === '.' || decoded === '..') && segment !== decoded)) {
     fail('UNSAFE_RELATIONSHIP_TARGET', 'Relationship target contains an unsafe path segment.');
   }
   return decoded;
@@ -41,12 +41,16 @@ function resolveInternalTarget(sourcePart, target, targetMode) {
       !target || target.length > 2048) {
     fail('INVALID_RELATIONSHIP_TARGET', 'Relationship source or target is invalid.');
   }
-  if (sourcePart.startsWith('/') || sourcePart.includes('\\') ||
-      sourcePart.includes('\u0000') || sourcePart.split('/').some(part => !part || part === '.' || part === '..')) {
-    if (sourcePart !== '') fail('INVALID_RELATIONSHIP_SOURCE', 'Relationship source part name is invalid.');
+  if (sourcePart !== '' &&
+      (sourcePart.startsWith('/') || sourcePart.includes('\\') ||
+       sourcePart.includes('\\u0000') || sourcePart.includes('?') ||
+       sourcePart.includes('#') || sourcePart.includes('%') ||
+       sourcePart.includes(':') ||
+       sourcePart.split('/').some(part => !part || part === '.' || part === '..'))) {
+    fail('INVALID_RELATIONSHIP_SOURCE', 'Relationship source part name is invalid.');
   }
   if (target.startsWith('/') || target.startsWith('\\') ||
-      target.includes('\\') || target.includes('\u0000') ||
+      target.includes('\\') || target.includes('\\u0000') ||
       target.includes('?') || target.includes('#') ||
       /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('//')) {
     fail('UNSAFE_RELATIONSHIP_TARGET', 'Relationship target must be a relative package URI.');
@@ -57,9 +61,10 @@ function resolveInternalTarget(sourcePart, target, targetMode) {
     fail('UNSAFE_RELATIONSHIP_TARGET', 'Relationship target contains an empty path segment.');
   }
   const decodedSegments = segments.map(segment => {
-    // Encoded separators are rejected before decoding; decoded dot segments are rejected below.
+    // Encoded separators are rejected before decoding. Literal dot segments
+    // are normalized, but percent-encoded dot segments are rejected.
     if (/%(?:2f|5c)/i.test(segment)) {
-      fail('UNSAFE_RELATIONSHIP_TARGET', 'Encoded dot segments and path separators are not allowed.');
+      fail('UNSAFE_RELATIONSHIP_TARGET', 'Encoded path separators are not allowed.');
     }
     return decodeTargetSegment(segment);
   });
