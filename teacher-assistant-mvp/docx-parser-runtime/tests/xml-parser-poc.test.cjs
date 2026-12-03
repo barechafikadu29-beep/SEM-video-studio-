@@ -108,9 +108,8 @@ test('parses a bounded deep namespace chain without quadratic namespace copying'
   assert.equal(document.getElementsByTagNameNS('urn:n399', 'node').length, 1);
 });
 
-test('rejects an XML part containing an excessive attribute set through strict duplicate handling', () => {
+test('rejects an excessive attribute set before constructing a DOM', () => {
   const attributes = Array.from({ length: 3000 }, (_, i) => ' a' + i + '="v"').join('');
-  const document = xml('<root' + attributes + '/>');
-  assert.equal(document.documentElement.attributes.length, 3000);
+  assert.throws(() => xml('<root' + attributes + '/>'), { code: 'XML_ATTRIBUTE_LIMIT' });
   assert.throws(() => xml('<root a="1" a="2"/>'), { code: 'XML_NOT_WELL_FORMED' });
 });
