@@ -103,6 +103,12 @@ Every negative fixture must assert that no external resource is requested and no
 - Saxes package documentation and parser behavior: https://www.npmjs.com/package/saxes
 - Saxes package health and maintenance notes: https://security.snyk.io/package/npm/saxes
 
+## Implementation progress — 2026-12-03
+
+A first pure in-memory relationship utility has been added at `teacher-assistant-mvp/docx-opc-relationships.cjs`. It resolves package-relative targets without filesystem or network APIs and builds a relationship-ID index with duplicate-ID rejection. It rejects external targets, absolute paths, URI schemes, query/fragment components, encoded separators, encoded dot segments, parent traversal, malformed URI escapes and invalid relationship IDs. The helper intentionally does not read ZIP entries or parse XML; it accepts already-structured relationship data so the XML parser and bounded package reader remain separate decisions.
+
+Synthetic regression coverage has been added for package-root and part-relative targets, percent-encoded ordinary characters, external targets, absolute paths, traversal variants, URI components and duplicate relationship IDs. These tests are committed on `sem-development`; CI results must be checked separately before treating them as passed.
+
 ## Current decision
 
-This document records a design boundary and test plan only. No new XML parser dependency, ZIP extraction code, header/footer parser, upload endpoint or teacher-facing DOCX upload has been added by this decision.
+The relationship resolver is an isolated first implementation step, not a complete OOXML extractor. No new XML parser dependency, ZIP decompression/part reader, XML relationship parser, header/footer parser, upload endpoint or teacher-facing DOCX upload has been added. The next step is to test and harden the helper against URI edge cases, then connect it to a bounded in-memory ZIP part reader only after that reader's decompression limits and duplicate-part handling are verified.
