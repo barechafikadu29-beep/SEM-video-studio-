@@ -155,3 +155,20 @@ test('teacher review controls expose accessible labels and support keyboard appr
   assert.equal(await page.locator('#confirmBtn').isDisabled(), true);
   await page.close();
 });
+
+
+test('review layout remains usable without horizontal overflow on a narrow phone screen', async () => {
+  const page = await openBuilder({ width: 320, height: 740 });
+  await page.locator('#permission').check();
+  await page.locator('#sampleBtn').click();
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    document: document.documentElement.scrollWidth,
+    reviewCard: document.querySelector('#reviewCard').getBoundingClientRect().width,
+    confirmVisible: document.querySelector('#confirmBtn').getBoundingClientRect().width > 0
+  }));
+  assert.ok(dimensions.reviewCard <= dimensions.viewport);
+  assert.ok(dimensions.document <= dimensions.viewport + 1);
+  assert.equal(dimensions.confirmVisible, true);
+  await page.close();
+});
