@@ -50,3 +50,6 @@ The experimental OOXML section/relationship XML pipeline now has synthetic cover
 
 
 The DOCX section pilot now reads the main document and its relationship index from a synthetic ZIP through the bounded in-memory reader, then resolves section header/footer targets without extracting files or dereferencing external resources. Latest DOCX runtime workflow #152 passed 168/168 tests plus dependency audit, license checks, restricted Docker build and no-network container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47122659051. This is still a proof-of-concept; header/footer part content parsing and production worker integration remain future work.
+
+
+The header/footer pilot now reads referenced parts from the DOCX ZIP, extracts multilingual paragraph text and nested table structure, preserves repeated table header rows and column spans, marks embedded visuals for review, and merges the content into a supplied normalized body model with section provenance. DOCX runtime workflow #166 passed 181/181 tests, dependency audit, license checks, restricted Docker build and network-disabled smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47123788048. The path remains experimental and is not connected to production upload.
