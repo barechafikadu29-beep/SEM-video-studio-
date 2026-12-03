@@ -126,7 +126,7 @@ function detect(text,ext){
  }else{
   const source=String(text||'').replace(/^\uFEFF/,'');
   const lines=source.split(/\r?\n/);
-  const multilingualHeading=/^(?:learning objectives?|lesson objectives?|lesson outcomes?|expected outcomes?|teaching methods?|learning activities|teaching aids?|assessment|evaluation|reflection|homework|assignment|date|grade|subject|topic|duration|materials|references|kaayyoo(?:ota)?(?:\s+barnootaa)?|kaayyoo barachuu|bu\x27aa barnootaa|mata duree|qophii barnootaa|meeshaalee barnootaa|gochaalee barattootaa|madaallii|xumura|hoji manaa|guyyaa|kutaa|barnoota|የትምህርቱ ዓላማ|የትምህርት ዓላማ|የትምህርት ዝግጅት|የትምህርት ውጤቶች|የመማር ተግባራት|የማስተማሪያ መርጃዎች|ግምገማ|ቀን|ክፍል|ትምህርት)(?:\s*[:：-].*)?$/i;
+  const multilingualHeading=/^(?:learning objectives?|lesson objectives?|lesson outcomes?|expected outcomes?|teaching methods?|learning activities|teaching aids?|assessment|evaluation|reflection|homework|assignment|date|grade|subject|topic|duration|materials|references|(?:week|weekly|day)\\s+\\d{1,2}|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:wiixata|kibxata|roobii|kamisa|jimaata|sanbata|dilbata)|(?:torban|guyyaa)\\s+\\d{1,2}|(?:ሳምንት|ቀን)\\s*\\d{1,2}|(?:ሰኞ|ማክሰኞ|ረቡዕ|ሐሙስ|ዓርብ|ቅዳሜ|እሁድ)|kaayyoo(?:ota)?(?:\s+barnootaa)?|kaayyoo barachuu|bu\x27aa barnootaa|mata duree|qophii barnootaa|meeshaalee barnootaa|gochaalee barattootaa|madaallii|xumura|hoji manaa|guyyaa|kutaa|barnoota|የትምህርቱ ዓላማ|የትምህርት ዓላማ|የትምህርት ዝግጅት|የትምህርት ውጤቶች|የመማር ተግባራት|የማስተማሪያ መርጃዎች|ግምገማ|ቀን|ክፍል|ትምህርት)(?:\s*[:：-].*)?$/i;
   for(let i=0;i<lines.length;i++){
    const line=lines[i].trim();if(!line)continue;
    if(line.startsWith('|')&&line.endsWith('|')){
