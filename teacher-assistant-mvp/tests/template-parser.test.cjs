@@ -263,3 +263,11 @@ test('renders Markdown previews as DOM text without interpreting uploaded markup
   assert.equal(result.children[2].children[0].children[0].children[0].textContent,'Part');
   assert.equal(result.children[2].children[1].children[0].children[0].textContent,'Time');
 });
+
+
+test('sets the source format before rendering the original teacher template preview', () => {
+  assert.match(html,/function startReview\(name,lang,detected,sourceText='',sourceFormat='sample'\)/);
+  assert.match(html,/detected,text,ext\);/);
+  assert.doesNotMatch(html,/detected,text\);template\.sourceFormat=ext/);
+  assert.match(html,/JSON\.stringify\(imported,null,2\),'sem-template-json'\)/);
+});
