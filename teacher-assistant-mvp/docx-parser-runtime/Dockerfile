@@ -15,6 +15,7 @@ COPY teacher-assistant-mvp/docx-parser-adapter.cjs ../docx-parser-adapter.cjs
 COPY teacher-assistant-mvp/docx-html-normalizer.cjs ../docx-html-normalizer.cjs
 COPY teacher-assistant-mvp/docx-normalized-model.cjs ../docx-normalized-model.cjs
 COPY teacher-assistant-mvp/docx-zip-preflight.cjs ../docx-zip-preflight.cjs
+COPY teacher-assistant-mvp/docx-in-memory-parts.cjs ../docx-in-memory-parts.cjs
 
 USER node
 ENTRYPOINT ["node", "parse-stdin.cjs"]
