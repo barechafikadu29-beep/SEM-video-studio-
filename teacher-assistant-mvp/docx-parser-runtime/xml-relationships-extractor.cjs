@@ -3,7 +3,7 @@
 // Experimental parser for the main document relationship part. It accepts
 // bytes only and never resolves or fetches any relationship target.
 const { parseXmlPart } = require('./xml-parser-poc.cjs');
-const { indexRelationships } = require('../../docx-opc-relationships.cjs');
+const { indexRelationships } = require('../docx-opc-relationships.cjs');
 
 const OPC_REL_NS = 'http://schemas.openxmlformats.org/package/2006/relationships';
 const MAX_RELATIONSHIPS = 2000;
