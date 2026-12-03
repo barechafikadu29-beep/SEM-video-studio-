@@ -58,9 +58,9 @@ test('detects a header-only CSV as a valid teacher-owned template', () => {
     parseCsv.toString() + '; ' + detectorSource);
   assert.deepEqual(JSON.parse(JSON.stringify(detect('Date,Grade,Subject,Learning outcomes', 'csv'))), [
     { id: 'f1', label: 'Date', type: 'Long text', required: false, helpText: '' },
-    { id: 'f2', label: 'Grade', type: 'Long text', required: false },
-    { id: 'f3', label: 'Subject', type: 'Long text', required: false },
-    { id: 'f4', label: 'Learning outcomes', type: 'Long text', required: false }
+    { id: 'f2', label: 'Grade', type: 'Long text', required: false, helpText: '' },
+    { id: 'f3', label: 'Subject', type: 'Long text', required: false, helpText: '' },
+    { id: 'f4', label: 'Learning outcomes', type: 'Long text', required: false, helpText: '' }
   ]);
 });
 
