@@ -107,8 +107,10 @@ test('browser detects nested and multilingual lesson-plan headings while preserv
       '| Guyyaa | Barnoota | Madaallii |',
       '| --- | --- | --- |',
       '| Monday | Science | Questions |'
-    ].join('\n'))
+    ].join(String.fromCharCode(10)))
   });
+  const uploadedText = await page.locator('#templateFile').evaluate(input => input.files[0].text());
+  assert.match(await uploadedText, /\\n## 1\\.1 Kaayyoo barnootaa/);
   await page.locator('#analyzeBtn').click();
   await page.locator('#reviewCard').waitFor({ state: 'visible' });
   const labels = await page.locator('#fieldList input[id^="template-field-"]').evaluateAll(nodes => nodes.map(node => node.value));
