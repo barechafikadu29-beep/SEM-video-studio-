@@ -183,6 +183,39 @@ function renderSaved(){
  const host=$('savedPlans');host.replaceChildren();const plans=getPlans();if(!plans.length){host.textContent='No custom plans saved yet.';return}
  plans.slice(0,30).forEach(p=>{const item=document.createElement('div');item.className='item';const title=document.createElement('b');title.textContent=p.templateName||'Custom lesson plan';const meta=document.createElement('div');meta.className='muted';const date=new Date(p.savedAt);meta.textContent=(p.language||'')+' • '+(Number.isNaN(date.getTime())?'Saved plan':date.toLocaleString());const open=document.createElement('button');open.type='button';open.className='btn alt';open.textContent='Open plan';open.addEventListener('click',()=>openSavedPlan(p));item.append(title,meta,open);host.append(item)});
 }
+function restoreSavedTemplate(){
+ try{
+  const raw=localStorage.getItem(TEMPLATE_KEY);if(!raw)return;
+  const saved=JSON.parse(raw);
+  if(!saved||typeof saved!=='object'||!Array.isArray(saved.fields)||saved.fields.length>60)return;
+  const seen=new Set();
+  const restored=saved.fields.map((f,i)=>{
+   if(!f||typeof f!=='object')return null;
+   let id=safeText(f.id||'field-'+i).trim().slice(0,100);
+   if(!id||seen.has(id))id='restored-field-'+i;
+   seen.add(id);
+   const label=safeText(f.label).trim().slice(0,140);
+   if(!label)return null;
+   return {id,label,type:allowedTypes.includes(f.type)?f.type:'Long text',required:f.required===true};
+  }).filter(Boolean);
+  if(!restored.length)return;
+  fields=restored;
+  template={
+   name:safeText(saved.name||'Restored lesson-plan template').trim().slice(0,120),
+   language:safeText(saved.language||'Other / multilingual').slice(0,60),
+   sourceFormat:'saved-template',
+   version:Number.isSafeInteger(saved.version)&&saved.version>0?saved.version:1,
+   fields
+  };
+  renderDynamicForm();
+  $('confirmedSummary').textContent=template.name+' • '+fields.length+' fields • '+template.language+' • restored saved template';
+  $('builderCard').classList.remove('hidden');
+  setStatus('planStatus','Your saved template was restored from this browser. Your source file is not stored.');
+ }catch(e){
+  setStatus('planStatus','A saved template could not be restored. You can import the original file again.');
+ }
+}
 renderSaved();
+restoreSavedTemplate();
 })();
 </script></body></html>
