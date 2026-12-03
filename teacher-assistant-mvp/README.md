@@ -71,3 +71,13 @@ The XML adapter now explicitly accepts XML 1.0 and rejects declared XML 1.1 pack
 
 
 The XML lexical pre-pass now distinguishes actual DTD declarations and entity references from declaration-like or entity-like text inside comments, CDATA and processing instructions. The XML 1.0 version policy is also explicit. DOCX runtime workflow #186 passed 194/194 tests, dependency audit, licence metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47132887495. These are development-pilot improvements only; more adversarial tests, real Word/LibreOffice fixtures and independent security review remain outstanding. DOCX upload remains disabled.
+
+
+
+## Latest DOCX validation — 2026-12-03
+
+The isolated DOCX header/footer worker proof-of-concept now includes a genuine LibreOffice-generated two-section DOCX fixture. The fixture is stored as a test-only binary with documented provenance, a fixed byte-length check and SHA-256 verification. It exercises default and first-page headers/footers, section-specific parts, a header table, and multilingual lesson content. The parser records a compatibility warning for noncanonical paragraph-property ordering rather than rejecting this fixture; duplicate section references and unsafe package relationships remain rejected.
+
+Validation PR #7 was merged into `sem-development` after all checks passed: [PR #7](https://github.com/barechafikadu29-beep/SEM-video-studio-/pull/7). DOCX runtime workflow #214 passed **200/200 tests**, including the genuine LibreOffice fixture, dependency audit, licence metadata checks, restricted container build and network-disabled/restricted-privilege smoke test: https://github.com/barechikadu29-beep/SEM-video-studio-/actions/runs/47140230371. Template-builder workflow #109 also passed: https://github.com/barechikadu29-beep/SEM-video-studio-/actions/runs/47140230642.
+
+The validation work is on `sem-development`; `main` remains unchanged. The header/footer XML extraction and merge path is still a proof of concept and is not wired into the production parser worker or teacher upload UI. A single genuine fixture is not a representative compatibility corpus. Continue with more varied Word/LibreOffice-authored fixtures, adversarial XML/ZIP tests and independent security review, then build the teacher-facing source preview and editable field-approval step. **DOCX uploads remain disabled.**
