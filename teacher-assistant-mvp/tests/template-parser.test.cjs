@@ -554,7 +554,7 @@ test('caps repeatable table schemas at eight columns and 100 rows with bounded c
   const start=html.indexOf('function normalizeTableRows(value,columnCount){');
   const end=html.indexOf('\nfunction setStatus',start);
   assert.ok(start>=0&&end>start,'table row normalizer must exist');
-  const normalizeRows=vm.runInNewContext(html.slice(start,end)+'\\nnormalizeTableRows;');
+  const normalizeRows=vm.runInNewContext(html.slice(start,end)+'\nnormalizeTableRows;');
   const normalized=normalizeRows(Array.from({length:120},()=>['x'.repeat(700),'value']),2);
   assert.equal(normalized.length,100);
   assert.equal(normalized[0][0].length,500);
@@ -566,6 +566,6 @@ test('caps repeatable table schemas at eight columns and 100 rows with bounded c
   const parser=vm.runInNewContext(html.slice(safeStart,safeEnd)+`
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
     const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,9):[];
-    `+html.slice(parseStart,parseEnd)+'\\nparseTemplateJson;');
+    `+html.slice(parseStart,parseEnd)+'\nparseTemplateJson;');
   assert.throws(()=>parser(JSON.stringify({fields:[{id:'wide',label:'Wide table',type:'Table (repeatable rows)',required:false,tableColumns:Array.from({length:9},(_,i)=>'Column '+i)}]})),/2 to 8 unique/);
 });
