@@ -70,17 +70,23 @@ test('rejects invalid numeric character references and illegal XML characters', 
     '<root>&#xD800;</root>',
     '<root>&#x1;</root>'
   ]) {
-    assert.throws(() => xml(payload), { code: 'XML_NOT_WELL_FORMED' });
+    assert.throws(() => xml(payload), { code: 'XML_INVALID_CHARACTER_REFERENCE' });
   }
 });
 
+test('rejects custom entity references when DTD declarations are forbidden', () => {
+  assert.throws(() => xml('<root>&customEntity;</root>'), { code: 'XML_ENTITY_FORBIDDEN' });
+});
+
 test('rejects unbound and incorrectly rebound namespace prefixes', () => {
+  assert.throws(() => xml('<w:document><w:body/></w:document>'), {
+    code: 'XML_NOT_WELL_FORMED'
+  });
   for (const payload of [
-    '<w:document><w:body/></w:document>',
     '<root xmlns:xml="urn:not-the-xml-namespace"/>',
     '<root xmlns:p="urn:one"><p:item xmlns:p=""><p:child/></p:item></root>'
   ]) {
-    assert.throws(() => xml(payload), { code: 'XML_NOT_WELL_FORMED' });
+    assert.throws(() => xml(payload), { code: 'XML_INVALID_NAMESPACE' });
   }
 });
 
