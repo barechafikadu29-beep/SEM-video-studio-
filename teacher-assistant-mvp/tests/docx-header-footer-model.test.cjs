@@ -181,3 +181,40 @@ test('rejects large repeated header text when merged total text exceeds the mode
     { code: 'TOTAL_TEXT_LIMIT' }
   );
 });
+
+
+test('rejects section gaps, excessive references and oversized metadata sets', () => {
+  const gap = metadata();
+  gap.sectionMap.sections[1].sectionIndex = 3;
+  assert.throws(() => mergeHeaderFooterBlocks(model(), gap), {
+    code: 'INVALID_HEADER_FOOTER_SECTION'
+  });
+
+  const tooManyReferences = metadata();
+  tooManyReferences.sectionMap.sections[0].references = Array.from({ length: 7 }, (_, i) => ({
+    kind: 'header',
+    variant: ['default', 'first', 'even'][i % 3],
+    relationshipId: 'r' + i,
+    partName: 'word/header1.xml'
+  }));
+  assert.throws(() => mergeHeaderFooterBlocks(model(), tooManyReferences), {
+    code: 'INVALID_HEADER_FOOTER_SECTION'
+  });
+
+  const tooManySections = repeatedHeaderMetadata(201, [
+    { id: 'p0', kind: 'paragraph', text: 'header', order: 0 }
+  ]);
+  assert.throws(() => mergeHeaderFooterBlocks(model(), tooManySections), {
+    code: 'INVALID_HEADER_FOOTER_MERGE_INPUT'
+  });
+
+  const tooManyParts = metadata();
+  tooManyParts.headerFooterParts = Array.from({ length: 65 }, (_, i) => ({
+    partName: 'word/header' + i + '.xml',
+    kind: 'header',
+    blocks: []
+  }));
+  assert.throws(() => mergeHeaderFooterBlocks(model(), tooManyParts), {
+    code: 'INVALID_HEADER_FOOTER_MERGE_INPUT'
+  });
+});
