@@ -153,19 +153,23 @@ function renderFields(){
  const host=$('fieldList');host.replaceChildren();
  fields.forEach((f,i)=>{
   const box=document.createElement('div');box.className='item field-card';
-  const name=document.createElement('div');name.className='field';const lab=document.createElement('label');const input=document.createElement('input');input.id='template-field-'+i;lab.htmlFor=input.id;lab.textContent='Section / field label';input.value=f.label;input.maxLength=140;input.addEventListener('input',()=>f.label=input.value);name.append(lab,input);
-  const typ=document.createElement('div');typ.className='field';const tl=document.createElement('label');const select=document.createElement('select');select.id='template-field-type-'+i;tl.htmlFor=select.id;tl.textContent='Answer type';allowedTypes.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;select.append(o)});select.value=f.type;select.addEventListener('change',()=>f.type=select.value);typ.append(tl,select);
-  const controls=document.createElement('div');controls.className='actions';const req=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.id='template-field-required-'+i;cb.checked=f.required;cb.addEventListener('change',()=>f.required=cb.checked);req.htmlFor=cb.id;req.append(cb,document.createTextNode(' Required'));
+  const name=document.createElement('div');name.className='field';const lab=document.createElement('label');const input=document.createElement('input');input.id='template-field-'+i;lab.htmlFor=input.id;lab.textContent='Section / field label';input.value=f.label;input.maxLength=140;input.addEventListener('input',()=>{f.label=input.value;invalidateStructureReview();updateReviewSummary();up.setAttribute('aria-label','Move '+safeText(f.label)+' up');down.setAttribute('aria-label','Move '+safeText(f.label)+' down')});name.append(lab,input);
+  const typ=document.createElement('div');typ.className='field';const tl=document.createElement('label');const select=document.createElement('select');select.id='template-field-type-'+i;tl.htmlFor=select.id;tl.textContent='Answer type';allowedTypes.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;select.append(o)});select.value=f.type;select.addEventListener('change',()=>{f.type=select.value;invalidateStructureReview();updateReviewSummary()});typ.append(tl,select);
+  const controls=document.createElement('div');controls.className='actions';const req=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.id='template-field-required-'+i;cb.checked=f.required;cb.addEventListener('change',()=>{f.required=cb.checked;invalidateStructureReview();updateReviewSummary()});req.htmlFor=cb.id;req.append(cb,document.createTextNode(' Required'));
   const up=document.createElement('button');up.type='button';up.className='btn alt';up.textContent='↑';up.setAttribute('aria-label','Move '+safeText(f.label)+' up');up.disabled=i===0;up.addEventListener('click',()=>{[fields[i-1],fields[i]]=[fields[i],fields[i-1]];renderFields()});
   const down=document.createElement('button');down.type='button';down.className='btn alt';down.textContent='↓';down.setAttribute('aria-label','Move '+safeText(f.label)+' down');down.disabled=i===fields.length-1;down.addEventListener('click',()=>{[fields[i+1],fields[i]]=[fields[i],fields[i+1]];renderFields()});
   const del=document.createElement('button');del.type='button';del.className='btn alt';del.textContent='Remove';del.addEventListener('click',()=>{fields.splice(i,1);renderFields()});
   controls.append(req,up,down,del);box.append(name,typ,controls);host.append(box);
  });
+ updateReviewSummary();
+ invalidateStructureReview();
+}
+function updateReviewSummary(){
  const requiredCount=fields.filter(f=>f.required).length;
  const typeCounts=allowedTypes.map(type=>({type,count:fields.filter(f=>f.type===type).length})).filter(item=>item.count);
  $('reviewSummary').textContent=fields.length+' sections detected • '+requiredCount+' required • '+(fields.length-requiredCount)+' optional • '+(typeCounts.map(item=>item.type+': '+item.count).join(', ')||'No answer types selected')+'. Review and correct these details before confirming.';
- $('reviewedStructure').checked=false;$('confirmBtn').disabled=true;
 }
+function invalidateStructureReview(){ $('reviewedStructure').checked=false;$('confirmBtn').disabled=true; }
 function renderSourcePreview(sourceText,format){
  const host=$('sourcePreview');host.replaceChildren();
  const source=safeText(sourceText).slice(0,12000);
