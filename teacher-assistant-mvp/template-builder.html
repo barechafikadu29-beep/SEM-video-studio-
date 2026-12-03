@@ -354,7 +354,7 @@ $('exportPlanBtn').addEventListener('click',()=>{
 $('printBtn').addEventListener('click',()=>window.print());
 function openSavedPlan(plan){
  if(!plan||!Array.isArray(plan.fields)){setStatus('planStatus','This saved plan cannot be opened because its structure is invalid.');return}
- const restored=plan.fields.map((f,i)=>({id:safeText(f.id||'field-'+i).slice(0,100),label:safeText(f.label).trim().slice(0,140),type:allowedTypes.includes(f.type)?f.type:'Long text',required:Boolean(f.required),helpText:safeText(f.helpText||'').trim().slice(0,300),exampleText:safeText(f.exampleText||'').trim().slice(0,300),tableColumns:normalizeTableColumns(f.tableColumns).slice(0,8),level:Number.isInteger(f.level)&&f.level>=0&&f.level<=5?f.level:0})).filter(f=>f.id&&f.label);
+ const restored=plan.fields.map((f,i)=>({id:safeText(f.id||'field-'+i).slice(0,100),label:safeText(f.label).trim().slice(0,140),type:allowedTypes.includes(f.type)?(f.type==='Table (repeatable rows)'&&normalizeTableColumns(f.tableColumns).length<2?'Long text':f.type):'Long text',required:Boolean(f.required),helpText:safeText(f.helpText||'').trim().slice(0,300),exampleText:safeText(f.exampleText||'').trim().slice(0,300),tableColumns:normalizeTableColumns(f.tableColumns).slice(0,8),level:Number.isInteger(f.level)&&f.level>=0&&f.level<=5?f.level:0})).filter(f=>f.id&&f.label);
  if(!restored.length){setStatus('planStatus','This saved plan has no usable sections.');return}
  fields=restored;
  template={name:safeText(plan.templateName||'Restored lesson plan').slice(0,120),language:safeText(plan.language||'Other / multilingual'),version:Number(plan.templateVersion)||1,sourceFormat:'saved-plan'};
@@ -380,7 +380,7 @@ function restoreSavedTemplate(){
    seen.add(id);
    const label=safeText(f.label).trim().slice(0,140);
    if(!label)return null;
-   return {id,label,type:allowedTypes.includes(f.type)?f.type:'Long text',required:f.required===true,helpText:safeText(f.helpText||'').trim().slice(0,300),exampleText:safeText(f.exampleText||'').trim().slice(0,300),tableColumns:normalizeTableColumns(f.tableColumns).slice(0,8),level:Number.isInteger(f.level)&&f.level>=0&&f.level<=5?f.level:0};
+   return {id,label,type:allowedTypes.includes(f.type)?(f.type==='Table (repeatable rows)'&&normalizeTableColumns(f.tableColumns).length<2?'Long text':f.type):'Long text',required:f.required===true,helpText:safeText(f.helpText||'').trim().slice(0,300),exampleText:safeText(f.exampleText||'').trim().slice(0,300),tableColumns:normalizeTableColumns(f.tableColumns).slice(0,8),level:Number.isInteger(f.level)&&f.level>=0&&f.level<=5?f.level:0};
   }).filter(Boolean);
   if(!restored.length)return;
   fields=restored;
