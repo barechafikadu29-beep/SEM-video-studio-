@@ -41,7 +41,7 @@ function validateLocation(location) {
   for (const [key, value] of Object.entries(location)) {
     if (!allowed.has(key)) fail('INVALID_LOCATION', 'Block location contains an unsupported key.');
     if (key === 'part') {
-      if (typeof value !== 'string' || value.length > 120 || value.includes('..') || value.startsWith('/')) {
+      if (typeof value !== 'string' || value.length > 120 || value.includes('..') || value.includes('\\\\') || value.startsWith('/') || value.includes(':') || value.split('/').some(segment => segment === '')) {
         fail('INVALID_LOCATION', 'Block part reference is invalid.');
       }
     } else if (value !== null && !safeIndex(value)) {
@@ -52,6 +52,11 @@ function validateLocation(location) {
 
 function validateDocxModel(model, customLimits = {}) {
   const limits = { ...DEFAULT_LIMITS, ...customLimits };
+  for (const [key, value] of Object.entries(limits)) {
+    if (!Number.isSafeInteger(value) || value < 1) {
+      fail('INVALID_LIMITS', 'Validation limits must be positive safe integers.');
+    }
+  }
   if (!isPlainObject(model)) fail('INVALID_MODEL', 'DOCX parser output must be a plain object.');
   if (model.schemaVersion !== 1) fail('UNSUPPORTED_SCHEMA', 'Unsupported normalized document schema version.');
   if (!isPlainObject(model.source) || model.source.format !== 'docx') {
@@ -67,17 +72,23 @@ function validateDocxModel(model, customLimits = {}) {
   if (model.blocks.length > limits.maxBlocks) fail('BLOCK_LIMIT_EXCEEDED', 'Document contains too many blocks.');
 
   let totalText = 0;
+  const blockIds = new Set();
+  const blockOrders = new Set();
   for (const block of model.blocks) {
     if (!isPlainObject(block)) fail('INVALID_BLOCK', 'Each document block must be a plain object.');
     if (typeof block.id !== 'string' || !block.id.trim() || block.id.length > 120) {
       fail('INVALID_BLOCK_ID', 'Every block needs a short stable identifier.');
     }
+    if (blockIds.has(block.id)) fail('DUPLICATE_BLOCK_ID', 'Document block identifiers must be unique.');
+    blockIds.add(block.id);
     if (!ALLOWED_KINDS.has(block.kind)) fail('INVALID_BLOCK_KIND', 'Document block kind is not supported.');
     if (typeof block.text !== 'string') fail('INVALID_BLOCK_TEXT', 'Block text must be a string.');
     if (block.text.length > limits.maxTextPerBlock) fail('BLOCK_TEXT_LIMIT', 'A document block exceeds the text limit.');
     totalText += block.text.length;
     if (totalText > limits.maxTotalText) fail('TOTAL_TEXT_LIMIT', 'Extracted document text exceeds the total limit.');
     if (!safeIndex(block.order)) fail('INVALID_BLOCK_ORDER', 'Block order must be a non-negative integer.');
+    if (blockOrders.has(block.order)) fail('DUPLICATE_BLOCK_ORDER', 'Document block order values must be unique.');
+    blockOrders.add(block.order);
     if (block.confidence !== undefined &&
         (typeof block.confidence !== 'number' || !Number.isFinite(block.confidence) ||
          block.confidence < 0 || block.confidence > 1)) {
