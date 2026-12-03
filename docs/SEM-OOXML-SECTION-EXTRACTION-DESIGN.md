@@ -322,3 +322,6 @@ A separate worker-thread runner now executes the complete package-level header/f
 GitHub Actions run **#172** passed all 186 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47124330208.
 
 The next gate is an independent security review and representative real-world Word/LibreOffice fixtures. The candidate XML dependency is still a development dependency; uploads remain disabled.
+
+
+The isolated header/footer worker suite now additionally verifies XML-part byte ceilings and rejects invalid heap budgets before spawning. Latest DOCX runtime workflow **#173** passed all 188 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47124573328.
