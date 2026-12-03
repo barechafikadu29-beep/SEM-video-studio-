@@ -38,6 +38,8 @@ jobs:
               'accept=".txt,.md,.csv',
               "Review and correct the detected structure",
               "function renderDynamicForm(initialValues={})",
+    "id=\"sourcePreview\"",
+    "Source preview cleared after confirmation.",
               "Save plan in this browser",
               "not uploaded to a server",
           ]
