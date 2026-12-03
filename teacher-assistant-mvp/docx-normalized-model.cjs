@@ -52,7 +52,7 @@ function validateLocation(location) {
 
 function validateSourcePart(value) {
   if (typeof value !== 'string' || !value || value.length > 1024 ||
-      value.startsWith('/') || value.includes('\\\\') || value.includes('%') ||
+      value.startsWith('/') || value.includes('\\') || value.includes('%') ||
       value.includes(':') || value.includes('?') || value.includes('#') ||
       value.includes('\\0') || value.split('/').some(segment =>
         !segment || segment === '.' || segment === '..')) {
