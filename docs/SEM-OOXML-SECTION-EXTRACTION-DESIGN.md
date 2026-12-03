@@ -156,8 +156,22 @@ The XML parser proof-of-concept now lives in `teacher-assistant-mvp/docx-parser-
 
 This is an experimental two-pass gate, not proof that xmldom is safe for arbitrary uploads. DOM allocation still occurs after the streaming pass, so the XML part size, isolated worker heap/time limits and operating-system container restrictions remain necessary. Saxes is also not approved as a production dependency; its own documentation notes that it does not limit the size of data chunks delivered to event handlers. The guard's explicit counters and the upstream package's behavior must continue to be reviewed.
 
-The pure `docx-section-map.cjs` mapper now maps already-parsed section descriptors to header/footer relationship targets. It supports standard and strict OPC relationship namespaces, default/first/even variants, shared-part deduplication, warnings for missing/wrong-type relationships and fail-closed rejection of unsafe/external targets. It does **not** parse `w:sectPr`, walk paragraph/body section boundaries, or extract header/footer XML.
+The pure `docx-section-map.cjs` mapper maps section descriptors to header/footer relationship targets. The experimental `xml-section-extractor.cjs` now parses `word/document.xml`, finds `w:sectPr` in paragraph properties and as the final body child, preserves document order, and extracts default/first/even header/footer references. The experimental `xml-relationships-extractor.cjs` parses the main document relationship part into a strict relationship-ID map. An integration test runs the extracted descriptors through the XML relationship parser and pure section mapper, including shared header parts. These components remain isolated proof-of-concept code and are not connected to the production DOCX worker.
 
 GitHub Actions run **#75** (2026-12-03) passed all 72 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47113174292
 
 The next task is to implement bounded XML-to-section descriptor extraction behind the isolated worker, starting with synthetic `word/document.xml` and relationship-part fixtures. Keep the mapper separate from parsing, preserve document order and section-property placement, and do not enable browser uploads.
+
+
+## Section and relationship extraction proof-of-concept update — 2026-12-03
+
+Two additional isolated modules are now implemented:
+
+- `xml-section-extractor.cjs` validates the WordprocessingML document root/body, traverses body elements in document order, accepts section properties only in paragraph properties or as the final body child, and extracts direct header/footer references with their explicit variant and relationship ID. It supports both transitional and strict WordprocessingML namespaces and caps the document at 200 sections and six references per section. Missing/unsupported attributes become explicit warnings; duplicate variants and invalid section-property locations fail closed.
+- `xml-relationships-extractor.cjs` validates the OPC relationships root and namespace, reads only direct `Relationship` elements and unqualified `Id`, `Type`, `Target`, and optional `TargetMode` attributes, caps the set at 2,000, and passes records to the existing duplicate-ID indexer. It records external relationships as metadata only; it never fetches or resolves them.
+
+The combined synthetic test now parses section XML, parses the relationship part, and feeds both into `buildSectionMap`. It verifies section ordering, default/first/even variants, standard and strict namespace support, relationship IDs, missing/invalid reference warnings, duplicate variants, invalid section locations, shared-part reuse, and mapping of header/footer targets. It does not yet open a DOCX ZIP and does not parse actual parts from an uploaded file.
+
+GitHub Actions run **#85** (2026-12-03) passed all 86 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47113831846
+
+Next, parse package-level `_rels/.rels` to identify the officeDocument relationship and verify the main document part's content type using `[Content_Types].xml`. Then wire the already bounded in-memory package-part reader to these isolated XML modules inside the worker only after the parser boundary and resource policy receive a separate review. Continue to keep the UI upload control disabled.
