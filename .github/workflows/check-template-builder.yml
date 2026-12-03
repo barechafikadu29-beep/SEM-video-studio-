@@ -37,7 +37,7 @@ jobs:
           required = [
               'accept=".txt,.md,.csv',
               "Review and correct the detected structure",
-              "function renderDynamicForm()",
+              "function renderDynamicForm(initialValues={})",
               "Save plan in this browser",
               "not uploaded to a server",
           ]
