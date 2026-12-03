@@ -73,13 +73,6 @@ function libreOfficeFixture() {
 
 test('parses a genuine LibreOffice-generated two-section multilingual DOCX fixture', async () => {
   const fixture = libreOfficeFixture();
-  const diagnosticZip = await JSZip.loadAsync(fixture);
-  const diagnosticDocument = await diagnosticZip.file('word/document.xml').async('string');
-  const sectionParagraphProperties = Array.from(
-    diagnosticDocument.matchAll(/<w:pPr\\b[\\s\\S]*?<\\/w:pPr>/g),
-    match => match[0]
-  ).filter(value => value.includes('<w:sectPr'));
-  console.log('DOCX_SECTION_PPR_DIAGNOSTIC', JSON.stringify(sectionParagraphProperties));
   const result = await parseDocxHeaderFooterBufferInWorker(fixture, bodyModel());
   assert.equal(result.sectionCount, 2);
   assert.equal(result.uniqueHeaderFooterPartCount, 8);
