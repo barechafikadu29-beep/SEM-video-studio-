@@ -69,13 +69,22 @@ test('deterministic XML structural adversaries remain bounded and fail closed', 
     '<root>&customEntity;</root>',
     '<root>&#x110000;</root>',
     '<root><a></root>',
-    '<root><!-- <!DOCTYPE hidden> --></root>',
-    '<root><![CDATA[ &customEntity; ]]></root>'
+  
   ]) {
     assert.throws(() => parseXmlPart(Buffer.from(payload, 'utf8')), error => {
       assertClassifiedXmlFailure(error);
       return true;
     });
+  }
+});
+
+test('XML mutation smoke corpus permits declaration-like literals in comments and CDATA', () => {
+  const samples = [
+    '<root><!-- <!DOCTYPE hidden> --></root>',
+    '<root><![CDATA[ &customEntity; <!DOCTYPE hidden> ]]></root>'
+  ];
+  for (const payload of samples) {
+    assert.doesNotThrow(() => parseXmlPart(Buffer.from(payload, 'utf8')));
   }
 });
 
