@@ -53,3 +53,23 @@ test('rejects invalid resource-limit configuration', () => {
     code: 'XML_LIMIT_CONFIGURATION'
   });
 });
+
+
+test('enforces the default element, aggregate-attribute, attribute-value and text ceilings', () => {
+  const tooManyElements = '<root>' + '<x/>'.repeat(100000) + '</root>';
+  assert.throws(() => guardXmlResources(tooManyElements), { code: 'XML_ELEMENT_LIMIT' });
+
+  const attrs = Array.from({ length: 201 }, (_, i) => ' a' + i + '="v"').join('');
+  const repeated = '<x' + attrs + '/>'.repeat(100);
+  assert.throws(() => guardXmlResources('<root>' + repeated + '</root>'), {
+    code: 'XML_ATTRIBUTE_LIMIT'
+  });
+
+  const tooLongValue = '<root a="' + 'x'.repeat(65537) + '"/>';
+  assert.throws(() => guardXmlResources(tooLongValue), {
+    code: 'XML_ATTRIBUTE_VALUE_LIMIT'
+  });
+
+  const tooMuchText = '<root>' + 'x'.repeat(2 * 1024 * 1024 + 1) + '</root>';
+  assert.throws(() => guardXmlResources(tooMuchText), { code: 'XML_TEXT_LIMIT' });
+});
