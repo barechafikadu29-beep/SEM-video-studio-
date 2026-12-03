@@ -3,6 +3,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const JSZip = require('jszip');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+
 const {
   parseDocxHeaderFooterBufferInWorker,
   DEFAULT_LIMITS
@@ -54,6 +58,41 @@ test('parses and merges DOCX header/footer content inside a bounded worker', asy
     maxTotalBytes: 50 * 1024 * 1024,
     maxXmlBytes: 2 * 1024 * 1024
   });
+});
+
+
+function libreOfficeFixture() {
+  const fixtureDir = path.join(__dirname, 'fixtures');
+  const encoded = [1, 2, 3, 4].map(index =>
+    fs.readFileSync(path.join(fixtureDir, 'libreoffice-two-section.part' + index + '.b64'), 'utf8').trim()
+  ).join('');
+  const buffer = Buffer.from(encoded, 'base64');
+  assert.equal(buffer.length, 6476);
+  assert.equal(
+    crypto.createHash('sha256').update(buffer).digest('hex'),
+    '99a35494aee1cf2b285408e686b00e573d9ee7cbdb742e4498fa436a56fb5f22'
+  );
+  return buffer;
+}
+
+test('parses a genuine LibreOffice-generated two-section multilingual DOCX fixture', async () => {
+  const result = await parseDocxHeaderFooterBufferInWorker(libreOfficeFixture(), bodyModel());
+  assert.equal(result.sectionCount, 2);
+  assert.equal(result.uniqueHeaderFooterPartCount, 8);
+  assert.ok(result.loadedHeaderFooterBytes > 0);
+  const merged = JSON.stringify(result.normalizedModel);
+  for (const expected of [
+    'SEM DEFAULT HEADER',
+    'Afaan Oromoo',
+    'Teacher: Berecha',
+    'Subject: Science',
+    'SEM DEFAULT FOOTER',
+    'SECTION TWO DEFAULT HEADER',
+    'SECTION TWO FIRST HEADER',
+    'SECTION TWO DEFAULT FOOTER'
+  ]) {
+    assert.ok(merged.includes(expected), 'expected extracted content: ' + expected);
+  }
 });
 
 test('propagates unsafe package errors from the isolated worker', async () => {
