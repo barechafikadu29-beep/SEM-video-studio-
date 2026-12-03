@@ -278,3 +278,14 @@ GitHub Actions run **#138** (2026-12-03) passed all 145 tests, dependency audit,
 
 
 The normalized merge helper now also caps its input metadata at 200 ordered sections, six references per section and 64 unique header/footer parts, matching the bounded part reader. It rejects gaps in section indexes and malformed metadata before adding blocks. GitHub Actions run **#141** (2026-12-03) passed all 146 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47119038781
+
+
+## XML-to-section-map extraction proof-of-concept — 2026-12-03
+
+Two new isolated readers now connect the XML representation to the existing pure section mapper:
+
+- `docx-section-xml-poc.cjs` reads the main document XML and discovers paragraph-level `w:pPr/w:sectPr` section boundaries plus the final body-level `w:sectPr`. It emits ordered section indexes and header/footer references, supports Transitional and Strict WordprocessingML/relationship namespaces, treats an omitted reference type as `default`, and reports missing relationship IDs or unsupported variants as warnings.
+- `docx-relationships-xml-poc.cjs` parses the OPC package relationship set, validates its namespace and direct child elements, caps relationship count and attribute lengths, rejects duplicate IDs, and returns the existing strict in-memory relationship index. It does not dereference targets.
+- `docx-section-pipeline-poc.cjs` composes both readers with `buildSectionMap`, resolving only header/footer relationships. Shared parts are deduplicated; missing/wrong-type relationships are warnings; external or unsafe header/footer targets fail closed. Unrelated external hyperlinks are not fetched.
+
+The new synthetic suite covers multiple sections, default/first/even variants, Strict namespaces, missing IDs, invalid variants, duplicate references, missing/wrong relationship types, shared parts, external targets, traversal targets and relationship limits. The XML/relationship readers remain experimental and are not imported by the production DOCX worker. They consume already supplied XML buffers; they do not yet read header/footer parts from the DOCX ZIP or normalize those parts into the model. Production upload remains disabled.
