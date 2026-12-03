@@ -113,7 +113,7 @@ test('browser detects nested and multilingual lesson-plan headings while preserv
   assert.ok(uploadedText.includes(String.fromCharCode(10) + '## 1.1 Kaayyoo barnootaa'));
   await page.locator('#analyzeBtn').click();
   await page.locator('#reviewCard').waitFor({ state: 'visible' });
-  const labels = await page.locator('#fieldList input[id^="template-field-"]').evaluateAll(nodes => nodes.map(node => node.value));
+  const labels = await page.locator('#fieldList input[id^="template-field-"]:not([type="checkbox"])').evaluateAll(nodes => nodes.map(node => node.value));
   assert.deepEqual(labels, [
     '1. Qophii barnootaa',
     '1.1 Kaayyoo barnootaa',
