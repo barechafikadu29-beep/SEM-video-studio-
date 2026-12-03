@@ -6,10 +6,13 @@ const { parentPort, workerData } = require('node:worker_threads');
 const mammoth = require('mammoth');
 const { createDocxAdapter } = require('../docx-parser-adapter.cjs');
 const { normalizeMammothHtml } = require('../docx-html-normalizer.cjs');
-const { preflightDocxZip } = require('../docx-zip-preflight.cjs');
+const { readDocxParts } = require('../docx-in-memory-parts.cjs');
 
 (async () => {
-  preflightDocxZip(Buffer.from(workerData));
+  const input = Buffer.from(workerData);
+  // Decompress and CRC-check the required core package parts in bounded memory.
+  // This does not parse XML, extract files, or follow relationships.
+  readDocxParts(input, ['[Content_Types].xml', '_rels/.rels', 'word/document.xml']);
   const parse5 = await import('parse5');
   const htmlToNormalizedModel = html => normalizeMammothHtml(html, { parse: parse5.parse });
   const adapter = createDocxAdapter({
@@ -17,7 +20,7 @@ const { preflightDocxZip } = require('../docx-zip-preflight.cjs');
     htmlToNormalizedModel,
     parserVersion: '1.13.0'
   });
-  const model = await adapter.parseBuffer(Buffer.from(workerData));
+  const model = await adapter.parseBuffer(input);
   parentPort.postMessage({ ok: true, model });
 })().catch(error => {
   parentPort.postMessage({
