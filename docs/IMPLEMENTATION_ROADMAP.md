@@ -2,7 +2,10 @@
 
 Dates are not promised until the archives and deployment constraints are tested.
 
-## Phase 0 — Verify the existing work
+## Phase 0 — Reconcile and verify the existing work
+- [ ] Reconcile the current repository, both ZIP archives and the earlier Supabase-connected prototype record (see EXISTING_WORK_RECONCILIATION.md).
+- [ ] Locate the exact source of the earlier prototype before deciding whether to reuse or replace it.
+- [ ] Preserve the existing database and sample content; do not run reset/import/migration operations against real user data.
 - [ ] Extract both ZIP archives in a safe local workspace.
 - [ ] Read all included documents and inspect the full HTML, CSS and JavaScript.
 - [ ] Identify dependencies, external requests, storage behavior and embedded credentials.
