@@ -161,11 +161,23 @@ function renderSourcePreview(sourceText,format){
  const lines=source.replace(/^\uFEFF/,'').split(/\r?\n/);
  let list=null;
  const flushList=()=>{if(list){host.append(list);list=null}};
- for(const raw of lines){
-  const line=raw.trim();if(!line){flushList();continue}
+ const pipeCells=line=>line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(cell=>cell.trim());
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i].trim();if(!line){flushList();continue}
+  if(line.startsWith('|')&&line.endsWith('|')){
+   flushList();const rows=[];
+   while(i<lines.length&&lines[i].trim().startsWith('|')&&lines[i].trim().endsWith('|')){
+    const cells=pipeCells(lines[i]);if(!cells.every(cell=>/^:?-{3,}:?$/.test(cell)))rows.push(cells);i++;
+   }
+   i--;
+   if(rows.length){const table=document.createElement('table'),thead=document.createElement('thead'),tbody=document.createElement('tbody');
+    rows.forEach((row,r)=>{const tr=document.createElement('tr');row.slice(0,12).forEach(cell=>{const el=document.createElement(r===0?'th':'td');el.textContent=cell.slice(0,500);tr.append(el)});(r===0?thead:tbody).append(tr)});
+    table.append(thead,tbody);host.append(table);
+   }
+   continue;
+  }
   const heading=line.match(/^(#{1,4})\s+(.+)$/);
   const bullet=line.match(/^[-*•]\s+(.+)$/);
-  const mdTable=line.startsWith('|')&&line.endsWith('|');
   if(heading){flushList();const h=document.createElement(heading[1].length<=2?'h3':'h4');h.textContent=heading[2];host.append(h)}
   else if(bullet){if(!list){list=document.createElement('ul')}const li=document.createElement('li');li.textContent=bullet[1];list.append(li)}
   else{flushList();const p=document.createElement('p');p.textContent=line;host.append(p)}
