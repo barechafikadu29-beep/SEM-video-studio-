@@ -1,6 +1,6 @@
 # SEM DOCX Parser Library Evaluation
 
-**Status:** Architecture decision record — Mammoth 1.13.0 and parse5 8.1.1 selected for a controlled pilot; neither runtime dependency is installed  
+**Status:** Controlled DOCX parser pilot — Mammoth 1.13.0 and parse5 8.1.1 are pinned in an isolated runtime; teacher-facing DOCX upload remains disabled  
 **Branch:** `sem-development`  
 **Decision date:** 2026-12-03
 
@@ -8,7 +8,7 @@
 
 Use **Mammoth.js as the first DOCX extraction candidate**, behind a dedicated adapter and isolated parsing boundary. Do not use its generated HTML directly in the application. Convert the result into SEM's normalized document model, validate it with `docx-normalized-model.cjs`, and render all extracted text as text (never as trusted HTML).
 
-This is a pilot decision, not a declaration that Mammoth is secure for arbitrary uploads or that the DOCX feature is implemented. The npm registry currently lists Mammoth 1.13.0 with a BSD-2-Clause license. A September 2026 advisory documents prototype pollution in versions before 1.12.2; 1.13.0 is beyond that affected range. The 1.12.3 release notes also describe a denial-of-service fix and recommend processing untrusted documents in a separate thread with a timeout. For HTML normalization, select parse5 8.1.1 (MIT): its November 2026 release includes fixes for multiple security-relevant parser and serializer issues, and package metadata identifies it as ESM-only. The normalizer is implemented behind an injected parser boundary and lazy-loads parse5, but neither runtime dependency is installed. Before adding either dependency, audit the complete transitive tree, verify package integrity and licenses, pin exact releases, commit a lockfile, and run synthetic hostile fixtures.
+This is a pilot decision, not a declaration that Mammoth is secure for arbitrary uploads or that the DOCX feature is implemented. The npm registry currently lists Mammoth 1.13.0 with a BSD-2-Clause license. A September 2026 advisory documents prototype pollution in versions before 1.12.2; 1.13.0 is beyond that affected range. The 1.12.3 release notes also describe a denial-of-service fix and recommend processing untrusted documents in a separate thread with a timeout. For HTML normalization, select parse5 8.1.1 (MIT): its November 2026 release includes fixes for multiple security-relevant parser and serializer issues, and package metadata identifies it as ESM-only. The normalizer is implemented behind an injected parser boundary and lazy-loads parse5. Both runtime dependencies are now installed in the isolated workspace, pinned exactly, locked, audited and exercised by CI; this does not mean the parser is ready for public uploads.
 
 ## Why this is the current candidate
 
@@ -54,7 +54,7 @@ References:
 - Word title and heading styles → `title` / `heading` blocks.
 - Paragraphs → `paragraph` blocks.
 - Numbered and bulleted paragraphs → `list_item` blocks with source order retained.
-- Tables → `table`, `table_row`, and `table_cell` blocks; preserve row/cell order and cell text.
+- Tables → `table`, `table_row`, and `table_cell` blocks; preserve row/cell order, cell text, header-cell status, and valid `colspan` / `rowspan` metadata (including `rowspan="0"`).
 - Headers and footers → separate blocks only when the chosen extraction path can identify them reliably; otherwise emit a visible warning rather than guessing.
 - Images, charts, equations, comments, tracked changes, footnotes, text boxes, SmartArt and unsupported OOXML → inert placeholders or explicit warnings, never silently interpreted as lesson-plan fields.
 - Preserve Unicode exactly, including Afaan Oromoo, Amharic, Tigrigna and other scripts. Never transliterate during extraction.
@@ -67,7 +67,7 @@ The existing normalized-model validator currently checks the schema and bounded 
 - [ ] Pin Mammoth 1.13.0, parse5 8.1.1 and all transitive dependencies; commit the lockfile.
 - [ ] Run dependency and license checks; review advisories and package integrity.
 - [ ] Add synthetic DOCX fixtures created for tests (no real school or student documents).
-- [ ] Test headings, nested tables, merged cells, lists, empty paragraphs, headers/footers, Unicode and malformed ZIP/XML.
+- [x] Test headings, lists, Unicode, basic tables and merged-cell span metadata using synthetic HTML/DOCX fixtures.\n- [ ] Test nested tables, empty paragraphs, headers/footers, and representative DOCX files produced by Microsoft Word and LibreOffice.
 - [ ] Test oversized archives, excessive entry counts, compression bombs, path traversal entries, malformed relationships and parser timeouts.
 - [ ] Verify that external relationships are never fetched and embedded content is never executed.
 - [ ] Ensure parser output is normalized, validated, escaped and reviewed before template creation.
@@ -80,7 +80,7 @@ The existing normalized-model validator currently checks the schema and bounded 
 - DOCX parser adapter boundary: implemented with input/output bounds, external file access disabled, inert image conversion, normalized-model validation and tests using a stub converter.
 - Structural HTML normalizer: implemented in `docx-html-normalizer.cjs`; maps headings, paragraphs, lists, tables and cells, preserves Unicode and line breaks, emits image placeholders even when images occur inside paragraphs/cells, omits active embedded content, and applies bounded output checks. The real parse5 parser is injected by the runtime workspace.
 - Isolated parser runtime: added under `teacher-assistant-mvp/docx-parser-runtime/`, with Mammoth 1.13.0, parse5 8.1.1, a generated npm lockfile, worker-thread memory limits, a parent-enforced timeout and a 10 MiB input limit. A metadata-only ZIP preflight now rejects unsafe paths, duplicate names, symlinks, encrypted/multi-disk/ZIP64 archives, missing DOCX package parts, excessive entry counts, expanded sizes and compression ratios before Mammoth runs. A restricted container pilot is implemented and verified in CI with a non-root user, read-only filesystem, no network, dropped capabilities, no-new-privileges, and CPU/memory/PID limits. It accepts bytes on stdin and emits normalized JSON only; no upload is written to disk. The Docker build and no-network synthetic DOCX smoke test both passed. The worker thread alone remains only a resource boundary, not an OS-level sandbox.
-- Integration fixtures: a synthetic DOCX is generated during tests and passed through Mammoth, parse5, normalization and schema validation. No real school or student documents are used. Additional ZIP preflight tests cover archive structure, unsafe paths and expanded-size limits. The latest runtime CI passed all 31 DOCX-specific tests; `npm audit --audit-level=high` reported zero known vulnerabilities; license metadata was present for all locked packages. The existing template-builder workflow also passed separately.
+- Integration fixtures: a synthetic DOCX is generated during tests and passed through Mammoth, parse5, normalization and schema validation. No real school or student documents are used. Additional ZIP preflight tests cover archive structure, unsafe paths and expanded-size limits. The latest runtime CI run (2026-12-03) passed all 32 DOCX-specific tests; `npm audit --audit-level=high` reported zero known vulnerabilities; license metadata was present for all locked packages. The restricted Docker image built successfully and the no-network container smoke test passed. The existing template-builder workflow also passed separately.
 - The adapter is not yet connected to the teacher upload UI. No public DOCX upload, cloud storage or deployment is enabled.
 - Actual DOCX ZIP/XML extraction from a real Word file: **not implemented**.
 - Parser worker/service, dependency, upload API, cloud storage and teacher DOCX review UI: **not implemented**.
@@ -88,4 +88,4 @@ The existing normalized-model validator currently checks the schema and bounded 
 
 ## Next engineering task
 
-Next, add explicit timeout and more malformed-central-directory fixtures, test DOCX files produced by multiple office suites, and review operational container orchestration. Only then consider a teacher-facing review screen. Add the teacher review UI only after those gates pass. Do not enable DOCX in the file input yet.
+Next, add explicit timeout and more malformed-central-directory fixtures, deepen coverage for nested tables and document parts, and test DOCX files produced by multiple office suites using synthetic or non-sensitive approved samples. Review operational container orchestration before building the teacher-facing review screen. Do not enable DOCX in the file input yet.
