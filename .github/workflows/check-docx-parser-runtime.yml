@@ -33,6 +33,8 @@ jobs:
       - name: Generate or refresh the npm lockfile
         working-directory: teacher-assistant-mvp/docx-parser-runtime
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Verify the committed lockfile is current
+        run: git diff --exit-code -- teacher-assistant-mvp/docx-parser-runtime/package-lock.json
       - name: Install exact locked dependencies
         working-directory: teacher-assistant-mvp/docx-parser-runtime
         run: npm ci --ignore-scripts --no-audit --no-fund
