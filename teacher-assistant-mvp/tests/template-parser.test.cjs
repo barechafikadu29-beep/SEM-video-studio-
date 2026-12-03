@@ -332,3 +332,12 @@ test('includes template title and language in the review summary and invalidates
   assert.match(html,/\$\('templateLanguage'\)\.addEventListener\('change',\(\)=>\{invalidateStructureReview\(\);updateReviewSummary\(\)\}\)/);
   assert.match(html,/checked the template title and language, compared the detected sections/);
 });
+
+
+test('keeps the selected or imported template language visible and consistent during review', () => {
+  assert.match(html,/const reviewLanguage=safeText\(lang\|\|'English'\)\.trim\(\)\.slice\(0,60\)\|\|'English'/);
+  assert.match(html,/Array\.from\(\$\('templateLanguage'\)\.options\)\.some\(option=>option\.value===reviewLanguage\)/);
+  assert.match(html,/\$\('templateLanguage'\)\.append\(option\)/);
+  assert.match(html,/\$\('templateLanguage'\)\.value=reviewLanguage/);
+  assert.match(html,/startReview\('Sample school lesson plan',\$\('templateLanguage'\)\.value/);
+});
