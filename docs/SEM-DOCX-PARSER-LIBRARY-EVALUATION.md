@@ -1,6 +1,6 @@
 # SEM DOCX Parser Library Evaluation
 
-**Status:** Architecture decision record — candidate selected for a controlled pilot; dependency not installed  
+**Status:** Architecture decision record — Mammoth 1.13.0 selected for a controlled pilot; dependency not installed  
 **Branch:** `sem-development`  
 **Decision date:** 2026-12-03
 
@@ -8,7 +8,7 @@
 
 Use **Mammoth.js as the first DOCX extraction candidate**, behind a dedicated adapter and isolated parsing boundary. Do not use its generated HTML directly in the application. Convert the result into SEM's normalized document model, validate it with `docx-normalized-model.cjs`, and render all extracted text as text (never as trusted HTML).
 
-This is a pilot decision, not a declaration that Mammoth is secure for arbitrary uploads or that the DOCX feature is implemented. Before adding it as a dependency, verify the exact release, transitive dependency advisories, license, supported runtime, and fixture behavior; pin the selected version and commit a lockfile.
+This is a pilot decision, not a declaration that Mammoth is secure for arbitrary uploads or that the DOCX feature is implemented. The npm registry currently lists Mammoth 1.13.0 with a BSD-2-Clause license. A September 2026 advisory documents prototype pollution in versions before 1.12.2; 1.13.0 is beyond that affected range. The 1.12.3 release notes also describe a denial-of-service fix and recommend processing untrusted documents in a separate thread with a timeout. Before adding the dependency, still audit the complete transitive tree, verify package integrity and license, pin the exact release, commit a lockfile, and run synthetic hostile fixtures.
 
 ## Why this is the current candidate
 
@@ -20,6 +20,8 @@ References:
 - https://www.npmjs.com/package/mammoth
 - https://github.com/mwilliamson/mammoth.js
 - https://github.com/mwilliamson/mammoth.js/blob/master/package.json
+- https://github.com/mwilliamson/mammoth.js/blob/master/NEWS
+- https://github.com/advisories/GHSA-89qm-22qm-xf5h
 
 ## Alternatives considered
 
@@ -75,11 +77,12 @@ The existing normalized-model validator currently checks the schema and bounded 
 ## Current implementation status
 
 - Normalized DOCX model validator: implemented as a schema guard.
-- Validator tests: present in the repository; CI must be checked on the latest run before release claims.
-- Actual DOCX ZIP/XML extraction: **not implemented**.
+- DOCX parser adapter boundary: implemented with input/output bounds, external file access disabled, inert image conversion, normalized-model validation and tests using a stub converter.
+- The adapter still requires a separately reviewed HTML-to-normalized-model parser and an isolated runtime; the Mammoth dependency is not installed.
+- Actual DOCX ZIP/XML extraction from a real Word file: **not implemented**.
 - Parser worker/service, dependency, upload API, cloud storage and teacher DOCX review UI: **not implemented**.
 - The existing template builder still supports TXT, Markdown and CSV only, with browser-local storage.
 
 ## Next engineering task
 
-Create a small, dependency-isolated DOCX adapter contract and synthetic fixture suite. Then introduce the selected parser in a controlled runtime, map only supported content to the normalized model, and run the release gates above. Do not enable DOCX in the file input until those gates pass.
+Add a reviewed HTML-to-normalized-model parser (never regex-based), introduce Mammoth 1.13.0 with a lockfile and dependency audit in an isolated Node worker, then add synthetic DOCX fixtures and run the release gates above. Do not enable DOCX in the file input until those gates pass.
