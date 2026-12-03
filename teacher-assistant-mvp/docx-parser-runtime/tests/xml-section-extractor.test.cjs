@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { extractSectionDescriptors } = require('../xml-section-extractor.cjs');
 const { buildSectionMap } = require('../../docx-section-map.cjs');
+const { parseRelationshipsPart, OPC_REL_NS } = require('../xml-relationships-extractor.cjs');
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -126,16 +127,14 @@ test('feeds extracted section descriptors into the pure header/footer mapper', (
     '<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/></w:sectPr>'
   );
   const extracted = extractSectionDescriptors(xml);
-  const relationships = new Map([
-    ['rIdHeader', {
-      type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/header',
-      target: 'header1.xml'
-    }],
-    ['rIdFooter', {
-      type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer',
-      target: 'footer1.xml'
-    }]
-  ]);
+  const relationshipsXml = Buffer.from(
+    '<Relationships xmlns="' + OPC_REL_NS + '">' +
+      '<Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>' +
+      '<Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>' +
+    '</Relationships>',
+    'utf8'
+  );
+  const relationships = parseRelationshipsPart(relationshipsXml);
   const mapped = buildSectionMap(extracted.sections, relationships);
   assert.equal(mapped.sections.length, 2);
   assert.equal(mapped.parts.length, 2);
