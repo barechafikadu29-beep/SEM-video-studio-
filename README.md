@@ -1,6 +1,6 @@
 # Smart Education Media (SEM) Studio
 
-SEM Studio is a planned, open and maintainable workspace for teachers and education teams to turn their own teaching materials into reviewed, multilingual learning media.
+SEM Studio is a planned, open and maintainable workspace for teachers and education teams to turn their own teaching materials into reviewed, multilingual learning media for an international audience.
 
 **Status:** early prototype and planning stage. Uploaded archives have been inventoried, but their behavior, security and deployment have not yet been verified. Proposed capabilities are not claims of shipped functionality.
 
