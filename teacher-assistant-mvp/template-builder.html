@@ -58,16 +58,43 @@ const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
 function safeText(v){return String(v??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').slice(0,5000)}
 function setStatus(id,msg){$(id).textContent=msg}
 function parseCsv(text){
- const rows=[];let row=[],cell='',quoted=false;
- for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++}else if(c==='"'){quoted=!quoted}else if(c===','&&!quoted){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(x=>x.trim()))rows.push(row);row=[];cell=''}else cell+=c}
+ const rows=[];let row=[],cell='',quoted=false,closedQuote=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i],n=text[i+1];
+  if(quoted){
+   if(c==='"'&&n==='"'){cell+='"';i++}
+   else if(c==='"'){quoted=false;closedQuote=true}
+   else cell+=c;
+   continue;
+  }
+  if(c==='"'){
+   if(cell.length!==0||closedQuote)throw new Error('The CSV contains a quotation mark in an invalid position. Quote a complete cell and try again.');
+   quoted=true;
+  }else if(c===',' ){
+   row.push(cell);cell='';closedQuote=false;
+  }else if(c==='\\n'||c==='\\r'){
+   if(c==='\\r'&&n==='\\n')i++;
+   row.push(cell);if(row.some(x=>x.trim()))rows.push(row);
+   row=[];cell='';closedQuote=false;
+  }else{
+   if(closedQuote&&!/\\s/.test(c))throw new Error('The CSV has extra characters after a closing quotation mark.');
+   if(!closedQuote)cell+=c;
+  }
+ }
  if(quoted)throw new Error('The CSV appears to have an unclosed quotation mark. Please correct the file and try again.');
- row.push(cell);if(row.some(x=>x.trim()))rows.push(row);return rows;
+ row.push(cell);if(row.some(x=>x.trim()))rows.push(row);
+ if(rows.length>1){
+  const expected=rows[0].length;
+  const bad=rows.findIndex((r,i)=>i>0&&r.length!==expected);
+  if(bad!==-1)throw new Error('CSV row '+(bad+1)+' has '+rows[bad].length+' columns; the header has '+expected+'. Please correct the file.');
+ }
+ return rows;
 }
 function detect(text,ext){
  let labels=[];
  if(ext==='csv'){
   const rows=parseCsv(text);if(!rows.length)throw new Error('The CSV file is empty.');
-  labels=rows[0].map(x=>x.trim()).filter(Boolean);
+  labels=rows[0].map(x=>x.trim()).filter(Boolean);\n  if(rows.length===1)throw new Error('The CSV has a header row but no lesson-plan data rows. Add at least one example row so the structure can be checked.');
  }else{
   const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   for(const line of lines){
