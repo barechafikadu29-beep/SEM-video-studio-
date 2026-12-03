@@ -16,46 +16,25 @@ function fail(code, message) {
   return error;
 }
 
-function parseDocxBuffer(buffer, options = {}) {
-  if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
-    return Promise.reject(fail('INVALID_INPUT', 'DOCX input must be a non-empty Buffer.'));
-  }
-
-  const config = { ...DEFAULTS, ...options };
-  if (buffer.length > config.maxInputBytes) {
-    return Promise.reject(fail('INPUT_LIMIT_EXCEEDED', 'DOCX input exceeds the configured size limit.'));
-  }
-  if (!Number.isSafeInteger(config.timeoutMs) || config.timeoutMs < 100 || config.timeoutMs > 60000 ||
-      !Number.isSafeInteger(config.maxOldGenerationSizeMb) ||
-      config.maxOldGenerationSizeMb < 32 || config.maxOldGenerationSizeMb > 512 ||
-      !Number.isSafeInteger(config.maxYoungGenerationSizeMb) ||
-      config.maxYoungGenerationSizeMb < 8 || config.maxYoungGenerationSizeMb > 128) {
-    return Promise.reject(fail('INVALID_WORKER_LIMITS', 'Worker limits are outside the permitted range.'));
-  }
-
+function waitForWorker(worker, timeoutMs) {
   return new Promise((resolve, reject) => {
     let settled = false;
-    const worker = new Worker(path.join(__dirname, 'worker.cjs'), {
-      workerData: buffer,
-      resourceLimits: {
-        maxOldGenerationSizeMb: config.maxOldGenerationSizeMb,
-        maxYoungGenerationSizeMb: config.maxYoungGenerationSizeMb,
-        stackSizeMb: 4
-      }
-    });
-
     const finish = (error, value) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       if (error) reject(error);
       else resolve(value);
-      worker.terminate().catch(() => {});
+      try {
+        Promise.resolve(worker.terminate()).catch(() => {});
+      } catch {
+        // The primary parse result must not be replaced by a cleanup error.
+      }
     };
 
     const timer = setTimeout(() => {
       finish(fail('PARSER_TIMEOUT', 'DOCX parsing exceeded the allowed time.'));
-    }, config.timeoutMs);
+    }, timeoutMs);
 
     worker.once('message', message => {
       if (!message || message.ok !== true) {
@@ -78,4 +57,32 @@ function parseDocxBuffer(buffer, options = {}) {
   });
 }
 
-module.exports = { parseDocxBuffer, DEFAULTS };
+function parseDocxBuffer(buffer, options = {}) {
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+    return Promise.reject(fail('INVALID_INPUT', 'DOCX input must be a non-empty Buffer.'));
+  }
+
+  const config = { ...DEFAULTS, ...options };
+  if (buffer.length > config.maxInputBytes) {
+    return Promise.reject(fail('INPUT_LIMIT_EXCEEDED', 'DOCX input exceeds the configured size limit.'));
+  }
+  if (!Number.isSafeInteger(config.timeoutMs) || config.timeoutMs < 100 || config.timeoutMs > 60000 ||
+      !Number.isSafeInteger(config.maxOldGenerationSizeMb) ||
+      config.maxOldGenerationSizeMb < 32 || config.maxOldGenerationSizeMb > 512 ||
+      !Number.isSafeInteger(config.maxYoungGenerationSizeMb) ||
+      config.maxYoungGenerationSizeMb < 8 || config.maxYoungGenerationSizeMb > 128) {
+    return Promise.reject(fail('INVALID_WORKER_LIMITS', 'Worker limits are outside the permitted range.'));
+  }
+
+  const worker = new Worker(path.join(__dirname, 'worker.cjs'), {
+    workerData: buffer,
+    resourceLimits: {
+      maxOldGenerationSizeMb: config.maxOldGenerationSizeMb,
+      maxYoungGenerationSizeMb: config.maxYoungGenerationSizeMb,
+      stackSizeMb: 4
+    }
+  });
+  return waitForWorker(worker, config.timeoutMs);
+}
+
+module.exports = { parseDocxBuffer, DEFAULTS, waitForWorker };
