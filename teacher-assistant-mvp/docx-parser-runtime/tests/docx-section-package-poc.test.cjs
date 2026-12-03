@@ -41,15 +41,19 @@ test('ignores foreign paragraph-property extensions after section properties wit
   }]);
 });
 
-test('still rejects WordprocessingML paragraph properties after section properties', () => {
+test('warns when WordprocessingML paragraph properties follow section properties', () => {
   const xml = Buffer.from(
     '<w:document xmlns:w="' + W + '" xmlns:r="' + R + '">' +
     '<w:body><w:p><w:pPr><w:sectPr/><w:keepNext/></w:pPr></w:p><w:sectPr/></w:body></w:document>',
     'utf8'
   );
-  assert.throws(() => extractDocxSections(xml), {
-    code: 'PARAGRAPH_SECTION_PROPERTIES_NOT_LAST'
-  });
+  const result = extractDocxSections(xml);
+  assert.equal(result.sections.length, 2);
+  assert.deepEqual(result.warnings, [{
+    code: 'NONCANONICAL_PARAGRAPH_PROPERTY_ORDER',
+    sectionIndex: 0,
+    trailingWordPropertyNames: ['keepNext']
+  }]);
 });
 
 test('reads main document and relationships from a DOCX ZIP entirely in memory', async () => {
