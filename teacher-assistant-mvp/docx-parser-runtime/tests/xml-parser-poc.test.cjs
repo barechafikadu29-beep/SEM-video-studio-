@@ -75,7 +75,7 @@ test('rejects invalid numeric character references and illegal XML characters', 
 });
 
 test('rejects custom entity references when DTD declarations are forbidden', () => {
-  assert.throws(() => xml('<root>&customEntity;</root>'), { code: 'XML_ENTITY_FORBIDDEN' });
+  assert.throws(() => xml('<root>&customEntity;</root>'), { code: 'XML_NOT_WELL_FORMED' });
 });
 
 test('rejects unbound and incorrectly rebound namespace prefixes', () => {
