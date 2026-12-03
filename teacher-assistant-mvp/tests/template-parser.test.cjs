@@ -275,3 +275,29 @@ test('sets the source format before rendering the original teacher template prev
   assert.doesNotMatch(html,/detected,text\);template\.sourceFormat=ext/);
   assert.match(html,/JSON\.stringify\(imported,null,2\),'sem-template-json'\)/);
 });
+
+
+test('warns about blank, duplicate, unsupported and excessive template sections before approval', () => {
+  const start=html.indexOf('function validateTemplateFields(candidateFields){');
+  const end=html.indexOf('\nfunction renderFields(){',start);
+  assert.ok(start>=0&&end>start,'template field validator must exist');
+  const safeStart=html.indexOf('function safeText(v){');
+  const safeEnd=html.indexOf('\nfunction setStatus',safeStart);
+  const source=html.slice(safeStart,safeEnd)+`
+    const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
+    `+html.slice(start,end)+'\nvalidateTemplateFields;';
+  const validate=vm.runInNewContext(source);
+  assert.deepEqual(Array.from(validate([
+    {label:'Objectives',type:'Long text'},
+    {label:'objectives',type:'Short text'}
+  ])).length,1);
+  const issues=Array.from(validate([
+    {label:'',type:'Long text'},
+    {label:'Materials',type:'Script'}
+  ]));
+  assert.ok(issues.some(x=>x.includes('needs a label')));
+  assert.ok(issues.some(x=>x.includes('unsupported answer type')));
+  assert.ok(Array.from(validate(Array.from({length:61},(_,i)=>({
+    label:'Section '+i,type:'Long text'
+  })))).some(x=>x.includes('no more than 60')));
+});
