@@ -21,6 +21,8 @@ async function syntheticDocx(options = {}) {
   zip.file('[Content_Types].xml',
     '<Types xmlns="' + CONTENT_TYPES_NS + '">' +
       '<Override PartName="/word/document.xml" ContentType="' + MAIN_CONTENT_TYPE + '"/>' +
+      '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' +
+      '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' +
     '</Types>');
   zip.file('_rels/.rels',
     '<Relationships xmlns="' + OPC_REL_NS + '">' +
@@ -51,8 +53,10 @@ test('analyzes a synthetic DOCX buffer through ZIP preflight and XML metadata ma
   const input = await syntheticDocx();
   const result = analyzeDocxBufferMetadata(input);
   assert.equal(result.mainDocument.partName, 'word/document.xml');
-  assert.equal(result.packagePartCount, 4);
+  assert.equal(result.packagePartCount, 6);
   assert.ok(result.packagePartBytes > 0);
+  assert.deepEqual(result.headerFooterParts.map(part => part.text), ['Header', 'Footer']);
+  assert.deepEqual(result.headerFooterParts.map(part => part.kind), ['header', 'footer']);
   assert.equal(result.sectionCount, 2);
   assert.deepEqual(result.sectionMap.parts.map(part => part.partName), [
     'word/header1.xml',
@@ -65,6 +69,24 @@ test('rejects external header/footer targets without fetching them', async () =>
   assert.throws(() => analyzeDocxBufferMetadata(input), {
     code: 'EXTERNAL_RELATIONSHIP'
   });
+});
+
+test('rejects missing referenced header/footer parts and incompatible content types', async () => {
+  const missing = new JSZip();
+  const source = await syntheticDocx();
+  const loaded = await JSZip.loadAsync(source);
+  loaded.remove('word/header1.xml');
+  const missingHeader = await loaded.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+  assert.throws(() => analyzeDocxBufferMetadata(missingHeader), { code: 'MISSING_DOCX_PART' });
+
+  const incompatible = await JSZip.loadAsync(source);
+  const xml = await incompatible.file('[Content_Types].xml').async('string');
+  incompatible.file('[Content_Types].xml', xml.replace(
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml',
+    'application/xml'
+  ));
+  const badType = await incompatible.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+  assert.throws(() => analyzeDocxBufferMetadata(badType), { code: 'INVALID_HEADER_FOOTER_CONTENT_TYPE' });
 });
 
 test('rejects missing relationship parts and reader size limits', async () => {
