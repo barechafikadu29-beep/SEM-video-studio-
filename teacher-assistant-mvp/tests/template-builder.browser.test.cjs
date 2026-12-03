@@ -1,5 +1,6 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
@@ -290,5 +291,25 @@ test('required repeatable table sections cannot be saved without a completed cel
   await page.locator('#savePlanBtn').click();
   assert.match(await page.locator('#planStatus').innerText(),/complete at least one cell/);
   assert.equal(await page.locator('#savedPlans button').count(),0);
+  await page.close();
+});
+
+
+test('repeatable table column definitions are included in portable template backups', async () => {
+  const page=await openBuilder();
+  await page.locator('#permission').check();
+  await page.locator('#sampleBtn').click();
+  await page.locator('#template-field-type-0').selectOption({label:'Table (repeatable rows)'});
+  await page.locator('#template-field-columns-0').fill('Phase\nTeacher role\nLearner role');
+  await page.locator('#reviewedStructure').check();
+  await page.locator('#confirmBtn').click();
+  await page.locator('#builderCard').waitFor({state:'visible'});
+  const downloadPromise=page.waitForEvent('download');
+  await page.locator('#exportTemplateBtn').click();
+  const download=await downloadPromise;
+  const downloadedPath=await download.path();
+  const backup=JSON.parse(fs.readFileSync(downloadedPath,'utf8'));
+  assert.deepEqual(backup.fields[0].tableColumns,['Phase','Teacher role','Learner role']);
+  assert.equal(backup.fields[0].type,'Table (repeatable rows)');
   await page.close();
 });
