@@ -20,13 +20,13 @@
 
 ## Findings and required work
 
-### 1. Conservative DOCTYPE token check can reject harmless content
+### 1. DOCTYPE-like text in comments and CDATA — addressed in the pilot; CI passed
 
-The current substring check rejects the literal `<!DOCTYPE` even when it appears inside a comment or CDATA section. This is a compatibility false positive, not a reason to relax DTD rejection. Before production, replace the substring check with a parser/tokenizer-level declaration check that reliably rejects actual document type declarations while allowing the same bytes in comments or CDATA. Keep DTD processing and external entity resolution disabled.
+A dedicated lexical pre-pass now masks comments, CDATA sections and processing instructions before checking for an actual `<!DOCTYPE` token. The resource guard uses the same check. Tests confirm that harmless declaration-like text is accepted in comments/CDATA and that real DTD declarations (including declarations following comments or processing instructions) are still rejected. DOCX runtime workflow #186 passed all 194 tests, dependency audit, licence checks, restricted container build and network-disabled smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47132887495. This is a small project-specific lexical guard, not a replacement for a standards-compliant parser or independent security review.
 
-### 2. Entity-reference pre-scan is intentionally conservative
+### 2. Entity-reference scan — improved; further differential testing required
 
-The regular-expression scan rejects custom-looking entity references wherever they occur in the raw source, including comments and CDATA. It also relies on the subsequent strict parser to reject malformed references not matched by the expression. Before production, use a lexical/token-aware validation pass or document and test the supported XML lexical subset. Never enable custom entities or external entity resolution as a compatibility workaround.
+The entity-reference scan now applies only after comments, CDATA and processing instructions have been masked, so entity-like literal text in those regions is not mistaken for a reference. It still rejects custom entity references in document text and attributes, validates numeric character references against the XML 1.0 character range, and leaves complete well-formedness validation to the strict parser. The scanner is intentionally narrow and must continue to be tested against malformed references, quoted attribute values, namespace declarations and lexical edge cases. Never enable custom entities or external entity resolution as a compatibility workaround.
 
 ### 3. XML declaration version policy — implemented; CI passed
 
@@ -42,8 +42,8 @@ Retain parent-enforced timeouts, bounded heaps, input and per-part byte ceilings
 
 ## Release gates
 
-1. Resolve findings 1–3 with tests and a documented supported XML subset.
-2. Run differential and adversarial tests for the tokenizer, DOM parser and package worker.
+1. Continue the supported XML-subset and malformed-input tests; findings 1 and 2 have initial pilot fixes, and the XML 1.0 version policy is implemented.
+2. Expand differential and adversarial tests for the tokenizer, DOM parser and package worker, including malformed comments/CDATA, attribute quoting, XML declaration grammar, text outside the root and unusual namespace bindings.
 3. Add genuine Word and LibreOffice fixtures, with fixture provenance, hashes and expected extraction results.
 4. Complete independent security review of dependency versions, parser options, ZIP handling, XML handling and worker isolation.
 5. Integrate only after review acceptance; keep the XML parser dependency out of production dependencies until then.
@@ -52,4 +52,4 @@ Retain parent-enforced timeouts, bounded heaps, input and per-part byte ceilings
 
 ## Decision
 
-**Development-only; no production integration; uploads remain disabled.** The next work should address the lexical false-positive behaviour and XML version policy, then expand real-world fixtures and independent review. Do not describe the current controls as a complete XXE or denial-of-service security guarantee.
+**Development-only; no production integration; uploads remain disabled.** The initial lexical false-positive fixes and XML 1.0 policy pass CI, but more adversarial tests, genuine Word/LibreOffice fixtures and independent review are still required. Do not describe the current controls as a complete XXE or denial-of-service security guarantee.
