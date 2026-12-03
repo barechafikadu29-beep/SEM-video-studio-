@@ -58,7 +58,7 @@ No comment or tracked-change content is included in this path. No content is pro
 
 ## XML parser dependency review
 
-The current runtime has Mammoth and parse5, but parse5 is an HTML parser and is not the XML parser for this job. `saxes` 6.0.0 (ISC) and `@xmldom/xmldom` 0.9.12 (MIT) are now pinned as **development-only proof-of-concept dependencies**, not production runtime dependencies. Saxes is used as a strict streaming pre-validation pass with explicit event limits because it does not provide built-in chunk-size limits. Its age and maintenance status remain concerns, so it is not approved for production use. The xmldom candidate is used only after the streaming guard and explicit DOCTYPE/entity checks; it still builds a DOM and has no native depth/attribute ceilings. The current CI validates the experiment's behavior and bounded policy, not its suitability for public uploads. A maintained parser/service alternative must still be assessed before production approval.
+The current runtime has Mammoth and parse5, but parse5 is an HTML parser and is not the XML parser for this job. `@nodable/flexible-xml-parser` 1.11.4 (MIT) and `@xmldom/xmldom` 0.9.12 (MIT) are pinned as **development-only proof-of-concept dependencies**, not production runtime dependencies. FXP now supplies a streaming validation pass through a custom no-tree output builder, with explicit depth, per-element attribute, total element, total attribute, attribute-value and aggregate-text limits. Its own parser options provide additional depth and per-element attribute ceilings; DOCTYPE processing is disabled and the application rejects DOCTYPE before parsing. The older Saxes candidate was removed after maintenance review. The xmldom candidate still builds a DOM after the streaming pass and has no native depth/attribute ceilings. CI validates behavior and dependency health, not suitability for public uploads.
 
 A parser choice is a separate engineering decision. Do not parse OOXML using regular expressions or a permissive HTML parser.
 
@@ -100,8 +100,8 @@ Every negative fixture must assert that no external resource is requested and no
 - ECMA-376 Part 2, Open Packaging Conventions, relationship markup and internal/external target semantics: https://cdn.ooxml.dev/ecma-376/part2.pdf
 - Microsoft Learn, `PackageRelationship.TargetUri`, including resolution relative to the source part: https://learn.microsoft.com/en-us/dotnet/api/system.io.packaging.packagerelationship.targeturi
 - Microsoft Learn, relationships overview: https://learn.microsoft.com/en-us/previous-versions/windows/desktop/opc/relationships-overview
-- Saxes package documentation and parser behavior: https://www.npmjs.com/package/saxes
-- Saxes package health and maintenance notes: https://security.snyk.io/package/npm/saxes
+- FXP parser options and security limits: https://github.com/nodable/flexible-xml-parser/blob/main/docs/08-security.md
+- FXP streaming parser API and custom output builders: https://github.com/nodable/flexible-xml-parser/blob/main/docs/05-output-builders.md
 
 ## Implementation progress — 2026-12-03
 
@@ -115,10 +115,10 @@ A current shortlist review identified **`@xmldom/xmldom` 0.9.12** as a candidate
 
 Two alternatives are not approved by this review:
 
-- **`saxes` 6.0.0** is strict and namespace-capable, but its npm metadata indicates a release from several years ago, and its own documentation says it has no built-in limit on the size of data chunks passed to event handlers. Any use would therefore require independent maintenance assessment and strict input/event/worker bounds.
+- **`@nodable/flexible-xml-parser` 1.11.4** has explicit `maxNestedTags` and `maxAttributesPerTag` options, DTD entity processing disabled by default, and a pluggable output-builder API. The current pilot uses a custom builder to count total elements, attributes, attribute value length and text without constructing a tree in the guard pass. It is actively updated but has a smaller ecosystem than older parsers, so it remains a development-only candidate pending independent security review.
 - **`fast-xml-parser`** has had multiple high-severity entity-expansion denial-of-service advisories, including bypasses involving numeric references and repeated DOCTYPE declarations in affected version ranges. Although newer releases include fixes and options such as disabling entity processing, it is not selected for this pilot without a separate adversarial review of the exact pinned release and configuration.
 
-Research references: npm package metadata for [`@xmldom/xmldom`](https://www.npmjs.com/package/@xmldom/xmldom), its [security-related changelog](https://github.com/xmldom/xmldom/blob/master/CHANGELOG.md), [Saxes documentation](https://www.npmjs.com/package/saxes), and GitHub advisories [GHSA-jmr7-xgp7-cmfj](https://github.com/advisories/GHSA-jmr7-xgp7-cmfj), [GHSA-8gc5-j5rx-235r](https://github.com/advisories/GHSA-8gc5-j5rx-235r), and [GHSA-8r6m-32jq-jx6q](https://github.com/advisories/GHSA-8r6m-32jq-jx6q).
+Research references: npm package metadata for [`@xmldom/xmldom`](https://www.npmjs.com/package/@xmldom/xmldom), its [security-related changelog](https://github.com/xmldom/xmldom/blob/master/CHANGELOG.md), FXP's [security guide](https://github.com/nodable/flexible-xml-parser/blob/main/docs/08-security.md) and [parser options](https://github.com/nodable/flexible-xml-parser/blob/main/docs/02-options.md), plus related XML parser advisories [GHSA-jmr7-xgp7-cmfj](https://github.com/advisories/GHSA-jmr7-xgp7-cmfj), [GHSA-8gc5-j5rx-235r](https://github.com/advisories/GHSA-8gc5-j5rx-235r), and [GHSA-8r6m-32jq-jx6q](https://github.com/advisories/GHSA-8r6m-32jq-jx6q).
 
 ## Current decision
 
@@ -152,9 +152,9 @@ Source inspected: https://github.com/xmldom/xmldom/blob/0.9.12/lib/sax.js and ht
 
 ## Experimental XML guard and section mapper update — 2026-12-03
 
-The XML parser proof-of-concept now lives in `teacher-assistant-mvp/docx-parser-runtime/xml-parser-poc.cjs`. It uses `@xmldom/xmldom@0.9.12` only as a development dependency. Before DOM construction, it rejects DOCTYPE declarations, validates entity references, and runs `xml-resource-guard.cjs` through Saxes 6.0.0. The streaming guard enforces: 2 MiB input bytes at the caller, nesting depth 128, 100,000 elements, 256 attributes per element, 20,000 total attributes, 64 KiB per attribute value and 2 MiB aggregate text. Every parser error fails closed. The DOM parser then performs namespace-aware structural checks and escalates parser diagnostics.
+The XML parser proof-of-concept now lives in `teacher-assistant-mvp/docx-parser-runtime/xml-parser-poc.cjs`. It uses `@xmldom/xmldom@0.9.12` only as a development dependency. Before DOM construction, it rejects DOCTYPE declarations, validates entity references, and runs `xml-resource-guard.cjs` through FXP 1.11.4 using a custom no-tree output builder. The streaming guard enforces: 2 MiB input bytes at the caller, nesting depth 128, 100,000 elements, 256 attributes per element, 20,000 total attributes, 64 KiB per attribute value and 2 MiB aggregate text. Every parser error fails closed. The DOM parser then performs namespace-aware structural checks and escalates parser diagnostics.
 
-This is an experimental two-pass gate, not proof that xmldom is safe for arbitrary uploads. DOM allocation still occurs after the streaming pass, so the XML part size, isolated worker heap/time limits and operating-system container restrictions remain necessary. Saxes is also not approved as a production dependency; its own documentation notes that it does not limit the size of data chunks delivered to event handlers. The guard's explicit counters and the upstream package's behavior must continue to be reviewed.
+This is an experimental two-pass gate, not proof that xmldom is safe for arbitrary uploads. DOM allocation still occurs after the streaming pass, so the XML part size, isolated worker heap/time limits and operating-system container restrictions remain necessary. FXP remains a development-only candidate, not a production-approved dependency. Its parser configuration and custom builder must continue to be reviewed against the exact pinned release.
 
 The pure `docx-section-map.cjs` mapper maps section descriptors to header/footer relationship targets. The experimental `xml-section-extractor.cjs` now parses `word/document.xml`, finds `w:sectPr` in paragraph properties and as the final body child, preserves document order, and extracts default/first/even header/footer references. The experimental `xml-relationships-extractor.cjs` parses the main document relationship part into a strict relationship-ID map. An integration test runs the extracted descriptors through the XML relationship parser and pure section mapper, including shared header parts. These components remain isolated proof-of-concept code and are not connected to the production DOCX worker.
 
@@ -236,3 +236,12 @@ The resource guard now has default-boundary regression tests as well as small-li
 
 
 The deterministic mutation corpus now also covers 300 generated OPC relationship target paths and 100 generated relationship-ID sets, checking that successful targets remain canonical within the package and failures always carry stable error codes. GitHub Actions run **#114** (2026-12-03) passed all 127 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47116229567
+
+
+## XML guard candidate review update — 2026-12-03
+
+The streaming guard has been switched from Saxes 6.0.0 to `@nodable/flexible-xml-parser@1.11.4` (MIT). The candidate uses FXP's CommonJS entry with a custom no-tree output builder, so the validation pass does not retain a DOM or general-purpose object tree. FXP's built-in `maxNestedTags` and `maxAttributesPerTag` options are enabled; the builder independently counts total elements, total attributes, attribute value length and aggregate text. Attribute parsing is enabled so the per-element cap is active, duplicate attributes are configured to throw, whitespace-only text is counted, and DOCTYPE is rejected before the parser is called. The existing xmldom pass remains after the guard for namespace-aware DOM inspection.
+
+Saxes was removed from the development dependencies. The candidate comparison tests passed, and the full DOCX workflow **#124** (2026-12-03) passed all 133 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47117010385
+
+This is a better-maintained and more resource-aware candidate than the previous Saxes guard, but it is still not production-approved. The current test suite does not prove safety against all parser bugs, malicious ZIP/XML combinations or real-world DOCX edge cases. Keep uploads disabled pending independent review and broader fixture testing.
