@@ -9,8 +9,8 @@ const WORD_NS = new Set([
   'http://purl.oclc.org/ooxml/wordprocessingml/main'
 ]);
 const REL_NS = new Set([
-  'http://schemas.openxmlformats.org/officeDocument/2006/relationships/',
-  'http://purl.oclc.org/ooxml/officeDocument/relationships/'
+  'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+  'http://purl.oclc.org/ooxml/officeDocument/relationships'
 ]);
 const MAX_SECTIONS = 200;
 const MAX_REFERENCES_PER_SECTION = 6;
