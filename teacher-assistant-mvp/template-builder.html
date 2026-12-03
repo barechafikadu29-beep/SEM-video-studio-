@@ -185,7 +185,7 @@ function renderSourcePreview(sourceText,format){
  flushList();
  if(!host.childNodes.length)host.textContent='The source file contains no previewable text.';
 }
-function startReview(name,lang,detected,sourceText=''){template={name:name||'My lesson-plan template',language:lang||'English',sourceFormat:'sample',version:1};fields=detected;sourcePreviewText=safeText(sourceText).slice(0,12000);renderSourcePreview(sourcePreviewText,template.sourceFormat); $('detectedTitle').value=template.name;renderFields();$('reviewCard').classList.remove('hidden');$('builderCard').classList.add('hidden');setStatus('fileStatus','Structure detected. Please review every section before confirming.')}
+function startReview(name,lang,detected,sourceText='',sourceFormat='sample'){template={name:name||'My lesson-plan template',language:lang||'English',sourceFormat,version:1};fields=detected;sourcePreviewText=safeText(sourceText).slice(0,12000);renderSourcePreview(sourcePreviewText,template.sourceFormat); $('detectedTitle').value=template.name;renderFields();$('reviewCard').classList.remove('hidden');$('builderCard').classList.add('hidden');setStatus('fileStatus','Structure detected. Please review every section before confirming.')}
 $('templateFile').addEventListener('change',()=>{$('analyzeBtn').disabled=!$('templateFile').files.length;setStatus('fileStatus','')});
 $('importTemplateBtn').addEventListener('click',async()=>{
  try{
