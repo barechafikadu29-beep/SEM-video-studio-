@@ -243,3 +243,48 @@ test('example responses remain attached to saved plans when reopened', async () 
   assert.match(await page.locator('#dynamicForm').innerText(), /Example response: Learners identify three measurable outcomes\./);
   await page.close();
 });
+
+
+test('teacher-configured repeatable activity tables save and reopen with all rows', async () => {
+  const page=await openBuilder({width:390,height:844});
+  await page.locator('#permission').check();
+  await page.locator('#sampleBtn').click();
+  await page.locator('#template-field-type-0').selectOption({label:'Table (repeatable rows)'});
+  const columns=page.locator('#template-field-columns-0');
+  await columns.fill('Time\nTeacher activity\nLearner activity\nAssessment');
+  await page.locator('#reviewedStructure').check();
+  await page.locator('#confirmBtn').click();
+  await page.locator('#builderCard').waitFor({state:'visible'});
+  assert.deepEqual(await page.locator('#answer-0 thead th').allTextContents(),['Time','Teacher activity','Learner activity','Assessment','Row actions']);
+  await page.locator('input[aria-label="Time row 1"]').fill('10 minutes');
+  await page.locator('input[aria-label="Teacher activity row 1"]').fill('Demonstrates the experiment');
+  await page.locator('input[aria-label="Learner activity row 1"]').fill('Observe and record');
+  await page.locator('input[aria-label="Assessment row 1"]').fill('Oral questions');
+  await page.locator('#dynamicForm button:has-text("＋ Add row")').click();
+  await page.locator('input[aria-label="Time row 2"]').fill('15 minutes');
+  await page.locator('input[aria-label="Teacher activity row 2"]').fill('Guides group work');
+  await page.locator('input[aria-label="Learner activity row 2"]').fill('Complete a worksheet');
+  await page.locator('input[aria-label="Assessment row 2"]').fill('Review responses');
+  await page.locator('#savePlanBtn').click();
+  assert.match(await page.locator('#planStatus').innerText(),/Plan saved/);
+  await page.reload();
+  await page.locator('#savedPlans button').first().waitFor({state:'visible'});
+  await page.locator('#savedPlans button').first().click();
+  assert.equal(await page.locator('input[aria-label="Teacher activity row 2"]').inputValue(),'Guides group work');
+  assert.equal(await page.locator('input[aria-label="Assessment row 1"]').inputValue(),'Oral questions');
+  await page.close();
+});
+
+test('required repeatable table sections cannot be saved without a completed cell', async () => {
+  const page=await openBuilder();
+  await page.locator('#permission').check();
+  await page.locator('#sampleBtn').click();
+  await page.locator('#template-field-type-0').selectOption({label:'Table (repeatable rows)'});
+  await page.locator('#reviewedStructure').check();
+  await page.locator('#confirmBtn').click();
+  await page.locator('#builderCard').waitFor({state:'visible'});
+  await page.locator('#savePlanBtn').click();
+  assert.match(await page.locator('#planStatus').innerText(),/complete at least one cell/);
+  assert.equal(await page.locator('#savedPlans button').count(),0);
+  await page.close();
+});
