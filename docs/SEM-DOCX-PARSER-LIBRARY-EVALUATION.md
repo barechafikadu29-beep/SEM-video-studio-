@@ -55,7 +55,8 @@ References:
 - Paragraphs → `paragraph` blocks.
 - Numbered and bulleted paragraphs → `list_item` blocks with source order retained.
 - Tables → `table`, `table_row`, and `table_cell` blocks; preserve row/cell order, cell text, header-cell status, and valid `colspan` / `rowspan` metadata (including `rowspan="0"`).
-- Headers and footers → separate blocks only when a separately verified extraction path can identify them reliably; Mammoth’s documented feature list does not promise header/footer extraction, so do not assume they are included.\n- Page/section boundaries → do not infer pagination from Mammoth HTML. Its documented goal is semantic content rather than page-faithful layout; manual-break handling is described by the project as undocumented and subject to change. Preserve only boundaries verified by fixtures, otherwise warn that page layout may differ.
+- Headers and footers → separate blocks only when a separately verified extraction path can identify them reliably; Mammoth’s documented feature list does not promise header/footer extraction, so do not assume they are included.
+- Page/section boundaries → do not infer pagination from Mammoth HTML. Its documented goal is semantic content rather than page-faithful layout; manual-break handling is described by the project as undocumented and subject to change. Preserve only boundaries verified by fixtures, otherwise warn that page layout may differ.
 - Images, charts, equations and SmartArt → inert placeholders or explicit warnings, never silently interpreted as lesson-plan fields. Mammoth documents support for footnotes/endnotes and text boxes, but SEM must test their order and semantics before relying on them; text-box content may be emitted after its containing paragraph. Comments are ignored by default unless explicitly mapped, so SEM should keep them excluded and disclose that behavior. Tracked changes and unsupported OOXML require explicit warnings or a verified extraction path.
 - Preserve Unicode exactly, including Afaan Oromoo, Amharic, Tigrigna and other scripts. Never transliterate during extraction.
 
@@ -67,7 +68,8 @@ The existing normalized-model validator currently checks the schema and bounded 
 - [ ] Pin Mammoth 1.13.0, parse5 8.1.1 and all transitive dependencies; commit the lockfile.
 - [ ] Run dependency and license checks; review advisories and package integrity.
 - [ ] Add synthetic DOCX fixtures created for tests (no real school or student documents).
-- [x] Test headings, lists, Unicode, basic tables and merged-cell span metadata using synthetic HTML/DOCX fixtures.\n- [ ] Test nested tables, empty paragraphs, headers/footers, and representative DOCX files produced by Microsoft Word and LibreOffice.
+- [x] Test headings, lists, Unicode, basic tables and merged-cell span metadata using synthetic HTML/DOCX fixtures.
+- [ ] Test nested tables, empty paragraphs, headers/footers, and representative DOCX files produced by Microsoft Word and LibreOffice.
 - [ ] Test oversized archives, excessive entry counts, compression bombs, path traversal entries, malformed relationships and parser timeouts.
 - [ ] Verify that external relationships are never fetched and embedded content is never executed.
 - [ ] Ensure parser output is normalized, validated, escaped and reviewed before template creation.
