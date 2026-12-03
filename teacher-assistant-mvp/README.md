@@ -95,3 +95,9 @@ These are development-only tests around the isolated proof-of-concept. The produ
 Added a package-level regression fixture using Strict OOXML namespaces for the main document, section properties, OPC relationship set and header relationship type. It confirms that the isolated mapper resolves the internal header part without relying on Transitional namespace URIs. DOCX runtime workflow #217 passed **203/203 tests**, including the even-page/first-page mapping and duplicate relationship-ID cases, dependency and licence checks, restricted container build and network-disabled smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47143532498.
 
 This remains proof-of-concept validation. No production parser integration, DOCX upload enablement, cloud storage or deployment was performed.
+
+
+
+### Teacher template backup portability
+
+The browser template builder now supports importing a previously exported SEM template JSON backup (maximum 256 KB). Imports are parsed as data only, checked for 1–60 sections, unique non-empty field IDs, non-empty labels, supported answer types and explicit required/optional flags, then shown in the normal teacher review screen. The teacher must still confirm the structure before SEM uses it. This is a local-browser portability feature, not cloud sync or a general-purpose DOCX/PDF importer. It does not execute imported content or upload the backup.
