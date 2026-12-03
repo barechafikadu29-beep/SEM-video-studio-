@@ -107,3 +107,7 @@ The browser template builder now supports importing a previously exported SEM te
 ### Structured teacher source preview
 
 The template review step now presents CSV files as bounded tables and formats Markdown/plain-text headings and lists into readable blocks. Markdown pipe tables are also previewed as tables. Preview rendering creates DOM elements and assigns imported text through text nodes; it does not interpret the source as HTML. The preview remains temporary and is cleared after the teacher confirms the extracted structure. Regression checks cover the supported preview branches and guard against HTML-interpreting DOM APIs. This is a text-structure preview, not a pixel-faithful reproduction of the original document layout.
+
+
+
+The teacher's editable section labels, answer-type selectors and required checkboxes now have explicit programmatic label associations. Reorder controls announce the relevant section name to assistive technology. These changes improve keyboard and screen-reader clarity in the review step; a full assistive-technology audit is still required.
