@@ -62,3 +62,44 @@ test('enforces a bounded XML byte size', () => {
     { code: 'XML_SIZE_LIMIT' }
   );
 });
+
+test('rejects invalid numeric character references and illegal XML characters', () => {
+  for (const payload of [
+    '<root>&#0;</root>',
+    '<root>&#x110000;</root>',
+    '<root>&#xD800;</root>',
+    '<root>&#x1;</root>'
+  ]) {
+    assert.throws(() => xml(payload), { code: 'XML_NOT_WELL_FORMED' });
+  }
+});
+
+test('rejects unbound and incorrectly rebound namespace prefixes', () => {
+  for (const payload of [
+    '<w:document><w:body/></w:document>',
+    '<root xmlns:xml="urn:not-the-xml-namespace"/>',
+    '<root xmlns:p="urn:one"><p:item xmlns:p=""><p:child/></p:item></root>'
+  ]) {
+    assert.throws(() => xml(payload), { code: 'XML_NOT_WELL_FORMED' });
+  }
+});
+
+test('parses a bounded deep namespace chain without quadratic namespace copying', () => {
+  const depth = 400;
+  const opening = Array.from({ length: depth }, (_, i) =>
+    '<n' + i + ':node xmlns:n' + i + '="urn:n' + i + '">'
+  ).join('');
+  const closing = Array.from({ length: depth }, (_, i) =>
+    '</n' + (depth - i - 1) + ':node>'
+  ).join('');
+  const document = xml(opening + 'lesson' + closing);
+  assert.equal(document.documentElement.localName, 'node');
+  assert.equal(document.getElementsByTagNameNS('urn:n399', 'node').length, 1);
+});
+
+test('rejects an XML part containing an excessive attribute set through strict duplicate handling', () => {
+  const attributes = Array.from({ length: 3000 }, (_, i) => ' a' + i + '="v"').join('');
+  const document = xml('<root' + attributes + '/>');
+  assert.equal(document.documentElement.attributes.length, 3000);
+  assert.throws(() => xml('<root a="1" a="2"/>'), { code: 'XML_NOT_WELL_FORMED' });
+});
