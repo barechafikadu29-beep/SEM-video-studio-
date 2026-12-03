@@ -28,6 +28,10 @@ function createDocxAdapter({
   if (typeof htmlToNormalizedModel !== 'function') {
     fail('INVALID_NORMALIZER', 'A reviewed HTML-to-model normalizer is required.');
   }
+  if (!mammoth.images || typeof mammoth.images.imgElement !== 'function') {
+    fail('INVALID_IMAGE_CONVERTER', 'Mammoth image-converter support is required so source images are not embedded.');
+  }
+  const inertImageConverter = mammoth.images.imgElement(() => Promise.resolve({ src: '' }));
   if (typeof parserVersion !== 'string' || !parserVersion.trim() || parserVersion.length > 100) {
     fail('INVALID_PARSER_VERSION', 'Parser version metadata is invalid.');
   }
@@ -55,7 +59,7 @@ function createDocxAdapter({
           // Never permit the parser to resolve external file relationships.
           externalFileAccess: false,
           // Do not embed source images as data URLs in intermediate HTML.
-          convertImage: () => Promise.resolve({ src: '' })
+          convertImage: inertImageConverter
         }
       );
     } catch (error) {
