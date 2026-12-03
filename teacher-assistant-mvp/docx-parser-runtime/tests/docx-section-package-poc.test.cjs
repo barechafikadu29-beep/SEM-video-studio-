@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const JSZip = require('jszip');
 const { extractDocxSectionMap } = require('../../docx-section-package-poc.cjs');
+const { extractDocxSections } = require('../../docx-section-xml-poc.cjs');
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -25,6 +26,31 @@ function rels(target, mode = '') {
   return '<Relationships xmlns="' + P + '"><Relationship Id="rH" Type="' + base +
     'header" Target="' + target + '"' + (mode ? ' TargetMode="' + mode + '"' : '') + '/></Relationships>';
 }
+
+test('ignores foreign paragraph-property extensions after section properties with a warning', () => {
+  const xml = Buffer.from(
+    '<w:document xmlns:w="' + W + '" xmlns:r="' + R + '" xmlns:x="urn:vendor:extension">' +
+    '<w:body><w:p><w:pPr><w:sectPr/><x:vendorProperty/></w:pPr></w:p><w:sectPr/></w:body></w:document>',
+    'utf8'
+  );
+  const result = extractDocxSections(xml);
+  assert.equal(result.sections.length, 2);
+  assert.deepEqual(result.warnings, [{
+    code: 'IGNORED_FOREIGN_PARAGRAPH_PROPERTY_EXTENSION',
+    sectionIndex: 0
+  }]);
+});
+
+test('still rejects WordprocessingML paragraph properties after section properties', () => {
+  const xml = Buffer.from(
+    '<w:document xmlns:w="' + W + '" xmlns:r="' + R + '">' +
+    '<w:body><w:p><w:pPr><w:sectPr/><w:keepNext/></w:pPr></w:p><w:sectPr/></w:body></w:document>',
+    'utf8'
+  );
+  assert.throws(() => extractDocxSections(xml), {
+    code: 'PARAGRAPH_SECTION_PROPERTIES_NOT_LAST'
+  });
+});
 
 test('reads main document and relationships from a DOCX ZIP entirely in memory', async () => {
   const archive = await makeDocx(
