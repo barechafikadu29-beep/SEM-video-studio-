@@ -33,7 +33,7 @@ async function syntheticDocx(options = {}) {
       '<w:body><w:p><w:pPr><w:sectPr>' +
         '<w:headerReference w:type="default" r:id="rHeader"/>' +
       '</w:sectPr></w:pPr></w:p>' +
-      '<w:sectPr><w:footerReference w:type="first" r:id="rFooter"/></w:sectPr>' +
+      '<w:sectPr><w:headerReference w:type="default" r:id="rHeader"/><w:footerReference w:type="first" r:id="rFooter"/></w:sectPr>' +
       '</w:body></w:document>');
   zip.file('word/_rels/document.xml.rels',
     '<Relationships xmlns="' + OPC_REL_NS + '">' +
@@ -57,6 +57,7 @@ test('analyzes a synthetic DOCX buffer through ZIP preflight and XML metadata ma
   assert.ok(result.packagePartBytes > 0);
   assert.deepEqual(result.headerFooterParts.map(part => part.text), ['Header', 'Footer']);
   assert.deepEqual(result.headerFooterParts.map(part => part.kind), ['header', 'footer']);
+  assert.equal(result.sectionMap.sections[1].references.length, 2);
   assert.equal(result.sectionCount, 2);
   assert.deepEqual(result.sectionMap.parts.map(part => part.partName), [
     'word/header1.xml',
@@ -72,7 +73,6 @@ test('rejects external header/footer targets without fetching them', async () =>
 });
 
 test('rejects missing referenced header/footer parts and incompatible content types', async () => {
-  const missing = new JSZip();
   const source = await syntheticDocx();
   const loaded = await JSZip.loadAsync(source);
   loaded.remove('word/header1.xml');
@@ -99,4 +99,20 @@ test('rejects missing relationship parts and reader size limits', async () => {
   assert.throws(() => analyzeDocxBufferMetadata(input, { maxPartBytes: 10 }), {
     code: 'DOCX_PART_SIZE_LIMIT'
   });
+});
+
+
+test('enforces aggregate core plus header/footer expanded-size limit', async () => {
+  const input = await syntheticDocx();
+  const { readDocxParts } = require('../../docx-in-memory-parts.cjs');
+  const core = readDocxParts(input, [
+    '[Content_Types].xml',
+    '_rels/.rels',
+    'word/document.xml',
+    'word/_rels/document.xml.rels'
+  ]);
+  assert.throws(
+    () => analyzeDocxBufferMetadata(input, { maxTotalBytes: core.totalBytes + 1 }),
+    { code: 'DOCX_PART_TOTAL_LIMIT' }
+  );
 });
