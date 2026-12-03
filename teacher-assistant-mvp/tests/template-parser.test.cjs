@@ -447,3 +447,31 @@ test('deduplicates repeated daily headings while preserving distinct week and da
     'Monday', 'Week 1', 'Day 1', 'Day 2'
   ]);
 });
+
+
+test('imports optional teacher guidance while remaining compatible with older backups', () => {
+  const start = html.indexOf('function parseTemplateJson(source){');
+  const end = html.indexOf('\\nfunction detect(text,ext){', start);
+  const safeStart = html.indexOf('function safeText(v){');
+  const safeEnd = html.indexOf('\\nfunction setStatus', safeStart);
+  const parserSource = html.slice(start, end);
+  const safeSource = html.slice(safeStart, safeEnd);
+  const parseTemplateJson = vm.runInNewContext(safeSource + `
+    const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
+    ` + parserSource + '\\nparseTemplateJson;');
+  const imported = parseTemplateJson(JSON.stringify({fields:[
+    {id:'objective',label:'Objectives',type:'Long text',required:true,helpText:'Use observable verbs.'},
+    {id:'date',label:'Date',type:'Date',required:false}
+  ]}));
+  assert.equal(imported.fields[0].helpText,'Use observable verbs.');
+  assert.equal(imported.fields[1].helpText,'');
+});
+
+test('teacher guidance is editable during review, bounded, exported and rendered as text', () => {
+  assert.match(html,/id='template-field-help-'\+i/);
+  assert.match(html,/hintInput\.maxLength=300/);
+  assert.match(html,/f\.helpText=hintInput\.value\.slice\(0,300\)/);
+  assert.match(html,/hint\.textContent=f\.helpText/);
+  assert.match(html,/helpText:safeText\(f\.helpText\|\|''\)\.trim\(\)\.slice\(0,300\)/);
+  assert.match(html,/fields:fields\.map\(f=>\(\{id:f\.id,label:f\.label,type:f\.type,required:Boolean\(f\.required\),helpText:/);
+});
