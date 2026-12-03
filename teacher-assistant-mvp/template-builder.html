@@ -143,14 +143,14 @@ $('confirmBtn').addEventListener('click',()=>{
  try{localStorage.setItem(TEMPLATE_KEY,JSON.stringify(template))}catch(e){setStatus('fileStatus','Could not save template structure in this browser.');return}
  renderDynamicForm();$('builderCard').classList.remove('hidden');$('confirmedSummary').textContent=template.name+' • '+fields.length+' fields • '+template.language;setStatus('fileStatus','Template structure confirmed and saved in this browser.');$('builderCard').scrollIntoView({behavior:'smooth'});
 });
-function renderDynamicForm(){
- const form=$('dynamicForm');form.replaceChildren();currentValues={};
+function renderDynamicForm(initialValues={}){
+ const form=$('dynamicForm');form.replaceChildren();currentValues={...initialValues};
  fields.forEach((f,i)=>{
   const wrap=document.createElement('div');wrap.className='field';const label=document.createElement('label');label.textContent=f.label+(f.required?' *':'');label.htmlFor='answer-'+i;let input;
   if(f.type==='Long text'){input=document.createElement('textarea')}
   else if(f.type==='Checkbox'){input=document.createElement('input');input.type='checkbox'}
   else{input=document.createElement('input');input.type=f.type==='Number'?'number':f.type==='Date'?'date':'text'}
-  input.id='answer-'+i;input.name=f.id;if(f.required)input.required=true;input.addEventListener('input',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});input.addEventListener('change',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});wrap.append(label,input);form.append(wrap);
+  input.id='answer-'+i;input.name=f.id;if(f.required)input.required=true;\n  if(f.type==='Checkbox')input.checked=Boolean(initialValues[f.id]);else input.value=initialValues[f.id]??'';\n  input.addEventListener('input',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});input.addEventListener('change',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});wrap.append(label,input);form.append(wrap);
  });
 }
 function collectValues(){const out={};fields.forEach((f,i)=>{const el=$('answer-'+i);out[f.id]=f.type==='Checkbox'?el.checked:el.value});return out}
@@ -165,9 +165,20 @@ $('exportPlanBtn').addEventListener('click',()=>{
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='SEM-custom-lesson-plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $('printBtn').addEventListener('click',()=>window.print());
+function openSavedPlan(plan){
+ if(!plan||!Array.isArray(plan.fields)){setStatus('planStatus','This saved plan cannot be opened because its structure is invalid.');return}
+ const restored=plan.fields.map((f,i)=>({id:safeText(f.id||'field-'+i).slice(0,100),label:safeText(f.label).trim().slice(0,140),type:allowedTypes.includes(f.type)?f.type:'Long text',required:Boolean(f.required)})).filter(f=>f.id&&f.label);
+ if(!restored.length){setStatus('planStatus','This saved plan has no usable sections.');return}
+ fields=restored;
+ template={name:safeText(plan.templateName||'Restored lesson plan').slice(0,120),language:safeText(plan.language||'Other / multilingual'),version:Number(plan.templateVersion)||1,sourceFormat:'saved-plan'};
+ renderDynamicForm(plan.values&&typeof plan.values==='object'?plan.values:{});
+ $('confirmedSummary').textContent=template.name+' • '+fields.length+' fields • '+template.language+' • reopened saved plan';
+ $('builderCard').classList.remove('hidden');setStatus('planStatus','Saved plan opened. You can edit it and save a new copy.');
+ $('builderCard').scrollIntoView({behavior:'smooth'});
+}
 function renderSaved(){
  const host=$('savedPlans');host.replaceChildren();const plans=getPlans();if(!plans.length){host.textContent='No custom plans saved yet.';return}
- plans.slice(0,30).forEach(p=>{const item=document.createElement('div');item.className='item';const title=document.createElement('b');title.textContent=p.templateName||'Custom lesson plan';const meta=document.createElement('div');meta.className='muted';meta.textContent=(p.language||'')+' • '+new Date(p.savedAt).toLocaleString();item.append(title,meta);host.append(item)});
+ plans.slice(0,30).forEach(p=>{const item=document.createElement('div');item.className='item';const title=document.createElement('b');title.textContent=p.templateName||'Custom lesson plan';const meta=document.createElement('div');meta.className='muted';const date=new Date(p.savedAt);meta.textContent=(p.language||'')+' • '+(Number.isNaN(date.getTime())?'Saved plan':date.toLocaleString());const open=document.createElement('button');open.type='button';open.className='btn alt';open.textContent='Open plan';open.addEventListener('click',()=>openSavedPlan(p));item.append(title,meta,open);host.append(item)});
 }
 renderSaved();
 })();
