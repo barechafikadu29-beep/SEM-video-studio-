@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { extractSectionDescriptors } = require('../xml-section-extractor.cjs');
+const { buildSectionMap } = require('../../docx-section-map.cjs');
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -113,4 +114,33 @@ test('rejects more than 200 sections', () => {
   assert.throws(() => extractSectionDescriptors(documentXml(sections)), {
     code: 'XML_SECTION_LIMIT'
   });
+});
+
+
+test('feeds extracted section descriptors into the pure header/footer mapper', () => {
+  const xml = documentXml(
+    '<w:p><w:pPr><w:sectPr>' +
+      '<w:headerReference w:type="default" r:id="rIdHeader"/>' +
+      '<w:footerReference w:type="first" r:id="rIdFooter"/>' +
+    '</w:sectPr></w:pPr></w:p>' +
+    '<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/></w:sectPr>'
+  );
+  const extracted = extractSectionDescriptors(xml);
+  const relationships = new Map([
+    ['rIdHeader', {
+      type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/header',
+      target: 'header1.xml'
+    }],
+    ['rIdFooter', {
+      type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer',
+      target: 'footer1.xml'
+    }]
+  ]);
+  const mapped = buildSectionMap(extracted.sections, relationships);
+  assert.equal(mapped.sections.length, 2);
+  assert.equal(mapped.parts.length, 2);
+  assert.equal(mapped.sections[0].references[0].partName, 'word/header1.xml');
+  assert.equal(mapped.sections[0].references[1].partName, 'word/footer1.xml');
+  assert.equal(mapped.sections[1].references[0].partName, 'word/header1.xml');
+  assert.deepEqual(mapped.warnings, []);
 });
