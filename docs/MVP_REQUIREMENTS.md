@@ -3,7 +3,8 @@
 **Status:** proposed baseline for implementation and review, not a claim that features are implemented.
 
 ## Users and workspace model
-- Individual teachers, school administrators, instructional leaders, content reviewers, language reviewers and authorized publishers.
+- Long-term audience: teachers, students, schools, families, education organizations and independent education-media creators.
+- Initial operational roles: individual teachers, school administrators, instructional leaders, content reviewers, language reviewers and authorized publishers. Student and family-facing portals should be added only with appropriate safeguarding, consent and access controls.
 - Separate teacher and school workspaces with explicit roles: owner, administrator, teacher, reviewer and publisher.
 - A user's private drafts and uploads are visible only to authorized workspace members.
 
@@ -29,7 +30,7 @@ Capture subject, grade/age band, topic, curriculum reference, duration, language
 Support teacher-selected outputs such as explanations, worked examples, stories, activities, visual briefs, narration scripts, quizzes and video scripts. Keep source references and objectives attached. Mark generated material as draft and allow different teaching approaches.
 
 ### FR-05 — Languages
-Plan for English, Afaan Oromoo and Amharic. Store language metadata per version and support human terminology and language review. Machine translation is not final approval.
+Initial language scope: English, Afaan Oromoo, Amharic and Tigrigna. Keep language configuration extensible so additional languages and locales can be added. Store language metadata per version and support human terminology and language review for all four initial languages. Machine translation is not final approval.
 
 ### FR-06 — Review and approval
 Support draft, in-review, approved and rejected states. Record reviewer, timestamp, comments and version. Block publishing until required approval. Editing approved content creates a new draft version.
