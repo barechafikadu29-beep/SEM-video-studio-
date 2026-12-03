@@ -183,3 +183,27 @@ test('rejects malformed, oversized, duplicate-ID and unsupported template JSON',
     {id:'x',label:'A',type:'Long text'}
   ]})), /explicitly define/);
 });
+
+
+test('imports a template from a supported template envelope and rejects empty or excessive field lists', () => {
+  const start = html.indexOf('function parseTemplateJson(source){');
+  const end = html.indexOf('\\nfunction detect(text,ext){', start);
+  const safeStart = html.indexOf('function safeText(v){');
+  const safeEnd = html.indexOf('\\nfunction setStatus', safeStart);
+  const safeSource = html.slice(safeStart, safeEnd);
+  const parserSource = html.slice(start, end);
+  const parseTemplateJson = vm.runInNewContext(safeSource + `
+    const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
+    ` + parserSource + '\\nparseTemplateJson;');
+  const nested = parseTemplateJson(JSON.stringify({template:{
+    name:'Envelope template',language:'Amharic',fields:[
+      {id:'topic',label:'ርዕስ',type:'Short text',required:true}
+    ]
+  }}));
+  assert.equal(nested.name,'Envelope template');
+  assert.equal(nested.fields[0].label,'ርዕስ');
+  assert.throws(()=>parseTemplateJson(JSON.stringify({fields:[]})),/between 1 and 60/);
+  assert.throws(()=>parseTemplateJson(JSON.stringify({fields:Array.from({length:61},(_,i)=>({
+    id:'f'+i,label:'Field '+i,type:'Long text',required:false
+  }))})),/between 1 and 60/);
+});
