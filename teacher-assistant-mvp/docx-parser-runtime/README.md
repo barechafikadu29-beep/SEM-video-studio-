@@ -21,7 +21,7 @@ const { parseDocxBuffer } = require('./index.cjs');
 const model = await parseDocxBuffer(docxBuffer);
 ```
 
-Default limits: 10 MiB input, 15 seconds, 128 MiB old-generation heap and 32 MiB young-generation heap. Limits can be tightened for tests; the public API caps their configurable ranges.
+Default limits: 10 MiB input, 15 seconds, 128 MiB old-generation heap and 32 MiB young-generation heap. ZIP preflight also caps the archive at 1,000 entries, 20 MiB expanded per entry, 50 MiB total expanded content and a 200:1 compression ratio. ZIP64, encrypted entries, duplicate names, symlinks, unsafe paths, multi-disk archives and missing DOCX package parts are rejected. Limits can be tightened for tests; the public API caps its configurable ranges.
 
 ## Security boundary
 
