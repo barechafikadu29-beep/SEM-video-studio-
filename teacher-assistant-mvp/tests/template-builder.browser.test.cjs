@@ -127,3 +127,31 @@ test('browser detects nested and multilingual lesson-plan headings while preserv
   assert.match(await page.locator('#reviewSummary').innerText(), /8 sections/);
   await page.close();
 });
+
+
+test('teacher review controls expose accessible labels and support keyboard approval', async () => {
+  const page = await openBuilder();
+  await page.locator('#permission').check();
+  await page.locator('#sampleBtn').click();
+  const summary = page.locator('#reviewSummary');
+  assert.equal(await summary.getAttribute('role'), 'status');
+  assert.equal(await summary.getAttribute('aria-live'), 'polite');
+  const labelChecks = await page.locator('#reviewCard label[for]').evaluateAll(labels =>
+    labels.map(label => {
+      const target = document.getElementById(label.htmlFor);
+      return Boolean(target) && (label.contains(target) || target.id === label.htmlFor);
+    })
+  );
+  assert.ok(labelChecks.length > 0 && labelChecks.every(Boolean));
+  const reorderNames = await page.locator('#fieldList button[aria-label^="Move "]').evaluateAll(buttons =>
+    buttons.map(button => button.getAttribute('aria-label'))
+  );
+  assert.ok(reorderNames.length > 0 && reorderNames.every(name => name && name.trim().length > 0));
+  assert.equal(await page.locator('#confirmBtn').isDisabled(), true);
+  await page.locator('#reviewedStructure').focus();
+  await page.keyboard.press('Space');
+  assert.equal(await page.locator('#confirmBtn').isDisabled(), false);
+  await page.locator('#template-field-0').fill('Changed section title');
+  assert.equal(await page.locator('#confirmBtn').isDisabled(), true);
+  await page.close();
+});
