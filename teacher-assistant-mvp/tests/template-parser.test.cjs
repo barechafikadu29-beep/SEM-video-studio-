@@ -501,7 +501,7 @@ test('imports outline levels and defaults older template backups to the main lev
 });
 
 test('outline level is editable and visually indented in the section review', () => {
-  assert.match(html,/template-field-level-/);
-  assert.match(html,/outlineSelect\\.addEventListener\\('change'/);
-  assert.match(html,/box\\.style\\.marginInlineStart/);
+  assert.ok(html.includes('template-field-level-'));
+  assert.ok(html.includes("outlineSelect.addEventListener('change'"));
+  assert.ok(html.includes('box.style.marginInlineStart'));
 });
