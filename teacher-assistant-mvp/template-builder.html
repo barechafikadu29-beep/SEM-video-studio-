@@ -282,7 +282,7 @@ $('confirmBtn').addEventListener('click',()=>{
 function renderDynamicForm(initialValues={}){
  const form=$('dynamicForm');form.replaceChildren();currentValues={...initialValues};
  fields.forEach((f,i)=>{
-  const wrap=document.createElement('div');wrap.className='field';const label=document.createElement('label');label.textContent=f.label+(f.required?' *':'');label.htmlFor='answer-'+i;let input;
+  const wrap=document.createElement('div');wrap.className='field';wrap.style.marginInlineStart=(Math.max(0,Math.min(5,Number(f.level)||0))*14)+'px';const label=document.createElement('label');label.textContent=f.label+(f.required?' *':'');label.htmlFor='answer-'+i;let input;
   if(f.type==='Long text'){input=document.createElement('textarea')}
   else if(f.type==='Checkbox'){input=document.createElement('input');input.type='checkbox'}
   else{input=document.createElement('input');input.type=f.type==='Number'?'number':f.type==='Date'?'date':'text'}
