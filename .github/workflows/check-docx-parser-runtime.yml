@@ -26,8 +26,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: teacher-assistant-mvp/docx-parser-runtime/package-lock.json
       - name: Generate or refresh the npm lockfile
         working-directory: teacher-assistant-mvp/docx-parser-runtime
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
@@ -57,7 +55,7 @@ jobs:
       - name: Commit generated lockfile on development branch
         if: github.event_name == 'push' && github.ref == 'refs/heads/sem-development'
         run: |
-          if ! git diff --quiet -- teacher-assistant-mvp/docx-parser-runtime/package-lock.json; then
+          if [ -n "$(git status --porcelain -- teacher-assistant-mvp/docx-parser-runtime/package-lock.json)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add teacher-assistant-mvp/docx-parser-runtime/package-lock.json
