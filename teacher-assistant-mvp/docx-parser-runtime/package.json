@@ -9,7 +9,8 @@
   },
   "scripts": {
     "test": "node --test ../tests/docx-*.test.cjs tests/*.test.cjs",
-    "audit": "npm audit --audit-level=high"
+    "audit": "npm audit --audit-level=high",
+    "test:container": "node tests/container-smoke.cjs"
   },
   "dependencies": {
     "mammoth": "1.13.0",
