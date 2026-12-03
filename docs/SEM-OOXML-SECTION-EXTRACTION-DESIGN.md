@@ -289,3 +289,12 @@ Two new isolated readers now connect the XML representation to the existing pure
 - `docx-section-pipeline-poc.cjs` composes both readers with `buildSectionMap`, resolving only header/footer relationships. Shared parts are deduplicated; missing/wrong-type relationships are warnings; external or unsafe header/footer targets fail closed. Unrelated external hyperlinks are not fetched.
 
 The new synthetic suite covers multiple sections, default/first/even variants, Strict namespaces, missing IDs, invalid variants, duplicate references, missing/wrong relationship types, shared parts, external targets, traversal targets and relationship limits. The XML/relationship readers remain experimental and are not imported by the production DOCX worker. They consume already supplied XML buffers; they do not yet read header/footer parts from the DOCX ZIP or normalize those parts into the model. Production upload remains disabled.
+
+
+## DOCX ZIP-to-section-map adapter — 2026-12-03
+
+`docx-section-package-poc.cjs` now requests only `word/document.xml` and `word/_rels/document.xml.rels` through the bounded in-memory part reader, then passes those buffers through the experimental XML/relationship pipeline. This verifies the section map against a synthetic DOCX ZIP package rather than hand-supplied XML buffers. Tests cover canonical target resolution, missing relationship parts, invalid ZIP input, external targets, traversal targets and per-part byte caps.
+
+The latest DOCX runtime workflow **#152** passed all 168 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47122659051.
+
+Still not implemented: loading the mapped header/footer XML parts from the ZIP, parsing their content, merging them into the normalized document model, and integrating the full path into the isolated production worker. The package adapter is a proof-of-concept only; no upload control is enabled.
