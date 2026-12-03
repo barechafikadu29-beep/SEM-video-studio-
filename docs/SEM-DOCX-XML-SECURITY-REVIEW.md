@@ -22,7 +22,7 @@
 
 ### 1. DOCTYPE-like text in comments and CDATA — addressed in the pilot; CI passed
 
-A dedicated lexical pre-pass now masks comments, CDATA sections and processing instructions before checking for an actual `<!DOCTYPE` token. The resource guard uses the same check. Tests confirm that harmless declaration-like text is accepted in comments/CDATA and that real DTD declarations (including declarations following comments or processing instructions) are still rejected. DOCX runtime workflow #186 passed all 194 tests, dependency audit, licence checks, restricted container build and network-disabled smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47132887495. This is a small project-specific lexical guard, not a replacement for a standards-compliant parser or independent security review.
+A dedicated lexical pre-pass now masks comments, CDATA sections and processing instructions before checking for an actual `<!DOCTYPE` token. The resource guard uses the same check. Tests confirm that harmless declaration-like text is accepted in comments/CDATA and that real DTD declarations (including declarations following comments or processing instructions) are still rejected. DOCX runtime workflow #214 passed all 200 tests, including the genuine LibreOffice-generated two-section fixture, dependency audit, licence checks, restricted container build and network-disabled smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47140230371. This is a small project-specific lexical guard, not a replacement for a standards-compliant parser or independent security review.
 
 ### 2. Entity-reference scan — improved; further differential testing required
 
@@ -44,7 +44,7 @@ Retain parent-enforced timeouts, bounded heaps, input and per-part byte ceilings
 
 1. Continue the supported XML-subset and malformed-input tests; findings 1 and 2 have initial pilot fixes, and the XML 1.0 version policy is implemented.
 2. Expand differential and adversarial tests for the tokenizer, DOM parser and package worker, including malformed comments/CDATA, attribute quoting, XML declaration grammar, text outside the root and unusual namespace bindings.
-3. Add genuine Word and LibreOffice fixtures, with fixture provenance, hashes and expected extraction results.
+3. Add more genuine Word and LibreOffice fixtures, with fixture provenance, hashes and expected extraction results. One genuine LibreOffice two-section fixture is now covered by the isolated header/footer worker proof-of-concept; this is not a representative compatibility corpus.
 4. Complete independent security review of dependency versions, parser options, ZIP handling, XML handling and worker isolation.
 5. Integrate only after review acceptance; keep the XML parser dependency out of production dependencies until then.
 6. Add teacher-facing source preview, field correction, explicit confirmation and clear warnings before enabling any upload workflow.
@@ -52,4 +52,4 @@ Retain parent-enforced timeouts, bounded heaps, input and per-part byte ceilings
 
 ## Decision
 
-**Development-only; no production integration; uploads remain disabled.** The initial lexical false-positive fixes and XML 1.0 policy pass CI, but more adversarial tests, genuine Word/LibreOffice fixtures and independent review are still required. Do not describe the current controls as a complete XXE or denial-of-service security guarantee.
+**Development-only; no production integration; uploads remain disabled.** The initial lexical false-positive fixes and XML 1.0 policy pass CI, and one genuine LibreOffice two-section fixture is covered by the isolated header/footer proof-of-concept. More adversarial tests, additional Word/LibreOffice fixtures and independent review are still required. Do not describe the current controls as a complete XXE or denial-of-service security guarantee.
