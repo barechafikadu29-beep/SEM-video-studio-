@@ -88,3 +88,10 @@ The validation work is on `sem-development`; `main` remains unchanged. The heade
 Added synthetic package-level tests for even-page header and first-page footer references, confirming that each variant maps to the correct internal part. Added a duplicate relationship-ID test to ensure ambiguous package references fail closed. DOCX runtime workflow #216 passed **202/202 tests**, including these cases, the genuine LibreOffice fixture, dependency/licence checks, restricted container build and network-disabled smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47143218239.
 
 These are development-only tests around the isolated proof-of-concept. The production parser worker and teacher upload UI remain unchanged; DOCX uploads remain disabled.
+
+
+### Strict OOXML compatibility check — 2026-12-03
+
+Added a package-level regression fixture using Strict OOXML namespaces for the main document, section properties, OPC relationship set and header relationship type. It confirms that the isolated mapper resolves the internal header part without relying on Transitional namespace URIs. DOCX runtime workflow #217 passed **203/203 tests**, including the even-page/first-page mapping and duplicate relationship-ID cases, dependency and licence checks, restricted container build and network-disabled smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47143532498.
+
+This remains proof-of-concept validation. No production parser integration, DOCX upload enablement, cloud storage or deployment was performed.
