@@ -102,6 +102,7 @@ test('imported JSON metadata, guidance and table headings remain inert text', as
     buffer: Buffer.from(JSON.stringify(backup))
   });
   await page.locator('#importTemplateBtn').click();
+  await page.waitForFunction(expected => document.querySelector('#detectedTitle').value === expected, attack);
   assert.equal(await page.locator('#detectedTitle').inputValue(), attack);
   await page.locator('#reviewedStructure').check();
   await page.locator('#confirmBtn').click();
