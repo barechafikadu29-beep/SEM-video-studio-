@@ -22,8 +22,7 @@ test('rejects every DOCTYPE before parsing, including external and internal enti
     '<!DOCTYPE root SYSTEM "file:///etc/passwd"><root/>',
     '<!DOCTYPE root PUBLIC "-//EXAMPLE//DTD TEST//EN" "https://example.test/a.dtd"><root/>',
     '<!DOCTYPE root [<!ENTITY x "expanded">]><root>&x;</root>',
-    '<!DOCTYPE root [<!ENTITY % p SYSTEM "file:///etc/passwd">%p;]><root/>',
-    '<root><!-- <!DOCTYPE decoy> --></root>'
+    '<!DOCTYPE root [<!ENTITY % p SYSTEM "file:///etc/passwd">%p;]><root/>'
   ];
   for (const payload of payloads) {
     assert.throws(() => xml(payload), { code: 'XML_DOCTYPE_FORBIDDEN' });
@@ -189,4 +188,15 @@ test('accepts XML 1.0 and rejects unsupported XML 1.1 declarations', () => {
     xml('<root>declaration omitted</root>').documentElement.textContent,
     'declaration omitted'
   );
+});
+
+test('allows DOCTYPE-like tokens and entity-like text inside comments and CDATA', () => {
+  const document = xml('<root><!-- <!DOCTYPE decoy> &custom; --><![CDATA[ <!DOCTYPE sample> &custom; ]]></root>');
+  assert.match(document.documentElement.textContent, /<!DOCTYPE sample>/);
+  assert.match(document.documentElement.textContent, /&custom;/);
+});
+
+test('does not treat processing-instruction content as entity references', () => {
+  const document = xml('<?sem note="&custom; <!DOCTYPE decoy>"?><root>ok</root>');
+  assert.equal(document.documentElement.textContent, 'ok');
 });
