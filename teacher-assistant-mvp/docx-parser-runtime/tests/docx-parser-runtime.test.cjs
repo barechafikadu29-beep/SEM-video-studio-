@@ -256,8 +256,12 @@ test('resolves only safe in-package OPC relationship targets in memory', () => {
   assert.throws(() => resolveInternalTarget('word/document.xml', 'https://example.com/header.xml'), {
     code: 'UNSAFE_RELATIONSHIP_TARGET'
   });
-  assert.throws(() => resolveInternalTarget('word/document.xml', '../outside.xml'), {
+  assert.equal(resolveInternalTarget('word/document.xml', '../customXml/item1.xml'), 'customXml/item1.xml');
+  assert.throws(() => resolveInternalTarget('word/document.xml', '../../outside.xml'), {
     code: 'UNSAFE_RELATIONSHIP_TARGET'
+  });
+  assert.throws(() => resolveInternalTarget('../word/document.xml', 'header1.xml'), {
+    code: 'INVALID_RELATIONSHIP_SOURCE'
   });
   assert.throws(() => resolveInternalTarget('word/document.xml', '%2e%2e/outside.xml'), {
     code: 'UNSAFE_RELATIONSHIP_TARGET'
