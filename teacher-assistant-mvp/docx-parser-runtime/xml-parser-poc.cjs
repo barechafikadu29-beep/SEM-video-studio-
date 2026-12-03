@@ -7,6 +7,87 @@ const { DOMParser } = require('@xmldom/xmldom');
 
 const DEFAULT_MAX_XML_BYTES = 2 * 1024 * 1024;
 
+const XML_NAMESPACE = 'http://www.w3.org/XML/1998/namespace';
+const XMLNS_NAMESPACE = 'http://www.w3.org/2000/xmlns/';
+
+function isXml10Character(codePoint) {
+  return codePoint === 0x9 || codePoint === 0xa || codePoint === 0xd ||
+    (codePoint >= 0x20 && codePoint <= 0xd7ff) ||
+    (codePoint >= 0xe000 && codePoint <= 0xfffd) ||
+    (codePoint >= 0x10000 && codePoint <= 0x10ffff);
+}
+
+function validateEntityReferences(source) {
+  const allowedNames = new Set(['amp', 'apos', 'gt', 'lt', 'quot']);
+  const references = /&([^;\\s<&]+);/g;
+  let match;
+  while ((match = references.exec(source)) !== null) {
+    const name = match[1];
+    if (name[0] !== '#') {
+      if (!allowedNames.has(name)) {
+        const error = new Error('Only predefined XML entities are permitted.');
+        error.code = 'XML_ENTITY_FORBIDDEN';
+        throw error;
+      }
+      continue;
+    }
+    const numeric = name[1] === 'x' || name[1] === 'X'
+      ? Number.parseInt(name.slice(2), 16)
+      : Number.parseInt(name.slice(1), 10);
+    const syntaxValid = name[1] === 'x' || name[1] === 'X'
+      ? /^#x[0-9a-fA-F]+$/i.test(name)
+      : /^#[0-9]+$/.test(name);
+    if (!syntaxValid || !Number.isInteger(numeric) || !isXml10Character(numeric)) {
+      const error = new Error('XML character reference is outside the XML 1.0 Char production.');
+      error.code = 'XML_INVALID_CHARACTER_REFERENCE';
+      throw error;
+    }
+  }
+}
+
+function validateNamespaceBindings(document) {
+  const pending = [document.documentElement];
+  while (pending.length) {
+    const element = pending.pop();
+    if (element.prefix && !element.namespaceURI) {
+      const error = new Error('Prefixed element has no namespace binding.');
+      error.code = 'XML_INVALID_NAMESPACE';
+      throw error;
+    }
+    if (element.prefix === 'xml' && element.namespaceURI !== XML_NAMESPACE) {
+      const error = new Error('The xml prefix has a reserved namespace binding.');
+      error.code = 'XML_INVALID_NAMESPACE';
+      throw error;
+    }
+    if (element.prefix === 'xmlns' || element.namespaceURI === XMLNS_NAMESPACE) {
+      const error = new Error('The xmlns namespace is reserved for declarations.');
+      error.code = 'XML_INVALID_NAMESPACE';
+      throw error;
+    }
+    for (let i = 0; i < element.attributes.length; i++) {
+      const attribute = element.attributes.item(i);
+      if (attribute.name.startsWith('xmlns:') && attribute.value === '') {
+        const error = new Error('Prefixed namespace undeclaration is not supported.');
+        error.code = 'XML_INVALID_NAMESPACE';
+        throw error;
+      }
+      if (attribute.name === 'xmlns:xml' && attribute.value !== XML_NAMESPACE) {
+        const error = new Error('The xml prefix must retain its reserved namespace URI.');
+        error.code = 'XML_INVALID_NAMESPACE';
+        throw error;
+      }
+      if (attribute.prefix && attribute.prefix !== 'xmlns' && !attribute.namespaceURI) {
+        const error = new Error('Prefixed attribute has no namespace binding.');
+        error.code = 'XML_INVALID_NAMESPACE';
+        throw error;
+      }
+    }
+    for (let child = element.lastChild; child; child = child.previousSibling) {
+      if (child.nodeType === 1) pending.push(child);
+    }
+  }
+}
+
 function parseXmlPart(buffer, options = {}) {
   const maxXmlBytes = options.maxXmlBytes === undefined
     ? DEFAULT_MAX_XML_BYTES
@@ -43,6 +124,8 @@ function parseXmlPart(buffer, options = {}) {
     throw error;
   }
 
+  validateEntityReferences(source);
+
   const parser = new DOMParser({
     locator: false,
     onError(level, message) {
@@ -67,6 +150,7 @@ function parseXmlPart(buffer, options = {}) {
     error.code = 'XML_NOT_WELL_FORMED';
     throw error;
   }
+  validateNamespaceBindings(document);
   return document;
 }
 
