@@ -191,21 +191,25 @@ function createHtmlNormalizer({ parse } = {}) {
         return;
       }
       if (tag === 'table') {
-        addBlock('table', '', {});
-        for (const child of childrenOf(node)) walk(child, context, depth + 1);
+        const tableDepth = context.tableDepth || 1;
+        addBlock('table', '', { tableDepth });
+        const tableContext = { ...context, tableDepth };
+        for (const child of childrenOf(node)) walk(child, tableContext, depth + 1);
         return;
       }
       if (tag === 'tr') {
-        addBlock('table_row', '', {});
+        addBlock('table_row', '', { tableDepth: context.tableDepth || 1 });
         for (const child of childrenOf(node)) walk(child, context, depth + 1);
         return;
       }
       if (tag === 'td' || tag === 'th') {
-        addBlock('table_cell', nodeText(node, depth + 1), {
+        addBlock('table_cell', textOutsideNestedTables(node), {
           headerCell: tag === 'th',
+          tableDepth: context.tableDepth || 1,
           ...cellSpanAttributes(node)
         });
         emitImagePlaceholders(node, depth + 1);
+        walkNestedTables(node, context, depth + 1);
         return;
       }
       if (tag === 'img') {
