@@ -19,7 +19,7 @@ function isXml10Character(codePoint) {
 
 function validateEntityReferences(source) {
   const allowedNames = new Set(['amp', 'apos', 'gt', 'lt', 'quot']);
-  const references = /&([^;\\s<&]+);/g;
+  const references = /&([^;\s<&]+);/g;
   let match;
   while ((match = references.exec(source)) !== null) {
     const name = match[1];
