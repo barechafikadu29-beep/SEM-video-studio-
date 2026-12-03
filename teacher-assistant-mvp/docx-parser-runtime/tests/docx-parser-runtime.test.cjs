@@ -316,7 +316,7 @@ test('reads only requested DOCX parts into bounded memory and verifies integrity
   assert.match(result.parts.get('word/document.xml').toString('utf8'), /SEM synthetic lesson plan/);
   assert.throws(() => readDocxParts(buffer, ['word/missing.xml']), { code: 'MISSING_DOCX_PART' });
   assert.throws(() => readDocxParts(buffer, ['../outside.xml']), { code: 'INVALID_DOCX_PART_NAME' });
-  assert.throws(() => readDocxParts(buffer, ['word/bad\\u0000name.xml']), { code: 'INVALID_DOCX_PART_NAME' });
+  assert.throws(() => readDocxParts(buffer, ['word/bad' + String.fromCharCode(0) + 'name.xml']), { code: 'INVALID_DOCX_PART_NAME' });
   assert.throws(() => readDocxParts(buffer, ['word/document.xml', 'word/document.xml']), {
     code: 'DUPLICATE_DOCX_PART_REQUEST'
   });
