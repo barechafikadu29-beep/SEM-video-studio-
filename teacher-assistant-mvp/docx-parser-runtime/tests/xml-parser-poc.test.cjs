@@ -113,3 +113,18 @@ test('rejects an excessive attribute set before constructing a DOM', () => {
   assert.throws(() => xml('<root' + attributes + '/>'), { code: 'XML_ATTRIBUTE_LIMIT' });
   assert.throws(() => xml('<root a="1" a="2"/>'), { code: 'XML_NOT_WELL_FORMED' });
 });
+
+
+test('applies default XML resource limits before constructing the DOM', () => {
+  const deep = '<n>'.repeat(129) + '</n>'.repeat(129);
+  assert.throws(() => xml(deep), { code: 'XML_DEPTH_LIMIT' });
+
+  const manyElements = '<root>' + '<x/>'.repeat(100000) + '</root>';
+  assert.throws(() => xml(manyElements), { code: 'XML_ELEMENT_LIMIT' });
+
+  const attrs = Array.from({ length: 257 }, (_, i) => ' a' + i + '="v"').join('');
+  assert.throws(() => xml('<root' + attrs + '/>'), { code: 'XML_ATTRIBUTE_LIMIT' });
+
+  const longAttribute = '<root a="' + 'x'.repeat(65537) + '"/>';
+  assert.throws(() => xml(longAttribute), { code: 'XML_ATTRIBUTE_VALUE_LIMIT' });
+});
