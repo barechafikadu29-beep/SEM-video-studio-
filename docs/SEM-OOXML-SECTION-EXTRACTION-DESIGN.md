@@ -212,3 +212,12 @@ The buffer pilot now exposes `mergeDocxBufferMetadata`, which combines the synth
 GitHub Actions run **#109** (2026-12-03) passed all 117 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47115503795
 
 Next, define and test the body/header/footer ordering contract and verify merged-model limits against larger synthetic documents. Then review the parser's security posture, fuzz the XML and ZIP boundary, and test representative non-sensitive Word/LibreOffice files. Only after those gates should a worker integration and teacher review screen be considered.
+
+
+## Normalized merge ordering and scale verification — 2026-12-03
+
+The merge contract is now explicit: existing body blocks remain first and unchanged; header/footer wrappers and their content blocks are appended in section-index order, with each reference carrying `sectionIndex`, `headerFooterKind`, `variant`, relationship ID and source-part identity. This is a logical association order, **not a claim about page rendering or exact visual placement**. Shared header/footer parts are duplicated as model blocks for each referencing section so the normalized model can represent section-specific use while retaining their common source-part identity.
+
+Large synthetic tests cover 200 sections sharing a header, unique IDs and globally increasing block order, and rejection when the merged model exceeds its 10,000-block or 1,000,000-character normalized text budgets. GitHub Actions run **#110** (2026-12-03) passed all 120 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47115680551
+
+The next engineering gate is a security-focused adversarial/fuzz pass over the XML and ZIP boundary, followed by review of the parser candidate's maintenance and memory behavior. No production worker integration or upload UI activation is authorized by these tests alone.
