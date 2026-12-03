@@ -40,7 +40,7 @@ function crc32(buffer) {
 function validatePartName(name) {
   if (typeof name !== 'string' || !name || name.length > 1024 ||
       name.startsWith('/') || name.endsWith('/') || name.includes('\\') ||
-      name.includes('\\u0000') || name.includes('%') || name.includes(':') ||
+      name.includes('\u0000') || name.includes('%') || name.includes(':') ||
       name.split('/').some(segment => !segment || segment === '.' || segment === '..')) {
     fail('INVALID_DOCX_PART_NAME', 'Requested DOCX part name is not a canonical package path.');
   }
