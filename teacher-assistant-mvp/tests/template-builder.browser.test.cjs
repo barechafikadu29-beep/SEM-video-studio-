@@ -388,6 +388,37 @@ test('JSON template import restores teacher-configured repeating table columns',
 });
 
 
+test('repeatable tables stay inside a horizontally scrollable region on a 320px phone screen', async () => {
+  const page = await openBuilder({ width: 320, height: 740 });
+  await page.locator('#permission').check();
+  await page.locator('#sampleBtn').click();
+  await page.locator('#template-field-type-0').selectOption({ label: 'Table (repeatable rows)' });
+  await page.locator('#template-field-columns-0').fill([
+    'Time or phase',
+    'Teacher preparation and demonstration',
+    'Learner participation and group task',
+    'Learning materials and resources',
+    'Differentiation and inclusion',
+    'Assessment evidence and feedback',
+    'Classroom management notes',
+    'Follow-up and reflection'
+  ].join('\n'));
+  await page.locator('#reviewedStructure').check();
+  await page.locator('#confirmBtn').click();
+  await page.locator('#builderCard').waitFor({ state: 'visible' });
+  const layout = await page.locator('#answer-0').evaluate(table => ({
+    viewportWidth: window.innerWidth,
+    pageWidth: document.documentElement.scrollWidth,
+    wrapperWidth: table.parentElement.clientWidth,
+    tableWidth: table.scrollWidth,
+    overflowX: getComputedStyle(table.parentElement).overflowX
+  }));
+  assert.equal(layout.overflowX, 'auto');
+  assert.ok(layout.pageWidth <= layout.viewportWidth, JSON.stringify(layout));
+  assert.ok(layout.tableWidth >= layout.wrapperWidth, JSON.stringify(layout));
+  await page.close();
+});
+
 test('lesson-plan JSON export includes repeatable table row values', async () => {
   const page=await openBuilder();
   await page.locator('#permission').check();
