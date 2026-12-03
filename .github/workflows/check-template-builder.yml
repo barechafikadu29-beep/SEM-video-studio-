@@ -1,0 +1,46 @@
+name: Check SEM template builder
+on:
+  push:
+    branches:
+      - sem-development
+    paths:
+      - "teacher-assistant-mvp/template-builder.html"
+      - ".github/workflows/check-template-builder.yml"
+  pull_request:
+    branches:
+      - sem-development
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check embedded JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("teacher-assistant-mvp/template-builder.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.S)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one inline script, found {len(scripts)}")
+          Path("/tmp/sem-template-builder.js").write_text(scripts[0], encoding="utf-8")
+          print("Extracted one inline JavaScript block.")
+          PY
+          node --check /tmp/sem-template-builder.js
+      - name: Check required template workflow features
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html = Path("teacher-assistant-mvp/template-builder.html").read_text(encoding="utf-8")
+          required = [
+              'accept=".txt,.md,.csv',
+              "Review and correct the detected structure",
+              "function renderDynamicForm()",
+              "Save plan in this browser",
+              "not uploaded to a server",
+          ]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing required feature markers: " + ", ".join(missing))
+          print("Required template-builder feature markers found.")
+          PY
