@@ -8,9 +8,11 @@ const { createDocxAdapter } = require('../docx-parser-adapter.cjs');
 const { normalizeMammothHtml } = require('../docx-html-normalizer.cjs');
 
 (async () => {
+  const parse5 = await import('parse5');
+  const htmlToNormalizedModel = html => normalizeMammothHtml(html, { parse: parse5.parse });
   const adapter = createDocxAdapter({
     mammoth,
-    htmlToNormalizedModel: normalizeMammothHtml,
+    htmlToNormalizedModel,
     parserVersion: '1.13.0'
   });
   const model = await adapter.parseBuffer(Buffer.from(workerData));
