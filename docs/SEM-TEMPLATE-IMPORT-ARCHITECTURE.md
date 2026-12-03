@@ -64,7 +64,7 @@ Initial field types: short text, long text, number, date, checkbox, single-selec
 
 For the Phase A browser prototype, each field may also carry optional teacher-authored guidance and an optional example response. These are separate, plain-text hints (up to 300 characters each), not learner answers or instructions that override the teacher's judgment. They are preserved in local template/plan records and JSON backups. Older records without either property remain valid.
 
-The current DOCX normalized model is schema version 1 and has optional section-linked header/footer metadata. A future schema version should formalize nested groups/repeating tables before the UI depends on them.
+The current DOCX normalized model is schema version 1 and has optional section-linked header/footer metadata. The browser-only repeating table field is a local template-builder capability, not yet a DOCX normalized-model structure. A future schema version should formalize nested groups/repeating tables and source table provenance before document adapters depend on them.
 
 ## Security and privacy gates
 
@@ -98,6 +98,7 @@ The preview is not a promise of exact page-layout preservation. Exact-layout exp
 Implemented and verified in the development branch:
 
 - Browser-only TXT, Markdown and CSV template detection and teacher review prototype, including a header-only CSV template path.
+- Teacher-configurable repeatable table fields in the browser prototype: teachers can choose a table answer type, define 2–8 unique column headings, add/remove rows, and save/reopen table values with a lesson plan. Required table fields need at least one non-empty cell before saving. This is a manually configured response table; imported CSV/Markdown source tables are not yet converted automatically into editable repeating groups.
 - Confirmed template schemas are restored on page reload from local browser storage; the original source preview is not persisted. The browser prototype retains up to 100 recent lesson plans and does not sync them across devices.
 - DOCX ZIP preflight, bounded in-memory part reader, XML guard candidate, section/relationship extraction pilot, header/footer block inspection and normalized-model merge helper.
 - DOCX security/format tests and restricted CI container checks.
