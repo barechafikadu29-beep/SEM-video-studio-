@@ -175,3 +175,18 @@ test('rejects unsupported XML encodings, missing UTF-16 BOMs and declaration mis
     { code: 'XML_UNSUPPORTED_ENCODING' }
   );
 });
+
+test('accepts XML 1.0 and rejects unsupported XML 1.1 declarations', () => {
+  assert.equal(
+    xml('<?xml version="1.0"?><root>supported</root>').documentElement.textContent,
+    'supported'
+  );
+  assert.throws(
+    () => xml('<?xml version="1.1"?><root>not supported</root>'),
+    { code: 'XML_UNSUPPORTED_VERSION' }
+  );
+  assert.equal(
+    xml('<root>declaration omitted</root>').documentElement.textContent,
+    'declaration omitted'
+  );
+});
