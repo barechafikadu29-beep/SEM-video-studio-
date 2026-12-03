@@ -89,6 +89,21 @@ test('uses the real parse5 parser and preserves multilingual HTML structure', as
   assert.deepEqual(model.warnings, []);
 });
 
+test('preserves merged table cell spans for teacher review', async () => {
+  const parse5 = await import('parse5');
+  const model = await normalizeMammothHtml(
+    '<table><tr><td colspan="2" rowspan="3">Merged Afaan Oromoo cell</td><td>Next</td></tr></table>',
+    { parse: parse5.parse }
+  );
+  const merged = model.blocks.find(block => block.kind === 'table_cell' && block.text === 'Merged Afaan Oromoo cell');
+  assert.ok(merged);
+  assert.equal(merged.columnSpan, 2);
+  assert.equal(merged.rowSpan, 3);
+  const next = model.blocks.find(block => block.kind === 'table_cell' && block.text === 'Next');
+  assert.equal(next.columnSpan, undefined);
+  assert.equal(next.rowSpan, undefined);
+});
+
 test('parses a synthetic DOCX through Mammoth, parse5 and the worker boundary', async () => {
   const buffer = await syntheticDocx();
   const model = await parseDocxBuffer(buffer);
