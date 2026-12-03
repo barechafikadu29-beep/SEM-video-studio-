@@ -100,6 +100,9 @@ function validateStructuralMetadata(block) {
   if (block.headerCell !== undefined && typeof block.headerCell !== 'boolean') {
     fail('INVALID_HEADER_CELL', 'Header cell marker must be boolean.');
   }
+  if (block.headerRow !== undefined && typeof block.headerRow !== 'boolean') {
+    fail('INVALID_HEADER_ROW', 'Header row marker must be boolean.');
+  }
   for (const key of ['columnSpan', 'rowSpan']) {
     if (block[key] !== undefined &&
         (!Number.isSafeInteger(block[key]) || block[key] < 1 || block[key] > 1000)) {
