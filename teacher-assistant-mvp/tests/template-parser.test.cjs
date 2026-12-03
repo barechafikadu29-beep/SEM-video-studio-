@@ -225,7 +225,7 @@ test('source preview supports structured CSV and Markdown using safe DOM text re
 
 test('template field review controls have explicit accessible label associations', () => {
   const start = html.indexOf('function renderFields(){');
-  const end = html.indexOf('\\nfunction renderSourcePreview', start);
+  const end = html.indexOf('\nfunction renderSourcePreview', start);
   assert.ok(start >= 0 && end > start, 'field renderer must exist');
   const renderer = html.slice(start, end);
   assert.match(renderer, /lab\.htmlFor=input\.id/);
