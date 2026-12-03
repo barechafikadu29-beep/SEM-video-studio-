@@ -28,9 +28,9 @@ The current substring check rejects the literal `<!DOCTYPE` even when it appears
 
 The regular-expression scan rejects custom-looking entity references wherever they occur in the raw source, including comments and CDATA. It also relies on the subsequent strict parser to reject malformed references not matched by the expression. Before production, use a lexical/token-aware validation pass or document and test the supported XML lexical subset. Never enable custom entities or external entity resolution as a compatibility workaround.
 
-### 3. XML declaration version needs an explicit OPC policy test
+### 3. XML declaration version policy — implemented; CI pending
 
-The adapter validates the declared encoding but does not explicitly enforce an XML version policy. DOCX/OPC package parts should be tested against the supported XML version (normally XML 1.0); unsupported declarations should fail closed with a stable error code. Add tests for XML 1.0, XML 1.1, malformed declarations and absent declarations.
+The adapter now explicitly accepts XML 1.0 declarations (and documents without a declaration) and rejects declared XML 1.1 with `XML_UNSUPPORTED_VERSION`. Tests cover these cases. This change is committed on `sem-development`; its GitHub Actions run is pending. Malformed declarations still rely on strict parser diagnostics and should remain in the differential mutation corpus.
 
 ### 4. Streaming guard and DOM parser need differential testing
 
