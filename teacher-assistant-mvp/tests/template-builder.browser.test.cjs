@@ -192,3 +192,18 @@ test('teacher guidance survives review, approval and local restore, then appears
   assert.match(await page.locator('#dynamicForm').innerText(), /Use measurable verbs and describe what learners will demonstrate\./);
   await page.close();
 });
+
+
+test('teacher can correct a detected section outline level before confirming', async () => {
+  const page=await openBuilder({width:390,height:844});
+  await page.locator('#permission').check();
+  await page.locator('#sampleBtn').click();
+  const level=page.locator('#template-field-level-0');
+  await level.selectOption('2');
+  assert.equal(await level.inputValue(),'2');
+  assert.match(await page.locator('#fieldList .field-card').first().getAttribute('style'),/margin-inline-start:\\s*28px/);
+  await page.locator('#reviewedStructure').check();
+  await page.locator('#confirmBtn').click();
+  await page.locator('#builderCard').waitFor({state:'visible'});
+  await page.close();
+});
