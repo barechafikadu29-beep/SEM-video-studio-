@@ -298,3 +298,18 @@ The new synthetic suite covers multiple sections, default/first/even variants, S
 The latest DOCX runtime workflow **#152** passed all 168 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47122659051.
 
 Still not implemented: loading the mapped header/footer XML parts from the ZIP, parsing their content, merging them into the normalized document model, and integrating the full path into the isolated production worker. The package adapter is a proof-of-concept only; no upload control is enabled.
+
+
+## Header/footer content extraction and normalized merge — 2026-12-03
+
+The pilot now reads the mapped header/footer XML parts from the DOCX ZIP through the bounded in-memory reader and normalizes their content into inert SEM blocks:
+
+- Paragraph text, multilingual Unicode, tabs and explicit line breaks are extracted without inserting whitespace from XML indentation.
+- Tables, rows, cells and nested-table depth are preserved; repeated header rows and merged-column spans are represented as metadata.
+- Cached field text may be shown, but field instructions are never evaluated.
+- Drawings/objects and alternative embedded content are not dereferenced; they become placeholders or warnings.
+- The package-level helper can merge extracted header/footer blocks into a supplied normalized body model while retaining section index, reference variant, relationship ID and source-part provenance.
+
+The latest DOCX runtime workflow **#166** passed all 181 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47123788048.
+
+This remains an experimental path. It is not wired into the production worker, and the XML DOM parser has not been approved for untrusted production uploads. Real representative Word/LibreOffice fixtures, full worker isolation and security review are still release gates.
