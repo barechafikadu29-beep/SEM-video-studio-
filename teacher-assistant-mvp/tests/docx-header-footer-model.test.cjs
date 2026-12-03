@@ -218,3 +218,19 @@ test('rejects section gaps, excessive references and oversized metadata sets', (
     code: 'INVALID_HEADER_FOOTER_MERGE_INPUT'
   });
 });
+
+
+test('preserves table header row and merged cell metadata when merging section content', () => {
+  const input = metadata();
+  input.headerFooterParts[0].blocks = [
+    { id: 'row', kind: 'table_row', text: '', order: 0, tableDepth: 1, headerRow: true },
+    { id: 'cell', kind: 'table_cell', text: 'Learning outcomes', order: 1, tableDepth: 1, headerCell: true, columnSpan: 2 }
+  ];
+  const merged = mergeHeaderFooterBlocks(model(), input);
+  const row = merged.blocks.find(block => block.kind === 'table_row');
+  const cell = merged.blocks.find(block => block.kind === 'table_cell');
+  assert.equal(row.headerRow, true);
+  assert.equal(cell.headerCell, true);
+  assert.equal(cell.columnSpan, 2);
+  assert.equal(validateDocxModel(merged), true);
+});
