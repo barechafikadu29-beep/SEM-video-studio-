@@ -234,7 +234,8 @@ test('example responses remain attached to saved plans when reopened', async () 
   await page.locator('#reviewedStructure').check();
   await page.locator('#confirmBtn').click();
   await page.locator('#builderCard').waitFor({ state: 'visible' });
-  await page.locator('#answer-0').fill('Learners describe what they will demonstrate.');
+  const requiredFields = page.locator('#dynamicForm [required]');
+  for (let i = 0; i < await requiredFields.count(); i++) await requiredFields.nth(i).fill('Completed for this test.');
   await page.locator('#savePlanBtn').click();
   await page.reload();
   await page.locator('#savedPlans button').first().waitFor({ state: 'visible' });
