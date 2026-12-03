@@ -1,6 +1,6 @@
 # SEM OOXML Section, Header and Footer Extraction Design
 
-**Status:** Design and dependency review; no production extraction code enabled  
+**Status:** Experimental XML guard and section-reference mapper are unit-tested; production extraction remains disabled  
 **Branch:** `sem-development`  
 **Date:** 2026-12-03
 
@@ -58,7 +58,7 @@ No comment or tracked-change content is included in this path. No content is pro
 
 ## XML parser dependency review
 
-The current runtime has Mammoth and parse5, but parse5 is an HTML parser and is not the XML parser for this job. The candidate `saxes` 6.0.0 is a strict SAX-style XML parser with an ISC license and one dependency, but its release is old and independent package-health sources flag maintenance/archival concerns. It is therefore not approved for production use merely because no known direct vulnerability is listed. Evaluate maintained alternatives and test namespace handling, DTD rejection, malformed XML behavior, resource bounds, license and transitive dependencies before pinning anything.
+The current runtime has Mammoth and parse5, but parse5 is an HTML parser and is not the XML parser for this job. `saxes` 6.0.0 (ISC) and `@xmldom/xmldom` 0.9.12 (MIT) are now pinned as **development-only proof-of-concept dependencies**, not production runtime dependencies. Saxes is used as a strict streaming pre-validation pass with explicit event limits because it does not provide built-in chunk-size limits. Its age and maintenance status remain concerns, so it is not approved for production use. The xmldom candidate is used only after the streaming guard and explicit DOCTYPE/entity checks; it still builds a DOM and has no native depth/attribute ceilings. The current CI validates the experiment's behavior and bounded policy, not its suitability for public uploads. A maintained parser/service alternative must still be assessed before production approval.
 
 A parser choice is a separate engineering decision. Do not parse OOXML using regular expressions or a permissive HTML parser.
 
@@ -85,10 +85,10 @@ Every negative fixture must assert that no external resource is requested and no
 ## Release gates
 
 - [ ] Select and pin a maintained XML parser after security/license review.
-- [ ] Implement a pure in-memory package-part reader behind the existing isolated worker.
-- [ ] Implement canonical internal relationship resolution with adversarial path tests.
-- [ ] Implement bounded XML parsing with DTD/entity restrictions.
-- [ ] Implement section-order traversal and header/footer relationship mapping.
+- [x] Implement a pure in-memory package-part reader with ZIP preflight and bounded decompression; production worker integration remains incomplete.
+- [x] Implement canonical internal relationship resolution with adversarial path tests.
+- [ ] Approve and integrate a production XML parser with bounded XML parsing and DTD/entity restrictions (experimental POC only exists).
+- [ ] Implement XML section-order traversal; the pure header/footer relationship mapper is implemented and tested.
 - [ ] Add normalized-model schema/version changes and dedicated tests.
 - [ ] Verify Microsoft Word and LibreOffice generated fixtures (synthetic or non-sensitive approved samples).
 - [ ] Build teacher review UI that shows body, sections, headers, footers and warnings separately.
@@ -148,3 +148,16 @@ Findings relevant to SEM:
 **Decision:** `@xmldom/xmldom@0.9.12` remains a proof-of-concept candidate, not an approved runtime dependency. Before approval, build an isolated experiment that rejects DOCTYPE declarations before parsing, escalates every parser diagnostic, verifies namespace and malformed-input behavior, and tests external SYSTEM/PUBLIC identifiers, entity declarations/references, deep nesting, large attribute sets and timeout/heap behavior. Confirm with instrumentation that no filesystem or network access occurs. Do not add it to the runtime dependency list yet.
 
 Source inspected: https://github.com/xmldom/xmldom/blob/0.9.12/lib/sax.js and https://github.com/xmldom/xmldom/blob/0.9.12/lib/dom-parser.js
+
+
+## Experimental XML guard and section mapper update — 2026-12-03
+
+The XML parser proof-of-concept now lives in `teacher-assistant-mvp/docx-parser-runtime/xml-parser-poc.cjs`. It uses `@xmldom/xmldom@0.9.12` only as a development dependency. Before DOM construction, it rejects DOCTYPE declarations, validates entity references, and runs `xml-resource-guard.cjs` through Saxes 6.0.0. The streaming guard enforces: 2 MiB input bytes at the caller, nesting depth 128, 100,000 elements, 256 attributes per element, 20,000 total attributes, 64 KiB per attribute value and 2 MiB aggregate text. Every parser error fails closed. The DOM parser then performs namespace-aware structural checks and escalates parser diagnostics.
+
+This is an experimental two-pass gate, not proof that xmldom is safe for arbitrary uploads. DOM allocation still occurs after the streaming pass, so the XML part size, isolated worker heap/time limits and operating-system container restrictions remain necessary. Saxes is also not approved as a production dependency; its own documentation notes that it does not limit the size of data chunks delivered to event handlers. The guard's explicit counters and the upstream package's behavior must continue to be reviewed.
+
+The pure `docx-section-map.cjs` mapper now maps already-parsed section descriptors to header/footer relationship targets. It supports standard and strict OPC relationship namespaces, default/first/even variants, shared-part deduplication, warnings for missing/wrong-type relationships and fail-closed rejection of unsafe/external targets. It does **not** parse `w:sectPr`, walk paragraph/body section boundaries, or extract header/footer XML.
+
+GitHub Actions run **#75** (2026-12-03) passed all 72 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47113174292
+
+The next task is to implement bounded XML-to-section descriptor extraction behind the isolated worker, starting with synthetic `word/document.xml` and relationship-part fixtures. Keep the mapper separate from parsing, preserve document order and section-property placement, and do not enable browser uploads.
