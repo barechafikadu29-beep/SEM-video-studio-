@@ -59,3 +59,9 @@ A separate worker-thread proof-of-concept now runs the full DOCX header/footer p
 
 
 The isolated DOCX header/footer worker now has tests for its XML-part byte ceiling and invalid heap-budget rejection. Latest DOCX runtime CI run #173 passed 188/188 tests, dependency audit, license checks, restricted Docker build and network-disabled smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47124573328.
+
+
+The isolated DOCX header/footer worker suite now additionally verifies XML-part byte ceilings and rejects invalid heap budgets before spawning. DOCX runtime workflow #175 passed all 188 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47125560350.
+
+
+A first-pass static review of the XML parser candidate is recorded in [the DOCX XML security review](../docs/SEM-DOCX-XML-SECURITY-REVIEW.md). It identifies compatibility false positives in the conservative DOCTYPE/entity scans and the need for an explicit XML version policy and differential tests. This is not an independent audit or production approval. The XML parser remains development-only, is not integrated into the production worker, and DOCX uploads remain disabled.
