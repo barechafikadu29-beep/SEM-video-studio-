@@ -11,6 +11,11 @@ on:
   pull_request:
     branches:
       - sem-development
+    paths:
+      - "teacher-assistant-mvp/template-builder.html"
+      - "teacher-assistant-mvp/docx-*.cjs"
+      - "teacher-assistant-mvp/tests/**"
+      - ".github/workflows/check-template-builder.yml"
 jobs:
   syntax:
     runs-on: ubuntu-latest
