@@ -76,10 +76,9 @@ test('preserves explicit line breaks as actual newlines', async () => {
 test('omits active embedded content and marks images without retaining markup or attributes', async () => {
   const tree = doc(
     el('body',
-      el('p', text('Visible text')),
+      el('p', text('Visible text'), el('img')),
       el('script', text('alert(1)')),
-      el('iframe', text('remote content')),
-      el('img')
+      el('iframe', text('remote content'))
     )
   );
   const { normalize } = normalizerFor(tree);
