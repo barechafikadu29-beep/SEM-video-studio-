@@ -215,16 +215,11 @@ function createHtmlNormalizer({ parse } = {}) {
   };
 }
 
-async function normalizeMammothHtml(html) {
-  // parse5 v8 is ESM-only; lazy loading keeps the adapter contract testable
-  // without silently installing a parser into the static prototype.
-  let parse5;
-  try {
-    parse5 = await import('parse5');
-  } catch {
-    fail('HTML_PARSER_NOT_INSTALLED', 'Install the reviewed parse5 dependency before enabling DOCX parsing.');
+async function normalizeMammothHtml(html, { parse } = {}) {
+  if (typeof parse !== 'function') {
+    fail('HTML_PARSER_NOT_INSTALLED', 'Inject the reviewed parse5 parser from the isolated runtime workspace.');
   }
-  return createHtmlNormalizer({ parse: parse5.parse })(html);
+  return createHtmlNormalizer({ parse })(html);
 }
 
 module.exports = {
