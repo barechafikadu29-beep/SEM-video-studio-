@@ -18,6 +18,7 @@
   },
   "devDependencies": {
     "jszip": "3.10.2",
-    "@xmldom/xmldom": "0.9.12"
+    "@xmldom/xmldom": "0.9.12",
+    "saxes": "6.0.0"
   }
 }
