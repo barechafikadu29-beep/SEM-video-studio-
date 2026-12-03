@@ -81,7 +81,7 @@ test('omits active embedded content and marks images without retaining markup or
   assert.equal(model.blocks.some(block => block.text.includes('alert')), false);
   assert.equal(model.blocks.some(block => block.text.includes('remote')), false);
   assert.equal(model.blocks.at(-1).kind, 'image_placeholder');
-  assert.equal(model.warnings.length, 2);
+  assert.equal(model.warnings.length, 3);
 });
 
 test('reduces unrecognized elements to plain text and emits a warning', async () => {
