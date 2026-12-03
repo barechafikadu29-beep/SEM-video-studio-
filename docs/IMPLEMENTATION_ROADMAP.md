@@ -37,7 +37,7 @@ Dates are not promised until the archives and deployment constraints are tested.
 - [ ] Generate one useful output from teacher-approved source material.
 - [ ] Link each draft to source passages and learning objectives.
 - [ ] Add editing and version history.
-- [ ] Pilot English, Afaan Oromoo and Amharic review with human reviewers.
+- [ ] Pilot English, Afaan Oromoo, Amharic and Tigrigna review with human reviewers.
 - [ ] Test age suitability and curriculum alignment.
 
 **Exit gate:** teachers can correct and approve a complete lesson draft.
