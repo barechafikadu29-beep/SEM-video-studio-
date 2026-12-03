@@ -142,3 +142,10 @@ Teachers can now attach a short optional instruction or prompt to each section w
 ### Nested lesson-plan outline levels
 
 Detected numbered and Markdown headings now carry an outline level (main section through five nested levels). Teachers can correct each level in the review screen before approval. The level is preserved in template JSON backups and saved lesson plans, and nested sections are visually indented in the review. Older templates without outline metadata default to the main level. Outline levels are a presentation aid; SEM does not assume that every source document uses a formal hierarchy.
+
+
+### Repeatable lesson-plan tables
+
+The browser template builder supports an optional **Table (repeatable rows)** answer type. During teacher review, choose the table type and define 2–8 unique column headings, one per line. The generated lesson-plan form lets the teacher add or remove rows and enter multiple activity records. Required table sections must contain at least one non-empty cell before a plan can be saved. Table headings and row values are retained in local saved plans and exported JSON backups; older templates without table metadata continue to work.
+
+This is a manually configured response table, not automatic conversion of every source CSV or Markdown table into a repeating group. Source table detection remains a heuristic heading suggestion. Tables are local-browser data only; no cloud sync or school sharing is provided.
