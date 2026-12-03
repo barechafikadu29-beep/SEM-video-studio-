@@ -180,7 +180,8 @@ function validateTemplateFields(candidateFields){
  });
  return issues;
 }
-function renderFields(focusKey=null){
+function renderFields(){
+ const focusKey=arguments[0]||null;
  const host=$('fieldList');host.replaceChildren();
  fields.forEach((f,i)=>{
   const box=document.createElement('div');box.className='item field-card';box.style.marginInlineStart=(Math.max(0,Math.min(5,Number(f.level)||0))*14)+'px';
