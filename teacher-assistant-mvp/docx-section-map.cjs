@@ -38,9 +38,10 @@ function relationshipKind(type) {
  * fail closed through resolveInternalTarget(). Shared part paths are
  * deduplicated in parts while every section reference is retained.
  */
-function buildSectionMap(sections, relationships) {
+function buildSectionMap(sections, relationships, sourcePart = 'word/document.xml') {
   if (!Array.isArray(sections) || sections.length > 200 ||
-      !(relationships instanceof Map) || relationships.size > 2000) {
+      !(relationships instanceof Map) || relationships.size > 2000 ||
+      typeof sourcePart !== 'string' || !sourcePart) {
     fail('INVALID_SECTION_MAP_INPUT', 'Section map input is invalid or exceeds limits.');
   }
 
@@ -90,7 +91,7 @@ function buildSectionMap(sections, relationships) {
       }
 
       const partName = resolveInternalTarget(
-        'word/document.xml',
+        sourcePart,
         relationship.target,
         relationship.targetMode
       );
