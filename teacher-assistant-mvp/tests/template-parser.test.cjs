@@ -262,6 +262,10 @@ test('renders Markdown previews as DOM text without interpreting uploaded markup
   assert.equal(listText,'<img src=x onerror=alert(1)>');
   assert.equal(result.children[2].children[0].children[0].children[0].textContent,'Part');
   assert.equal(result.children[2].children[1].children[0].children[0].textContent,'Time');
+  renderSourcePreview('Date,Subject\\nMonday,Science','csv');
+  assert.equal(result.children[0].tagName,'table');
+  assert.equal(result.children[0].children[0].children[0].children[0].textContent,'Date');
+  assert.equal(result.children[0].children[1].children[0].children[0].textContent,'Monday');
 });
 
 
