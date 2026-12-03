@@ -109,6 +109,17 @@ A first pure in-memory relationship utility has been added at `teacher-assistant
 
 Synthetic regression coverage has been added for package-root and part-relative targets, percent-encoded ordinary characters, external targets, absolute paths, traversal variants, URI components and duplicate relationship IDs. These tests are committed on `sem-development`; CI results must be checked separately before treating them as passed.
 
+## XML parser research update — 2026-12-03
+
+A current shortlist review identified **`@xmldom/xmldom` 0.9.12** as a candidate for a controlled proof of concept: the package is MIT-licensed, has no runtime dependencies according to its npm metadata, and exposes a namespace-aware DOM parser. Its changelog also documents recent parser hardening, including protection against quadratic memory growth from deeply/repeatedly declared namespaces. This is a candidate only, not an approval. Before use, inspect its exact parser options and source behavior for DOCTYPE declarations, external identifiers, entity references, error escalation, depth/attribute limits and memory bounds; add adversarial tests and pin an exact version.
+
+Two alternatives are not approved by this review:
+
+- **`saxes` 6.0.0** is strict and namespace-capable, but its npm metadata indicates a release from several years ago, and its own documentation says it has no built-in limit on the size of data chunks passed to event handlers. Any use would therefore require independent maintenance assessment and strict input/event/worker bounds.
+- **`fast-xml-parser`** has had multiple high-severity entity-expansion denial-of-service advisories, including bypasses involving numeric references and repeated DOCTYPE declarations in affected version ranges. Although newer releases include fixes and options such as disabling entity processing, it is not selected for this pilot without a separate adversarial review of the exact pinned release and configuration.
+
+Research references: npm package metadata for [`@xmldom/xmldom`](https://www.npmjs.com/package/@xmldom/xmldom), its [security-related changelog](https://github.com/xmldom/xmldom/blob/master/CHANGELOG.md), [Saxes documentation](https://www.npmjs.com/package/saxes), and GitHub advisories [GHSA-jmr7-xgp7-cmfj](https://github.com/advisories/GHSA-jmr7-xgp7-cmfj), [GHSA-8gc5-j5rx-235r](https://github.com/advisories/GHSA-8gc5-j5rx-235r), and [GHSA-8r6m-32jq-jx6q](https://github.com/advisories/GHSA-8r6m-32jq-jx6q).
+
 ## Current decision
 
 The relationship resolver is an isolated first implementation step, not a complete OOXML extractor. No new XML parser dependency, ZIP decompression/part reader, XML relationship parser, header/footer parser, upload endpoint or teacher-facing DOCX upload has been added. The next step is to test and harden the helper against URI edge cases, then connect it to a bounded in-memory ZIP part reader only after that reader's decompression limits and duplicate-part handling are verified.
