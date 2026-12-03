@@ -316,3 +316,11 @@ test('requires explicit teacher review before template approval and invalidates 
   assert.match(html,/Please review the original format and all detected fields before confirming/);
   assert.match(html,/sections detected • .* required • .* optional/);
 });
+
+
+test('clearly labels the source preview as extracted text and explains heuristic detection limits', () => {
+  assert.match(html,/Extracted source-text preview \(temporary, not saved\)/);
+  assert.match(html,/Section detection is a suggestion, not a complete document conversion/);
+  assert.match(html,/add anything missing, and correct anything that is not a real section/);
+  assert.match(html,/aria-label="Temporary extracted source-text preview"/);
+});
