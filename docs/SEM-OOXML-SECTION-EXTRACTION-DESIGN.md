@@ -233,3 +233,6 @@ This is a deterministic smoke/fuzz corpus, not exhaustive fuzzing, formal verifi
 
 
 The resource guard now has default-boundary regression tests as well as small-limit unit tests: it rejects more than 100,000 elements, more than 20,000 total attributes, attribute values over 65,536 characters, and aggregate text over 2 MiB. GitHub Actions run **#113** (2026-12-03) passed all 125 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47116079542
+
+
+The deterministic mutation corpus now also covers 300 generated OPC relationship target paths and 100 generated relationship-ID sets, checking that successful targets remain canonical within the package and failures always carry stable error codes. GitHub Actions run **#114** (2026-12-03) passed all 127 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47116229567
