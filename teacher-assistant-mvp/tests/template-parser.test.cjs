@@ -518,3 +518,33 @@ test('outline level is editable and visually indented in the section review', ()
 test('generated lesson-plan response fields retain the approved outline indentation', () => {
   assert.ok(html.includes("wrap.style.marginInlineStart=(Math.max(0,Math.min(5,Number(f.level)||0))*14)+'px'"));
 });
+
+
+test('imports repeatable table schemas and rejects invalid column definitions', () => {
+  const start=html.indexOf('function parseTemplateJson(source){');
+  const end=html.indexOf('\nfunction detect(text,ext){',start);
+  const safeStart=html.indexOf('function safeText(v){');
+  const safeEnd=html.indexOf('\nfunction setStatus',safeStart);
+  const helpers=vm.runInNewContext(html.slice(safeStart,safeEnd)+`
+    const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
+    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,8):[];
+    `+html.slice(start,end)+'\\nparseTemplateJson;');
+  const imported=helpers(JSON.stringify({fields:[{id:'activities',label:'Activities',type:'Table (repeatable rows)',required:true,tableColumns:['Time','Teacher activity','Learner activity','Assessment']}]}));
+  assert.deepEqual(Array.from(imported.fields[0].tableColumns),['Time','Teacher activity','Learner activity','Assessment']);
+  assert.throws(()=>helpers(JSON.stringify({fields:[{id:'bad',label:'Bad table',type:'Table (repeatable rows)',required:false,tableColumns:['Activity']}]})),/2 to 8 unique/);
+  assert.throws(()=>helpers(JSON.stringify({fields:[{id:'dup',label:'Duplicate table',type:'Table (repeatable rows)',required:false,tableColumns:['Activity','activity']}]})),/2 to 8 unique/);
+});
+
+test('validates repeatable table column count and duplicate headings', () => {
+  const start=html.indexOf('function validateTemplateFields(candidateFields){');
+  const end=html.indexOf('\nfunction renderFields(){',start);
+  const safeStart=html.indexOf('function safeText(v){');
+  const safeEnd=html.indexOf('\nfunction setStatus',safeStart);
+  const validate=vm.runInNewContext(html.slice(safeStart,safeEnd)+`
+    const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
+    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,8):[];
+    `+html.slice(start,end)+'\\nvalidateTemplateFields;');
+  assert.equal(validate([{label:'Activities',type:'Table (repeatable rows)',tableColumns:['Time','Activity']}]).length,0);
+  assert.ok(validate([{label:'Activities',type:'Table (repeatable rows)',tableColumns:['Activity']}]).some(x=>/between 2 and 8/.test(x)));
+  assert.ok(validate([{label:'Activities',type:'Table (repeatable rows)',tableColumns:['Activity','activity']}]).some(x=>/duplicate/.test(x)));
+});
