@@ -18,8 +18,10 @@ const LIMITS = Object.freeze({
 });
 const METADATA_ELEMENTS = new Set([
   'pPr', 'rPr', 'tblPr', 'tblGrid', 'trPr', 'tcPr',
-  'bookmarkStart', 'bookmarkEnd', 'proofErr', 'sectPr',
-  'lastRenderedPageBreak'
+  'bookmarkStart', 'bookmarkEnd', 'proofErr', 'sectPr', 'sdtPr', 'sdtEndPr',
+  'customXmlPr', 'tblPrChange', 'trPrChange', 'tcPrChange', 'pPrChange', 'rPrChange',
+  'commentRangeStart', 'commentRangeEnd', 'commentReference', 'moveToRangeStart',
+  'moveToRangeEnd', 'lastRenderedPageBreak'
 ]);
 const IGNORED_CONTENT = new Set(['del', 'delText', 'moveFrom', 'moveFromRangeStart', 'moveFromRangeEnd']);
 
@@ -157,6 +159,35 @@ function normalizeHeaderFooterXml(xmlBuffer, expectedKind, options = {}) {
     }
   }
 
+  function isHeaderRow(row) {
+    const properties = elementChildren(row).find(child =>
+      isWord(child, 'trPr')
+    );
+    return Boolean(properties && elementChildren(properties).some(child =>
+      isWord(child, 'tblHeader')
+    ));
+  }
+
+  function cellSpan(cell) {
+    const properties = elementChildren(cell).find(child =>
+      isWord(child, 'tcPr')
+    );
+    if (!properties) return {};
+    const gridSpan = elementChildren(properties).find(child =>
+      isWord(child, 'gridSpan')
+    );
+    if (!gridSpan) return {};
+    for (let i = 0; i < gridSpan.attributes.length; i++) {
+      const attribute = gridSpan.attributes.item(i);
+      if (attribute.localName === 'val' && WORD_NAMESPACES.has(attribute.namespaceURI) &&
+          /^[1-9][0-9]{0,3}$/.test(attribute.value)) {
+        const value = Number(attribute.value);
+        if (value >= 1 && value <= 1000 && value !== 1) return { columnSpan: value };
+      }
+    }
+    return {};
+  }
+
   function emitTable(table, depth = 1) {
     if (depth > limits.maxTableDepth) {
       fail('HEADER_FOOTER_TABLE_DEPTH_LIMIT', 'Nested header/footer tables exceed the depth limit.');
@@ -164,13 +195,15 @@ function normalizeHeaderFooterXml(xmlBuffer, expectedKind, options = {}) {
     addBlock('table', '', { tableDepth: depth });
     for (const row of elementChildren(table)) {
       if (!isWord(row, 'tr')) continue;
-      addBlock('table_row', '', { tableDepth: depth });
+      const headerRow = isHeaderRow(row);
+      addBlock('table_row', '', { tableDepth: depth, headerRow });
       for (const cell of elementChildren(row)) {
         if (!isWord(cell, 'tc')) continue;
         const value = collectText(cell, true);
         addBlock('table_cell', value, {
           tableDepth: depth,
-          headerCell: false
+          headerCell: headerRow,
+          ...cellSpan(cell)
         });
         if (hasVisualContent(cell)) addVisualPlaceholder();
         emitNestedTables(cell, depth);
