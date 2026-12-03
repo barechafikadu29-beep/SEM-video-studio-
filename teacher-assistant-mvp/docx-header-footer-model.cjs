@@ -25,10 +25,17 @@ function mergeHeaderFooterBlocks(model, metadata, customLimits = {}) {
     fail('INVALID_HEADER_FOOTER_MERGE_INPUT', 'Normalized model or header/footer metadata is invalid.');
   }
 
+  validateDocxModel(model, customLimits);
+  if ((metadata.sectionWarnings !== undefined && !Array.isArray(metadata.sectionWarnings)) ||
+      (metadata.sectionMap.warnings !== undefined && !Array.isArray(metadata.sectionMap.warnings))) {
+    fail('INVALID_HEADER_FOOTER_WARNINGS', 'Section warning collections must be arrays.');
+  }
+
   const partIndex = new Map();
   for (const part of metadata.headerFooterParts) {
     if (!part || typeof part.partName !== 'string' ||
         !['header', 'footer'].includes(part.kind) || !Array.isArray(part.blocks) ||
+        (part.warnings !== undefined && !Array.isArray(part.warnings)) ||
         partIndex.has(part.partName)) {
       fail('INVALID_HEADER_FOOTER_PART', 'Header/footer part metadata is malformed or duplicated.');
     }
@@ -66,7 +73,16 @@ function mergeHeaderFooterBlocks(model, metadata, customLimits = {}) {
   }
 
   for (const section of metadata.sectionMap.sections) {
+    if (!section || !Number.isSafeInteger(section.sectionIndex) || section.sectionIndex < 0 ||
+        !Array.isArray(section.references)) {
+      fail('INVALID_HEADER_FOOTER_SECTION', 'Section reference metadata is malformed.');
+    }
     for (const reference of section.references) {
+      if (!reference || !['header', 'footer'].includes(reference.kind) ||
+          !['default', 'first', 'even'].includes(reference.variant) ||
+          typeof reference.relationshipId !== 'string' || typeof reference.partName !== 'string') {
+        fail('INVALID_HEADER_FOOTER_REFERENCE', 'Header/footer section reference is malformed.');
+      }
       const part = partIndex.get(reference.partName);
       if (!part || part.kind !== reference.kind) {
         fail('MISSING_HEADER_FOOTER_MODEL_PART', 'Mapped header/footer content is missing or has the wrong kind.');
