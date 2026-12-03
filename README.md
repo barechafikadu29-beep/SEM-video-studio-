@@ -30,6 +30,7 @@ SEM Studio is a planned, open and maintainable workspace for teachers and educat
 - docs/IMPLEMENTATION_ROADMAP.md — staged delivery plan.
 - docs/QA_RELEASE_CHECKLIST.md — release verification.
 - docs/PRIVACY_AND_SECURITY.md — privacy and security safeguards.
+- docs/EXISTING_WORK_RECONCILIATION.md — preserve and verify earlier prototype and Supabase work.
 - SEM-Studio-Online.zip — uploaded browser prototype archive; not yet validated.
 - SEM-Video-Studio-Starter.zip — uploaded planning/content starter archive; not yet validated.
 
