@@ -194,7 +194,7 @@ $('importTemplateBtn').addEventListener('click',async()=>{
   if(file.size>256*1024)throw new Error('Template backup must be no larger than 256 KB.');
   const imported=parseTemplateJson(await file.text());
   $('templateName').value=imported.name;$('templateLanguage').value=imported.language;
-  startReview(imported.name,imported.language,imported.fields,JSON.stringify(imported,null,2));
+  startReview(imported.name,imported.language,imported.fields,JSON.stringify(imported,null,2),'sem-template-json');
   template.sourceFormat='sem-template-json';template.version=imported.version;
   setStatus('fileStatus','Template backup imported. Review every field and confirm before using it.');
  }catch(e){setStatus('fileStatus',e.message||'Could not import this template backup.')}
@@ -205,7 +205,7 @@ $('analyzeBtn').addEventListener('click',async()=>{
  if(file.size>1024*1024)throw new Error('This prototype accepts files up to 1 MB.');
  const ext=(file.name.split('.').pop()||'').toLowerCase();if(!['txt','md','csv'].includes(ext))throw new Error('This prototype currently supports only TXT, Markdown and CSV. DOCX, PDF, XLSX, PPTX, ODT and image OCR are planned, not yet available.');
  const text=await file.text();if(!text.trim())throw new Error('The selected file is empty.');
- const detected=detect(text,ext);startReview($('templateName').value||file.name.replace(/\.[^.]+$/,''),$('templateLanguage').value,detected,text);template.sourceFormat=ext;template.sourceFileName=file.name;
+ const detected=detect(text,ext);startReview($('templateName').value||file.name.replace(/\.[^.]+$/,''),$('templateLanguage').value,detected,text,ext);template.sourceFileName=file.name;
  }catch(e){setStatus('fileStatus',e.message||'Could not read this template.')}
 });
 $('sampleBtn').addEventListener('click',()=>{if(!$('permission').checked){setStatus('fileStatus','Confirm that you have permission to use the sample format.');return}
