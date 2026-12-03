@@ -25,7 +25,7 @@ You can also choose **Try sample format** to explore the flow without preparing 
 
 ## DOCX parser pilot (not enabled in the UI)
 
-A separate Node.js runtime converts synthetic DOCX fixtures through Mammoth and parse5, validates the normalized model, preflights ZIP archive metadata, and runs inside a restricted no-network container in CI. The latest verified run passed 86 runtime/security tests, dependency and license checks, the restricted Docker build and the no-network container smoke test. Experimental XML modules now parse section descriptors and relationship parts and feed the tested header/footer mapper. They remain isolated from the production worker; uploaded DOCX files are not parsed by the browser application.
+A separate Node.js runtime converts synthetic DOCX fixtures through Mammoth and parse5, validates the normalized model, preflights ZIP archive metadata, and runs inside a restricted no-network container in CI. The latest verified run passed 109 runtime/security tests, dependency and license checks, the restricted Docker build and the no-network container smoke test. An experimental in-memory DOCX metadata pipeline now connects ZIP preflight/part reading, package metadata, section descriptors, relationship mapping and header/footer part inspection. It remains isolated from the production worker; uploaded DOCX files are not parsed by the browser application.
 
 This pilot is not a teacher-facing upload feature. It has not yet been tested against a representative set of real Word documents from different office suites, and it is not connected to the template review screen. See [the DOCX parser evaluation](../../docs/SEM-DOCX-PARSER-LIBRARY-EVALUATION.md) for exact scope and remaining release gates.
 
