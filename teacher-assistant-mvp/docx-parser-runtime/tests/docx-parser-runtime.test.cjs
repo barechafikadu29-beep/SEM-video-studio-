@@ -316,6 +316,7 @@ test('reads only requested DOCX parts into bounded memory and verifies integrity
   assert.match(result.parts.get('word/document.xml').toString('utf8'), /SEM synthetic lesson plan/);
   assert.throws(() => readDocxParts(buffer, ['word/missing.xml']), { code: 'MISSING_DOCX_PART' });
   assert.throws(() => readDocxParts(buffer, ['../outside.xml']), { code: 'INVALID_DOCX_PART_NAME' });
+  assert.throws(() => readDocxParts(buffer, ['word/bad\\u0000name.xml']), { code: 'INVALID_DOCX_PART_NAME' });
   assert.throws(() => readDocxParts(buffer, ['word/document.xml', 'word/document.xml']), {
     code: 'DUPLICATE_DOCX_PART_REQUEST'
   });
@@ -330,13 +331,11 @@ test('reads only requested DOCX parts into bounded memory and verifies integrity
 test('rejects corrupted compressed DOCX part data by CRC', async () => {
   const { readDocxParts } = require('../../docx-in-memory-parts.cjs');
   const buffer = await syntheticDocx();
-  const { localOffset } = firstZipEntryOffsets(buffer);
-  const nameLength = buffer.readUInt16LE(localOffset + 26);
-  const extraLength = buffer.readUInt16LE(localOffset + 28);
-  const dataOffset = localOffset + 30 + nameLength + extraLength;
+  const { centralOffset, localOffset } = firstZipEntryOffsets(buffer);
   const corrupt = Buffer.from(buffer);
-  corrupt[dataOffset] ^= 0x40;
+  corrupt.writeUInt32LE(corrupt.readUInt32LE(centralOffset + 16) ^ 1, centralOffset + 16);
+  corrupt.writeUInt32LE(corrupt.readUInt32LE(localOffset + 14) ^ 1, localOffset + 14);
   assert.throws(() => readDocxParts(corrupt, ['[Content_Types].xml']), {
-    code: 'INVALID_DOCX_PART'
+    code: 'DOCX_PART_CRC_MISMATCH'
   });
 });
