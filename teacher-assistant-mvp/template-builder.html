@@ -70,14 +70,14 @@ function parseCsv(text){
   if(c==='"'){
    if(cell.length!==0||closedQuote)throw new Error('The CSV contains a quotation mark in an invalid position. Quote a complete cell and try again.');
    quoted=true;
-  }else if(c===',' ){
+  }else if(c===','){
    row.push(cell);cell='';closedQuote=false;
-  }else if(c==='\\n'||c==='\\r'){
-   if(c==='\\r'&&n==='\\n')i++;
+  }else if(c==='\n'||c==='\r'){
+   if(c==='\r'&&n==='\n')i++;
    row.push(cell);if(row.some(x=>x.trim()))rows.push(row);
    row=[];cell='';closedQuote=false;
   }else{
-   if(closedQuote&&!/\\s/.test(c))throw new Error('The CSV has extra characters after a closing quotation mark.');
+   if(closedQuote&&!/\s/.test(c))throw new Error('The CSV has extra characters after a closing quotation mark.');
    if(!closedQuote)cell+=c;
   }
  }
@@ -94,7 +94,8 @@ function detect(text,ext){
  let labels=[];
  if(ext==='csv'){
   const rows=parseCsv(text);if(!rows.length)throw new Error('The CSV file is empty.');
-  labels=rows[0].map(x=>x.trim()).filter(Boolean);\n  if(rows.length===1)throw new Error('The CSV has a header row but no lesson-plan data rows. Add at least one example row so the structure can be checked.');
+  labels=rows[0].map(x=>x.trim()).filter(Boolean);
+  if(rows.length===1)throw new Error('The CSV has a header row but no lesson-plan data rows. Add at least one example row so the structure can be checked.');
  }else{
   const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   for(const line of lines){
