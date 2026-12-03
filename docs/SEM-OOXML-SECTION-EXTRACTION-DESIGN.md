@@ -201,3 +201,14 @@ The experimental `xml-header-footer-extractor.cjs` now emits a bounded flat bloc
 This is a flat extraction representation only. It is not yet merged into the main document's normalized model, does not preserve complete Word styling, and does not calculate header/footer inheritance or pagination. CI run **#103** (2026-12-03) passed all 111 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47115116909
 
 Next, define how header/footer blocks attach to sections in the normalized document schema, then add the same bounded XML block extraction for the main body only if the candidate remains acceptable. Keep the Mammoth body converter as a comparison path until real-world approved fixtures establish that the XML extraction path preserves order and meaning better. Do not switch the production worker or enable uploads yet.
+
+
+## Section-linked normalized model merge update — 2026-12-03
+
+The new `docx-header-footer-model.cjs` helper appends section-linked header/footer blocks to an existing normalized DOCX body model without mutating the original. It creates explicit `header`/`footer` wrapper blocks and clones each paragraph/table/row/cell/image-placeholder block with section index, variant, relationship ID, source part and globally unique order/ID. If one header part is shared by multiple sections, its content is attached to each section reference while retaining the same source-part identity. It propagates extraction and relationship warnings and runs the complete result through `validateDocxModel` before returning.
+
+The buffer pilot now exposes `mergeDocxBufferMetadata`, which combines the synthetic ZIP metadata pipeline with a supplied normalized body model. This is a tested integration seam for a future worker; it is not imported by the current production worker and does not publish or store files.
+
+GitHub Actions run **#109** (2026-12-03) passed all 117 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47115503795
+
+Next, define and test the body/header/footer ordering contract and verify merged-model limits against larger synthetic documents. Then review the parser's security posture, fuzz the XML and ZIP boundary, and test representative non-sensitive Word/LibreOffice files. Only after those gates should a worker integration and teacher review screen be considered.
