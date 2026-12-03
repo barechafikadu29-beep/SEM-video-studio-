@@ -42,7 +42,7 @@ All four tables had RLS enabled. The inspected policies target the `authenticate
 
 ### Auth security warning
 
-Supabase's project checks reported **Leaked Password Protection Disabled**. Enable the protection in the Supabase Auth security/password settings. This is a dashboard setting and was not changed by this review.
+Supabase's project checks reported **Leaked Password Protection Disabled**. Enable the protection in the Supabase Auth security/password settings. Supabase documentation currently lists this feature as available on the Pro plan and above; if this project is on Free, the setting may not be available. This is a dashboard setting and was not changed by this review.
 
 ## Changes made in this review
 
