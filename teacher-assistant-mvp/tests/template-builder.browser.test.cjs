@@ -147,6 +147,10 @@ test('teacher review controls expose accessible labels and support keyboard appr
     buttons.map(button => button.getAttribute('aria-label'))
   );
   assert.ok(reorderNames.length > 0 && reorderNames.every(name => name && name.trim().length > 0));
+  const removeNames = await page.locator('#fieldList button[aria-label^="Remove "]').evaluateAll(buttons =>
+    buttons.map(button => button.getAttribute('aria-label'))
+  );
+  assert.ok(removeNames.length > 0 && removeNames.every(name => name && name.trim().length > 'Remove '.length));
   assert.equal(await page.locator('#confirmBtn').isDisabled(), true);
   await page.locator('#reviewedStructure').focus();
   await page.keyboard.press('Space');
