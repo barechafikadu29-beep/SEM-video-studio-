@@ -156,7 +156,7 @@ function detect(text,ext){
  }
  const bounded=labels.slice(0,60);
  if(!bounded.length)throw new Error('No clear section labels were detected. Try numbered headings (1. Objectives or 1.1 Activities), Markdown headings, table column headings, or labels ending in a colon. You can also add sections manually.');
- return bounded.map((label,i)=>({id:'f'+(i+1),label,type:'Long text',required:false,helpText:'',exampleText:'',tableColumns:[],level:levels[i]||0}));
+ return bounded.map((label,i)=>({id:'f'+(i+1),label,type:'Long text',required:false,helpText:'',exampleText:'',level:levels[i]||0}));
 }
 function validateTemplateFields(candidateFields){
  const issues=[];
