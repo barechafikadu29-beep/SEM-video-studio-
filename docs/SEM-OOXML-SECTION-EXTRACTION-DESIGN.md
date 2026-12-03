@@ -258,3 +258,10 @@ The XML parser proof-of-concept now also tests its default limits through the fu
 The XML proof-of-concept now accepts UTF-8 and UTF-16 XML parts with valid byte-order marks and matching declarations, rejects unsupported encodings, rejects mismatched declarations/BOMs, and rejects UTF-16 byte streams without a BOM. The tests include UTF-16 little-endian and big-endian multilingual content. This avoids an unnecessary UTF-8-only restriction on otherwise valid OPC XML parts while retaining fatal decoding and the existing byte cap.
 
 GitHub Actions run **#130** (2026-12-03) passed all 136 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47117898894
+
+
+## Isolated XML parser worker proof-of-concept — 2026-12-03
+
+A separate `xml-parser-worker-poc.cjs` and `xml-parser-worker-runner-poc.cjs` now run the XML proof-of-concept in a Node worker thread with a 5-second parent-enforced timeout, 64 MiB old-generation heap, 16 MiB young-generation heap and 4 MiB stack. The worker returns only a small root/namespace/text summary; it does not send the DOM back to the parent. Tests cover multilingual parsing, DTD rejection, malformed XML, nesting-limit failures, input-size checks and worker-limit validation.
+
+This worker is a security experiment only. It is not imported by the production DOCX worker and does not authorize uploads. GitHub Actions run **#133** (2026-12-03) passed all 139 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47118168317
