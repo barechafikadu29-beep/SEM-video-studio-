@@ -64,7 +64,7 @@ function createHtmlNormalizer({ parse } = {}) {
       }
       if (typeof node.value === 'string') return node.value;
       const tag = node.tagName || node.nodeName;
-      if (tag === 'br') return '\\n';
+      if (tag === 'br') return '\n';
       if (tag && IGNORED_SUBTREES.has(tag)) return '';
       const children = Array.isArray(node.childNodes) ? node.childNodes : [];
       return children.map(child => nodeText(child, depth + 1)).join('');
