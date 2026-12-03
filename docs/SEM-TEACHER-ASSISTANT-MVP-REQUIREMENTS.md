@@ -102,3 +102,8 @@ D. Organization libraries, roles, defaults, versioning and audit trail.
 E. Expanded format coverage, OCR/language quality, accessibility and security testing.
 
 The current local-only planner does **not** yet implement template upload, parsing, dynamic form generation or original-format export. Do not describe this requirement as released until its acceptance tests pass.
+
+
+## Technical design reference
+
+The implementation architecture, normalized template model, parser strategy, storage/security requirements, export modes and release acceptance tests are maintained in [SEM Template Import Technical Design](SEM-TEMPLATE-IMPORT-TECHNICAL-DESIGN.md). The design is approved, but template upload and parsing remain unimplemented until the relevant phase passes its tests.
