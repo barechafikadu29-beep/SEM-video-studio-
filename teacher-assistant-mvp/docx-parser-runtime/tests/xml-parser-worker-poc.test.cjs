@@ -53,3 +53,20 @@ test('rejects invalid XML input and worker limit settings before spawning', asyn
     { code: 'INVALID_WORKER_LIMITS' }
   );
 });
+
+
+test('isolated worker decodes UTF-16 multilingual XML correctly', async () => {
+  const source = '<?xml version="1.0" encoding="UTF-16"?><w:document xmlns:w="urn:word">አማርኛ Afaan Oromoo</w:document>';
+  const littleEndian = Buffer.from(source, 'utf16le');
+  const input = Buffer.concat([Buffer.from([0xff, 0xfe]), littleEndian]);
+  const result = await parseXmlPartBufferInWorker(input);
+  assert.equal(result.namespaceURI, 'urn:word');
+  assert.equal(result.textContent, 'አማርኛ Afaan Oromoo');
+});
+
+test('isolated worker enforces the default XML byte cap before spawning', async () => {
+  const input = Buffer.alloc(2 * 1024 * 1024 + 1, 0x20);
+  await assert.rejects(parseXmlPartBufferInWorker(input), {
+    code: 'XML_SIZE_LIMIT'
+  });
+});
