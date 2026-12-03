@@ -221,3 +221,15 @@ test('source preview supports structured CSV and Markdown using safe DOM text re
   assert.match(renderer, /textContent/);
   assert.doesNotMatch(renderer, /innerHTML|insertAdjacentHTML|outerHTML/);
 });
+
+
+test('template field review controls have explicit accessible label associations', () => {
+  const start = html.indexOf('function renderFields(){');
+  const end = html.indexOf('\\nfunction renderSourcePreview', start);
+  assert.ok(start >= 0 && end > start, 'field renderer must exist');
+  const renderer = html.slice(start, end);
+  assert.match(renderer, /lab\.htmlFor=input\.id/);
+  assert.match(renderer, /tl\.htmlFor=select\.id/);
+  assert.match(renderer, /req\.htmlFor=cb\.id/);
+  assert.match(renderer, /Move '\+safeText\(f\.label\)/);
+});
