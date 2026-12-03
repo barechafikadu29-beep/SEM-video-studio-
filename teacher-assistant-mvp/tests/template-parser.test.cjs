@@ -251,7 +251,7 @@ test('renders Markdown previews as DOM text without interpreting uploaded markup
     const $=id=>elements[id];
     const document={createElement:tag=>new Element(tag)};
     const safeText=v=>String(v??'').replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g,'').slice(0,5000);
-    const parseCsv=text=>text.split('\\n').map(line=>line.split(','));
+    const parseCsv=text=>text.split(String.fromCharCode(10)).map(line=>line.split(','));
     ` + renderer + `
     renderSourcePreview('# Objectives\\n- <img src=x onerror=alert(1)>\\n|Part|Value|\\n|---|---|\\n|Time|40 min|','md');
     ({host,renderSourcePreview});
@@ -263,7 +263,7 @@ test('renders Markdown previews as DOM text without interpreting uploaded markup
   assert.equal(listText,'<img src=x onerror=alert(1)>');
   assert.equal(host.children[2].children[0].children[0].children[0].textContent,'Part');
   assert.equal(host.children[2].children[1].children[0].children[0].textContent,'Time');
-  result.renderSourcePreview('Date,Subject\\nMonday,Science','csv');
+  result.renderSourcePreview('Date,Subject'+String.fromCharCode(10)+'Monday,Science','csv');
   assert.equal(host.children[0].tagName,'table');
   assert.equal(host.children[0].children[0].children[0].children[0].textContent,'Date');
   assert.equal(host.children[0].children[1].children[0].children[0].textContent,'Monday');
