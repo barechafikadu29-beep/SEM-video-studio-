@@ -256,8 +256,8 @@ test('renders Markdown previews as DOM text without interpreting uploaded markup
     renderSourcePreview('# Objectives\\n- <img src=x onerror=alert(1)>\\n|Part|Value|\\n|---|---|\\n|Time|40 min|','md');
     host;
   `);
-  const tags = result.children.map(node=>node.tagName);
-  assert.deepEqual(tags,['h3','ul','table']);
+  const tags = Array.from(result.children,node=>node.tagName);
+  assert.equal(tags.join(','),'h3,ul,table');
   const listText=result.children[1].children[0].textContent;
   assert.equal(listText,'<img src=x onerror=alert(1)>');
   assert.equal(result.children[2].children[0].children[0].children[0].textContent,'Part');
