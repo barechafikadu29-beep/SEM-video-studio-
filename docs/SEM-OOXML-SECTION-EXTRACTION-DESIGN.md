@@ -265,3 +265,6 @@ GitHub Actions run **#130** (2026-12-03) passed all 136 tests, dependency audit,
 A separate `xml-parser-worker-poc.cjs` and `xml-parser-worker-runner-poc.cjs` now run the XML proof-of-concept in a Node worker thread with a 5-second parent-enforced timeout, 64 MiB old-generation heap, 16 MiB young-generation heap and 4 MiB stack. The worker returns only a small root/namespace/text summary; it does not send the DOM back to the parent. Tests cover multilingual parsing, DTD rejection, malformed XML, nesting-limit failures, input-size checks and worker-limit validation.
 
 This worker is a security experiment only. It is not imported by the production DOCX worker and does not authorize uploads. GitHub Actions run **#133** (2026-12-03) passed all 139 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47118168317
+
+
+The isolated XML worker tests now also cover UTF-16 multilingual XML and rejection of inputs above the default 2 MiB XML byte cap before spawning a worker. GitHub Actions run **#134** (2026-12-03) passed all 141 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47118383044
