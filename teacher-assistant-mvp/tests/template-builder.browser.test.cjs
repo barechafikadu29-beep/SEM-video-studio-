@@ -1,0 +1,91 @@
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require('playwright');
+
+let browser;
+const builderUrl = pathToFileURL(path.resolve(__dirname, '../template-builder.html')).href;
+
+before(async () => {
+  browser = await chromium.launch({ headless: true });
+});
+
+after(async () => {
+  if (browser) await browser.close();
+});
+
+async function openBuilder(viewport = { width: 1280, height: 900 }) {
+  const page = await browser.newPage({ viewport });
+  await page.goto(builderUrl);
+  return page;
+}
+
+test('teacher can review and approve the sample template in the selected language', async () => {
+  const page = await openBuilder({ width: 390, height: 844 });
+  await page.locator('#permission').check();
+  await page.locator('#templateLanguage').selectOption('Afaan Oromoo');
+  await page.locator('#sampleBtn').click();
+  assert.equal(await page.locator('#templateLanguage').inputValue(), 'Afaan Oromoo');
+  assert.match(await page.locator('#reviewSummary').innerText(), /Language: Afaan Oromoo/);
+  await page.locator('#reviewedStructure').check();
+  assert.equal(await page.locator('#confirmBtn').isDisabled(), false);
+  await page.locator('#confirmBtn').click();
+  await page.locator('#builderCard').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#confirmedSummary').innerText(), /Afaan Oromoo/);
+  await page.close();
+});
+
+test('changing the title or language after acknowledgement requires another review', async () => {
+  const page = await openBuilder();
+  await page.locator('#permission').check();
+  await page.locator('#sampleBtn').click();
+  await page.locator('#reviewedStructure').check();
+  await page.locator('#detectedTitle').fill('Updated teacher template');
+  assert.equal(await page.locator('#confirmBtn').isDisabled(), true);
+  await page.locator('#reviewedStructure').check();
+  await page.locator('#templateLanguage').selectOption('Amharic');
+  assert.equal(await page.locator('#confirmBtn').isDisabled(), true);
+  assert.match(await page.locator('#reviewSummary').innerText(), /Language: Amharic/);
+  await page.close();
+});
+
+test('JSON import preserves an additional teacher language choice through approval', async () => {
+  const page = await openBuilder();
+  const backup = {
+    format: 'SEM-template', version: 1, name: 'Oromo science plan',
+    language: 'Sidama', fields: [
+      { id: 'objective', label: 'Lesson objective', type: 'Long text', required: true }
+    ]
+  };
+  await page.locator('#permission').check();
+  await page.locator('#templateJsonFile').setInputFiles({
+    name: 'teacher-template.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup))
+  });
+  await page.locator('#importTemplateBtn').click();
+  assert.equal(await page.locator('#templateLanguage').inputValue(), 'Sidama');
+  assert.match(await page.locator('#reviewSummary').innerText(), /Language: Sidama/);
+  await page.locator('#reviewedStructure').check();
+  await page.locator('#confirmBtn').click();
+  await page.locator('#builderCard').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#confirmedSummary').innerText(), /Sidama/);
+  await page.close();
+});
+
+test('uploaded text is previewed as text, not interpreted as executable HTML', async () => {
+  const page = await openBuilder();
+  await page.locator('#permission').check();
+  await page.locator('#templateFile').setInputFiles({
+    name: 'lesson-plan.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from('# Objectives\n- <img src=x onerror=alert(1)>\n')
+  });
+  await page.locator('#analyzeBtn').click();
+  const preview = page.locator('#sourcePreview');
+  await preview.waitFor({ state: 'visible' });
+  assert.equal(await preview.locator('img').count(), 0);
+  assert.match(await preview.innerText(), /<img src=x onerror=alert\(1\)>/);
+  await page.close();
+});
