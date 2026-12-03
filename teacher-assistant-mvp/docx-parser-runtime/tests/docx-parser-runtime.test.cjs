@@ -245,3 +245,54 @@ test('accepts a worker result and terminates the worker after completion', async
   assert.deepEqual(actual, expected);
   assert.equal(worker.terminationCount, 1);
 });
+
+test('resolves only safe in-package OPC relationship targets in memory', () => {
+  const { resolveInternalTarget, indexRelationships } = require('../../docx-opc-relationships.cjs');
+
+  assert.equal(resolveInternalTarget('', 'word/document.xml'), 'word/document.xml');
+  assert.equal(resolveInternalTarget('word/document.xml', 'header1.xml'), 'word/header1.xml');
+  assert.equal(resolveInternalTarget('word/document.xml', 'media/lesson%20image.png'), 'word/media/lesson image.png');
+  assert.equal(resolveInternalTarget('word/document.xml', 'footer1.xml', 'Internal'), 'word/footer1.xml');
+  assert.throws(() => resolveInternalTarget('word/document.xml', 'https://example.com/header.xml'), {
+    code: 'UNSAFE_RELATIONSHIP_TARGET'
+  });
+  assert.throws(() => resolveInternalTarget('word/document.xml', '../outside.xml'), {
+    code: 'UNSAFE_RELATIONSHIP_TARGET'
+  });
+  assert.throws(() => resolveInternalTarget('word/document.xml', '%2e%2e/outside.xml'), {
+    code: 'UNSAFE_RELATIONSHIP_TARGET'
+  });
+  assert.throws(() => resolveInternalTarget('word/document.xml', 'media%2fsecret.xml'), {
+    code: 'UNSAFE_RELATIONSHIP_TARGET'
+  });
+  assert.throws(() => resolveInternalTarget('word/document.xml', '/word/header1.xml'), {
+    code: 'UNSAFE_RELATIONSHIP_TARGET'
+  });
+  assert.throws(() => resolveInternalTarget('word/document.xml', 'header.xml?download=1'), {
+    code: 'UNSAFE_RELATIONSHIP_TARGET'
+  });
+  assert.throws(() => resolveInternalTarget('word/document.xml', 'header.xml#fragment'), {
+    code: 'UNSAFE_RELATIONSHIP_TARGET'
+  });
+  assert.throws(() => resolveInternalTarget('word/document.xml', 'header.xml', 'External'), {
+    code: 'EXTERNAL_RELATIONSHIP'
+  });
+  assert.throws(() => resolveInternalTarget('word/document.xml', 'header.xml', 'Unexpected'), {
+    code: 'EXTERNAL_RELATIONSHIP'
+  });
+
+  const relationships = indexRelationships([
+    { id: 'rIdHeader', type: 'header', target: 'header1.xml' },
+    { id: 'rIdFooter', type: 'footer', target: 'footer1.xml' }
+  ]);
+  assert.equal(relationships.get('rIdHeader').target, 'header1.xml');
+  assert.equal(relationships.get('rIdFooter').type, 'footer');
+  assert.throws(() => indexRelationships([
+    { id: 'rId1', type: 'header', target: 'header1.xml' },
+    { id: 'rId1', type: 'footer', target: 'footer1.xml' }
+  ]), { code: 'DUPLICATE_RELATIONSHIP_ID' });
+  assert.throws(() => indexRelationships([
+    { id: 'rId1', type: 'header', target: 'header1.xml' },
+    { id: '', type: 'footer', target: 'footer1.xml' }
+  ]), { code: 'INVALID_RELATIONSHIP' });
+});
