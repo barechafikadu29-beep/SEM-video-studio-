@@ -505,3 +505,8 @@ test('outline level is editable and visually indented in the section review', ()
   assert.ok(html.includes("outlineSelect.addEventListener('change'"));
   assert.ok(html.includes('box.style.marginInlineStart'));
 });
+
+
+test('generated lesson-plan response fields retain the approved outline indentation', () => {
+  assert.ok(html.includes("wrap.style.marginInlineStart=(Math.max(0,Math.min(5,Number(f.level)||0))*14)+'px'"));
+});
