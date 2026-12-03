@@ -137,7 +137,14 @@ function extractDocxSections(xmlBuffer, options = {}) {
     const trailingWordProperties = pPrChildren.slice(sectionPosition + 1)
       .filter(node => WORD_NAMESPACES.has(node.namespaceURI));
     if (trailingWordProperties.length) {
-      fail('PARAGRAPH_SECTION_PROPERTIES_NOT_LAST', 'Paragraph section properties must be the last WordprocessingML paragraph-property element.');
+      const trailingNames = trailingWordProperties
+        .slice(0, 8)
+        .map(node => String(node.localName || 'unknown').slice(0, 40))
+        .join(', ');
+      fail(
+        'PARAGRAPH_SECTION_PROPERTIES_NOT_LAST',
+        'Paragraph section properties must be the last WordprocessingML paragraph-property element; trailing elements: ' + trailingNames
+      );
     }
     if (pPrChildren.length > sectionPosition + 1) {
       warnings.push({
