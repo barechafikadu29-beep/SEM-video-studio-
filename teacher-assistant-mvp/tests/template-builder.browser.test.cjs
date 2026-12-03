@@ -349,3 +349,26 @@ test('JSON template import restores teacher-configured repeating table columns',
   assert.deepEqual(await page.locator('#answer-0 thead th').allTextContents(),['Day','Teacher activity','Learner activity','Row actions']);
   await page.close();
 });
+
+
+test('lesson-plan JSON export includes repeatable table row values', async () => {
+  const page=await openBuilder();
+  await page.locator('#permission').check();
+  await page.locator('#sampleBtn').click();
+  await page.locator('#template-field-type-0').selectOption({label:'Table (repeatable rows)'});
+  await page.locator('#reviewedStructure').check();
+  await page.locator('#confirmBtn').click();
+  await page.locator('#builderCard').waitFor({state:'visible'});
+  await page.locator('input[aria-label="Time row 1"]').fill('20 minutes');
+  await page.locator('input[aria-label="Teacher activity row 1"]').fill('Explains the task');
+  await page.locator('input[aria-label="Learner activity row 1"]').fill('Work in pairs');
+  await page.locator('input[aria-label="Assessment row 1"]').fill('Peer feedback');
+  const required=page.locator('#dynamicForm input[required], #dynamicForm textarea[required]');
+  for(let i=0;i<await required.count();i++)await required.nth(i).fill('Completed for this test.');
+  const downloadPromise=page.waitForEvent('download');
+  await page.locator('#exportPlanBtn').click();
+  const download=await downloadPromise;
+  const data=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
+  assert.deepEqual(data.plan.values.f1,[['20 minutes','Explains the task','Work in pairs','Peer feedback']]);
+  await page.close();
+});
