@@ -164,3 +164,92 @@ test('rejects invalid relationship collections and excessive counts', () => {
     { code: 'INVALID_RELATIONSHIP_SET' }
   );
 });
+
+const { buildSectionMap } = require('../docx-section-map.cjs');
+
+const headerType = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/header';
+const footerType = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer';
+
+test('maps ordered section references and keeps default, first and even variants distinct', () => {
+  const relationships = indexRelationships([
+    { id: 'rId1', type: headerType, target: 'header1.xml' },
+    { id: 'rId2', type: headerType, target: 'header2.xml' },
+    { id: 'rId3', type: footerType, target: 'footer1.xml' }
+  ]);
+  const result = buildSectionMap([
+    { sectionIndex: 0, references: [
+      { kind: 'header', variant: 'default', relationshipId: 'rId1' },
+      { kind: 'header', variant: 'first', relationshipId: 'rId2' },
+      { kind: 'footer', variant: 'default', relationshipId: 'rId3' }
+    ] }
+  ], relationships);
+  assert.equal(result.sections.length, 1);
+  assert.deepEqual(result.sections[0].references.map(x => x.variant), ['default', 'first', 'default']);
+  assert.deepEqual(result.sections[0].references.map(x => x.partName), [
+    'word/header1.xml', 'word/header2.xml', 'word/footer1.xml'
+  ]);
+  assert.equal(result.parts.length, 3);
+  assert.equal(result.warnings.length, 0);
+});
+
+test('preserves shared header part references while deduplicating the part worklist', () => {
+  const relationships = indexRelationships([
+    { id: 'rId1', type: headerType, target: 'header-shared.xml' },
+    { id: 'rId2', type: headerType, target: 'header-shared.xml' }
+  ]);
+  const result = buildSectionMap([
+    { sectionIndex: 0, references: [{ kind: 'header', variant: 'default', relationshipId: 'rId1' }] },
+    { sectionIndex: 1, references: [{ kind: 'header', variant: 'even', relationshipId: 'rId2' }] }
+  ], relationships);
+  assert.equal(result.sections.length, 2);
+  assert.equal(result.sections[0].references[0].partName, result.sections[1].references[0].partName);
+  assert.equal(result.parts.length, 1);
+});
+
+test('warns and omits missing or wrong-kind section relationships without guessing', () => {
+  const relationships = indexRelationships([
+    { id: 'rId1', type: footerType, target: 'footer1.xml' }
+  ]);
+  const result = buildSectionMap([
+    { sectionIndex: 0, references: [
+      { kind: 'header', variant: 'default', relationshipId: 'rMissing' },
+      { kind: 'header', variant: 'first', relationshipId: 'rId1' }
+    ] }
+  ], relationships);
+  assert.equal(result.sections[0].references.length, 0);
+  assert.deepEqual(result.warnings.map(x => x.code), [
+    'MISSING_SECTION_RELATIONSHIP', 'SECTION_RELATIONSHIP_TYPE_MISMATCH'
+  ]);
+});
+
+test('rejects external targets and unsafe part paths while mapping sections', () => {
+  for (const target of ['https://example.invalid/header.xml', '../../outside.xml']) {
+    const relationships = indexRelationships([
+      { id: 'rId1', type: headerType, target }
+    ]);
+    assert.throws(() => buildSectionMap([
+      { sectionIndex: 0, references: [{ kind: 'header', variant: 'default', relationshipId: 'rId1' }] }
+    ], relationships));
+  }
+  const external = indexRelationships([
+    { id: 'rId1', type: headerType, target: 'header.xml', targetMode: 'External' }
+  ]);
+  assert.throws(() => buildSectionMap([
+    { sectionIndex: 0, references: [{ kind: 'header', variant: 'default', relationshipId: 'rId1' }] }
+  ], external), { code: 'EXTERNAL_RELATIONSHIP' });
+});
+
+test('rejects invalid section ordering, duplicate indices and malformed references', () => {
+  const empty = new Map();
+  assert.throws(() => buildSectionMap([
+    { sectionIndex: 1, references: [] },
+    { sectionIndex: 0, references: [] }
+  ], empty), { code: 'INVALID_SECTION_DESCRIPTOR' });
+  assert.throws(() => buildSectionMap([
+    { sectionIndex: 0, references: [] },
+    { sectionIndex: 0, references: [] }
+  ], empty), { code: 'INVALID_SECTION_DESCRIPTOR' });
+  assert.throws(() => buildSectionMap([
+    { sectionIndex: 0, references: [{ kind: 'header', variant: 'odd', relationshipId: 'rId1' }] }
+  ], empty), { code: 'INVALID_SECTION_REFERENCE' });
+});
