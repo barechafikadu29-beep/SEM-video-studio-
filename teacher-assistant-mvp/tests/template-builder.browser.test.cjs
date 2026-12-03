@@ -65,6 +65,7 @@ test('JSON import preserves an additional teacher language choice through approv
     buffer: Buffer.from(JSON.stringify(backup))
   });
   await page.locator('#importTemplateBtn').click();
+  await page.waitForFunction(() => document.querySelector('#templateLanguage').value === 'Sidama');
   assert.equal(await page.locator('#templateLanguage').inputValue(), 'Sidama');
   assert.match(await page.locator('#reviewSummary').innerText(), /Language: Sidama/);
   await page.locator('#reviewedStructure').check();
