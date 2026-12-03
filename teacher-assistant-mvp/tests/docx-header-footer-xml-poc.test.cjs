@@ -116,3 +116,23 @@ test('preserves repeated table header rows and merged-column spans', () => {
   assert.equal(cells[0].columnSpan, 2);
   assert.equal(cells[1].headerCell, false);
 });
+
+
+test('respects an explicit false value on a repeated table header marker', () => {
+  const input = xml('hdr',
+    '<w:tbl><w:tr><w:trPr><w:tblHeader w:val="false"/></w:trPr>' +
+    '<w:tc><w:p><w:r><w:t>Ordinary row</w:t></w:r></w:p></w:tc></w:tr></w:tbl>'
+  );
+  const result = normalizeHeaderFooterXml(input, 'header');
+  assert.equal(result.blocks.find(block => block.kind === 'table_row').headerRow, false);
+  assert.equal(result.blocks.find(block => block.kind === 'table_cell').headerCell, false);
+});
+
+test('accepts strict WordprocessingML namespace for header/footer parts', () => {
+  const strict = 'http://purl.oclc.org/ooxml/wordprocessingml/main';
+  const input = Buffer.from(
+    '<w:hdr xmlns:w="' + strict + '"><w:p><w:r><w:t>Strict namespace</w:t></w:r></w:p></w:hdr>'
+  );
+  const result = normalizeHeaderFooterXml(input, 'header');
+  assert.equal(result.blocks[0].text, 'Strict namespace');
+});
