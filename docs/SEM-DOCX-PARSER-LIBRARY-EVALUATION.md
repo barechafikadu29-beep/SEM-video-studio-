@@ -1,0 +1,85 @@
+# SEM DOCX Parser Library Evaluation
+
+**Status:** Architecture decision record — candidate selected for a controlled pilot; dependency not installed  
+**Branch:** `sem-development`  
+**Decision date:** 2026-12-03
+
+## Decision summary
+
+Use **Mammoth.js as the first DOCX extraction candidate**, behind a dedicated adapter and isolated parsing boundary. Do not use its generated HTML directly in the application. Convert the result into SEM's normalized document model, validate it with `docx-normalized-model.cjs`, and render all extracted text as text (never as trusted HTML).
+
+This is a pilot decision, not a declaration that Mammoth is secure for arbitrary uploads or that the DOCX feature is implemented. Before adding it as a dependency, verify the exact release, transitive dependency advisories, license, supported runtime, and fixture behavior; pin the selected version and commit a lockfile.
+
+## Why this is the current candidate
+
+Mammoth is purpose-built to convert DOCX into semantic HTML or text, supports Node.js and browser use, and exposes style-map customization. Its published package metadata identifies a BSD-2-Clause license and a Node.js 12+ engine requirement. The project documentation explicitly warns that it does **not sanitize source documents** and that untrusted input must be handled carefully.
+
+For SEM's first release, semantic structure is more valuable than pixel-perfect Word layout. Mammoth is a reasonable candidate for headings, paragraphs, lists and table-derived content, provided the adapter maps only supported structures and clearly marks unsupported content.
+
+References:
+- https://www.npmjs.com/package/mammoth
+- https://github.com/mwilliamson/mammoth.js
+- https://github.com/mwilliamson/mammoth.js/blob/master/package.json
+
+## Alternatives considered
+
+| Library | Strengths | Concerns for SEM | Current decision |
+|---|---|---|---|
+| Mammoth.js | DOCX-to-semantic-HTML/text focus; style maps; Node and browser entry points; BSD-2-Clause | Does not sanitize output; not a full-fidelity layout model; needs strict isolation and adapter normalization | Preferred pilot candidate |
+| docx-core / ooxml-core | Newer document model; Node/browser support; explicit model and preservation focus; Apache-2.0 | Very recent package/release and much smaller adoption signal; verify API stability, maturity and security history before relying on it | Re-evaluate for richer structural fidelity |
+| officeparser | Broad Office-format and PDF coverage; AST-oriented; actively published | Broad parser surface increases review burden; its own documentation describes security as best-effort and advises additional precautions for untrusted files | Re-evaluate when multi-format ingestion is funded |
+
+References:
+- https://www.npmjs.com/package/docx-core
+- https://github.com/ChristopherVR/ooxml
+- https://www.npmjs.com/package/officeparser
+
+## Required integration boundary
+
+1. Accept only `.docx` in the first DOCX pilot. Reject `.docm`, legacy `.doc`, encrypted/password-protected files and unknown extensions.
+2. Check file signature and ZIP container structure; never trust the filename or browser-provided MIME type.
+3. Parse in an isolated worker/service with no network access, no secrets, no filesystem access beyond controlled temporary input, and strict CPU, memory, time, entry-count and expanded-size limits.
+4. Do not execute macros, embedded objects, external relationships, linked images, fields or document scripts. Do not fetch remote resources.
+5. Configure extraction to omit images or represent them as inert placeholders. Do not create data URLs or render document-supplied HTML.
+6. Treat parser output as untrusted. Convert a narrowly allowlisted subset to the SEM normalized model; validate every block with `validateDocxModel`.
+7. Escape/render text as text. If any HTML is retained for diagnostics, keep it out of the teacher UI and sanitize it with a separately reviewed sanitizer.
+8. Preserve the original file only under a separately approved storage/privacy design. The current local prototype must not upload it.
+9. Show a teacher review screen with source order, headings, paragraphs, tables, warnings and editable detected fields. Require explicit confirmation before saving a reusable template.
+10. Keep original template content unchanged. SEM must not silently rewrite official sections or impose a teaching method.
+
+## Normalization mapping for the first pilot
+
+- Word title and heading styles → `title` / `heading` blocks.
+- Paragraphs → `paragraph` blocks.
+- Numbered and bulleted paragraphs → `list_item` blocks with source order retained.
+- Tables → `table`, `table_row`, and `table_cell` blocks; preserve row/cell order and cell text.
+- Headers and footers → separate blocks only when the chosen extraction path can identify them reliably; otherwise emit a visible warning rather than guessing.
+- Images, charts, equations, comments, tracked changes, footnotes, text boxes, SmartArt and unsupported OOXML → inert placeholders or explicit warnings, never silently interpreted as lesson-plan fields.
+- Preserve Unicode exactly, including Afaan Oromoo, Amharic, Tigrigna and other scripts. Never transliterate during extraction.
+
+The existing normalized-model validator currently checks the schema and bounded text/metadata. It is not a ZIP/XML parser and does not prove that the original file is safe.
+
+## Release gates before enabling uploads
+
+- [ ] Create a minimal Node package workspace or a dedicated parser service; do not bolt dependencies into the existing static HTML by CDN.
+- [ ] Pin Mammoth and all transitive dependencies; commit the lockfile.
+- [ ] Run dependency and license checks; review advisories and package integrity.
+- [ ] Add synthetic DOCX fixtures created for tests (no real school or student documents).
+- [ ] Test headings, nested tables, merged cells, lists, empty paragraphs, headers/footers, Unicode and malformed ZIP/XML.
+- [ ] Test oversized archives, excessive entry counts, compression bombs, path traversal entries, malformed relationships and parser timeouts.
+- [ ] Verify that external relationships are never fetched and embedded content is never executed.
+- [ ] Ensure parser output is normalized, validated, escaped and reviewed before template creation.
+- [ ] Add a browser/UI integration test and verify the existing TXT/Markdown/CSV workflow remains unchanged.
+- [ ] Publish a clear privacy notice and upload limit before inviting teachers to use the feature.
+
+## Current implementation status
+
+- Normalized DOCX model validator: implemented as a schema guard.
+- Validator tests: present in the repository; CI must be checked on the latest run before release claims.
+- Actual DOCX ZIP/XML extraction: **not implemented**.
+- Parser worker/service, dependency, upload API, cloud storage and teacher DOCX review UI: **not implemented**.
+- The existing template builder still supports TXT, Markdown and CSV only, with browser-local storage.
+
+## Next engineering task
+
+Create a small, dependency-isolated DOCX adapter contract and synthetic fixture suite. Then introduce the selected parser in a controlled runtime, map only supported content to the normalized model, and run the release gates above. Do not enable DOCX in the file input until those gates pass.
