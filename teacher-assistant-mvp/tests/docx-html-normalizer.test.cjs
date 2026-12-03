@@ -57,6 +57,14 @@ test('maps headings, paragraphs, lists, tables and multilingual Unicode to order
   assert.deepEqual(model.blocks.map(block => block.order), model.blocks.map((_, index) => index));
 });
 
+test('preserves ordinary letters while normalizing whitespace and non-breaking spaces', async () => {
+  const { normalize } = normalizerFor(doc(el('body',
+    el('p', text('Teaching Afaan Oromoo\tand Amharic\u00a0together'))
+  )));
+  const model = await normalize('<p>fixture</p>');
+  assert.equal(model.blocks[0].text, 'Teaching Afaan Oromoo and Amharic together');
+});
+
 test('omits active embedded content and marks images without retaining markup or attributes', async () => {
   const tree = doc(
     el('body',
