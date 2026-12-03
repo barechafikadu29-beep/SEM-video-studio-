@@ -58,6 +58,11 @@ jobs:
       - name: Run DOCX parser and ZIP preflight tests
         working-directory: teacher-assistant-mvp/docx-parser-runtime
         run: npm test
+      - name: Build restricted DOCX parser container
+        run: docker build --file teacher-assistant-mvp/docx-parser-runtime/Dockerfile --tag sem-docx-parser:ci .
+      - name: Smoke test with network disabled and restricted privileges
+        working-directory: teacher-assistant-mvp/docx-parser-runtime
+        run: npm run test:container
       - name: Commit generated lockfile on development branch
         if: github.event_name == 'push' && github.ref == 'refs/heads/sem-development'
         run: |
