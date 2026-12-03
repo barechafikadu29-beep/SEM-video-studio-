@@ -126,3 +126,6 @@ The review screen explicitly labels the preview as extracted source text, not th
 
 
 The teacher's explicit approval also covers the template title and selected language. Both appear in the live review summary, and changing either after acknowledgement clears the approval checkbox and disables confirmation until the teacher reviews the updated settings again.
+
+
+During review, the selected template language is kept synchronized with the saved template metadata. Imported languages not already in the standard language list are added as a visible review option rather than silently replaced; the sample template follows the teacher's current language selection.
