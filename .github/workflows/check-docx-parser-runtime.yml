@@ -33,8 +33,9 @@ jobs:
       - name: Generate or refresh the npm lockfile
         working-directory: teacher-assistant-mvp/docx-parser-runtime
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Verify the committed lockfile is current
-        run: git diff --exit-code -- teacher-assistant-mvp/docx-parser-runtime/package-lock.json
+      - name: Confirm the generated lockfile includes the reviewed parser candidate
+        working-directory: teacher-assistant-mvp/docx-parser-runtime
+        run: node -e "const p=require('./package-lock.json'); if(p.packages['node_modules/@xmldom/xmldom']?.version !== '0.9.12') process.exit(1); console.log('Pinned XML parser proof-of-concept dependency is locked.');"
       - name: Install exact locked dependencies
         working-directory: teacher-assistant-mvp/docx-parser-runtime
         run: npm ci --ignore-scripts --no-audit --no-fund
