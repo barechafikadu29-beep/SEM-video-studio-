@@ -117,7 +117,7 @@ function decodeXmlBytes(buffer) {
     throw error;
   }
 
-  const declaration = source.match(/^<\\?xml\\b[^?]*\\bencoding\\s*=\\s*(['"])([^'"]+)\\1/i);
+  const declaration = source.match(/^<\?xml\b[^?]*\bencoding\s*=\s*(['"])([^'"]+)\1/i);
   if (declaration) {
     const declared = declaration[2].toUpperCase();
     if (declared !== 'UTF-8' && declared !== 'UTF-16') {
