@@ -123,3 +123,12 @@ Research references: npm package metadata for [`@xmldom/xmldom`](https://www.npm
 ## Current decision
 
 The relationship resolver is an isolated first implementation step, not a complete OOXML extractor. No new XML parser dependency, ZIP decompression/part reader, XML relationship parser, header/footer parser, upload endpoint or teacher-facing DOCX upload has been added. The next step is to test and harden the helper against URI edge cases, then connect it to a bounded in-memory ZIP part reader only after that reader's decompression limits and duplicate-part handling are verified.
+
+
+## Relationship resolver adversarial test update — 2026-12-03
+
+A dedicated test suite now covers the pure relationship helper's allowed and rejected cases: source-part-relative resolution, literal dot-segment normalization, package-root escape rejection, external and absolute targets, URI schemes, encoded traversal and separators, NUL and double-encoding attempts, query/fragment components, malformed path segments, UTF-8 percent-decoding, invalid source part names, duplicate relationship IDs, malformed relationship records and the relationship-count ceiling.
+
+The new suite is included by the existing DOCX runtime test command. GitHub Actions run **#51** for commit `a1086b9b37b5ad941b2ef654b02d0201f6f26c96` completed successfully: parser/ZIP tests, dependency audit, license metadata check, restricted container build and network-disabled container smoke test all passed. This validates the resolver's current unit-test contract; it does not yet constitute XML parsing, relationship-part parsing or header/footer extraction.
+
+Run: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47108364321
