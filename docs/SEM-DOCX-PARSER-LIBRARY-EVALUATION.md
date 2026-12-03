@@ -55,8 +55,8 @@ References:
 - Paragraphs → `paragraph` blocks.
 - Numbered and bulleted paragraphs → `list_item` blocks with source order retained.
 - Tables → `table`, `table_row`, and `table_cell` blocks; preserve row/cell order, cell text, header-cell status, and valid `colspan` / `rowspan` metadata (including `rowspan="0"`).
-- Headers and footers → separate blocks only when the chosen extraction path can identify them reliably; otherwise emit a visible warning rather than guessing.
-- Images, charts, equations, comments, tracked changes, footnotes, text boxes, SmartArt and unsupported OOXML → inert placeholders or explicit warnings, never silently interpreted as lesson-plan fields.
+- Headers and footers → separate blocks only when a separately verified extraction path can identify them reliably; Mammoth’s documented feature list does not promise header/footer extraction, so do not assume they are included.\n- Page/section boundaries → do not infer pagination from Mammoth HTML. Its documented goal is semantic content rather than page-faithful layout; manual-break handling is described by the project as undocumented and subject to change. Preserve only boundaries verified by fixtures, otherwise warn that page layout may differ.
+- Images, charts, equations and SmartArt → inert placeholders or explicit warnings, never silently interpreted as lesson-plan fields. Mammoth documents support for footnotes/endnotes and text boxes, but SEM must test their order and semantics before relying on them; text-box content may be emitted after its containing paragraph. Comments are ignored by default unless explicitly mapped, so SEM should keep them excluded and disclose that behavior. Tracked changes and unsupported OOXML require explicit warnings or a verified extraction path.
 - Preserve Unicode exactly, including Afaan Oromoo, Amharic, Tigrigna and other scripts. Never transliterate during extraction.
 
 The existing normalized-model validator currently checks the schema and bounded text/metadata. It is not a ZIP/XML parser and does not prove that the original file is safe.
@@ -88,4 +88,4 @@ The existing normalized-model validator currently checks the schema and bounded 
 
 ## Next engineering task
 
-Next, add explicit timeout fixtures and continue malformed-package coverage; investigate document-part extraction for headers, footers, page/section breaks and notes without implying Mammoth already preserves them. Test representative DOCX files produced by multiple office suites using synthetic or non-sensitive approved samples. Then review operational container orchestration and build a teacher review/confirmation screen. Do not enable DOCX in the file input yet.
+Next, add deterministic timeout fixtures and continue malformed-package coverage; investigate a separate, bounded OOXML path for headers/footers and page/section boundaries. Add focused fixtures for Mammoth-supported footnotes/endnotes and text boxes, while keeping comments and tracked changes explicitly excluded unless a safe review design is approved. Test representative DOCX files produced by multiple office suites using synthetic or non-sensitive approved samples. Then review operational container orchestration and build a teacher review/confirmation screen. Do not enable DOCX in the file input yet.
