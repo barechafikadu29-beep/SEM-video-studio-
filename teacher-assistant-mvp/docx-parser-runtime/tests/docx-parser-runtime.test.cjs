@@ -306,3 +306,37 @@ test('resolves only safe in-package OPC relationship targets in memory', () => {
     { id: '', type: 'footer', target: 'footer1.xml' }
   ]), { code: 'INVALID_RELATIONSHIP' });
 });
+
+test('reads only requested DOCX parts into bounded memory and verifies integrity', async () => {
+  const { readDocxParts } = require('../../docx-in-memory-parts.cjs');
+  const buffer = await syntheticDocx();
+  const result = readDocxParts(buffer, ['[Content_Types].xml', '_rels/.rels', 'word/document.xml']);
+  assert.equal(result.partCount, 3);
+  assert.ok(result.totalBytes > 0);
+  assert.match(result.parts.get('word/document.xml').toString('utf8'), /SEM synthetic lesson plan/);
+  assert.throws(() => readDocxParts(buffer, ['word/missing.xml']), { code: 'MISSING_DOCX_PART' });
+  assert.throws(() => readDocxParts(buffer, ['../outside.xml']), { code: 'INVALID_DOCX_PART_NAME' });
+  assert.throws(() => readDocxParts(buffer, ['word/document.xml', 'word/document.xml']), {
+    code: 'DUPLICATE_DOCX_PART_REQUEST'
+  });
+  assert.throws(() => readDocxParts(buffer, ['word/document.xml'], { maxPartBytes: 8 }), {
+    code: 'DOCX_PART_SIZE_LIMIT'
+  });
+  assert.throws(() => readDocxParts(buffer, ['[Content_Types].xml', '_rels/.rels'], { maxTotalBytes: 8 }), {
+    code: 'DOCX_PART_TOTAL_LIMIT'
+  });
+});
+
+test('rejects corrupted compressed DOCX part data by CRC', async () => {
+  const { readDocxParts } = require('../../docx-in-memory-parts.cjs');
+  const buffer = await syntheticDocx();
+  const { localOffset } = firstZipEntryOffsets(buffer);
+  const nameLength = buffer.readUInt16LE(localOffset + 26);
+  const extraLength = buffer.readUInt16LE(localOffset + 28);
+  const dataOffset = localOffset + 30 + nameLength + extraLength;
+  const corrupt = Buffer.from(buffer);
+  corrupt[dataOffset] ^= 0x40;
+  assert.throws(() => readDocxParts(corrupt, ['[Content_Types].xml']), {
+    code: 'INVALID_DOCX_PART'
+  });
+});
