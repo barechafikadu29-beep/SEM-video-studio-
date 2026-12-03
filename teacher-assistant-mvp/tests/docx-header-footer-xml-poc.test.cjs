@@ -99,3 +99,20 @@ test('ignores XML indentation between runs instead of inventing line breaks', ()
   const result = normalizeHeaderFooterXml(input, 'header');
   assert.equal(result.blocks[0].text, 'AfaanOromoo');
 });
+
+
+test('preserves repeated table header rows and merged-column spans', () => {
+  const input = xml('hdr',
+    '<w:tbl><w:tr><w:trPr><w:tblHeader/></w:trPr>' +
+    '<w:tc><w:tcPr><w:gridSpan w:val="2"/></w:tcPr><w:p><w:r><w:t>Heading</w:t></w:r></w:p></w:tc>' +
+    '</w:tr><w:tr><w:tc><w:p><w:r><w:t>Value</w:t></w:r></w:p></w:tc></w:tr></w:tbl>'
+  );
+  const result = normalizeHeaderFooterXml(input, 'header');
+  const rows = result.blocks.filter(block => block.kind === 'table_row');
+  const cells = result.blocks.filter(block => block.kind === 'table_cell');
+  assert.equal(rows[0].headerRow, true);
+  assert.equal(rows[1].headerRow, false);
+  assert.equal(cells[0].headerCell, true);
+  assert.equal(cells[0].columnSpan, 2);
+  assert.equal(cells[1].headerCell, false);
+});
