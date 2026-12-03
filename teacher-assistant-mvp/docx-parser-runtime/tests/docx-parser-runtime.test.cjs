@@ -114,6 +114,20 @@ test('preserves merged table cell spans for teacher review', async () => {
   assert.equal(invalidCell.columnSpan, undefined);
 });
 
+test('preserves nested table hierarchy without flattening inner cell text', async () => {
+  const parse5 = await import('parse5');
+  const model = await normalizeMammothHtml(
+    '<table><tbody><tr><td>Outer cell<table><tbody><tr><td>Inner cell</td></tr></tbody></table></td></tr></tbody></table>',
+    { parse: parse5.parse }
+  );
+  const tables = model.blocks.filter(block => block.kind === 'table');
+  assert.deepEqual(tables.map(block => block.tableDepth), [1, 2]);
+  const outer = model.blocks.find(block => block.kind === 'table_cell' && block.text === 'Outer cell');
+  const inner = model.blocks.find(block => block.kind === 'table_cell' && block.text === 'Inner cell');
+  assert.equal(outer.tableDepth, 1);
+  assert.equal(inner.tableDepth, 2);
+});
+
 test('parses a synthetic DOCX through Mammoth, parse5 and the worker boundary', async () => {
   const buffer = await syntheticDocx();
   const model = await parseDocxBuffer(buffer);
