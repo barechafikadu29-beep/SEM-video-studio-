@@ -132,3 +132,19 @@ A dedicated test suite now covers the pure relationship helper's allowed and rej
 The new suite is included by the existing DOCX runtime test command. GitHub Actions run **#51** for commit `a1086b9b37b5ad941b2ef654b02d0201f6f26c96` completed successfully: parser/ZIP tests, dependency audit, license metadata check, restricted container build and network-disabled container smoke test all passed. This validates the resolver's current unit-test contract; it does not yet constitute XML parsing, relationship-part parsing or header/footer extraction.
 
 Run: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47108364321
+
+
+## XML parser source inspection — 2026-12-03
+
+The pinned upstream source for `@xmldom/xmldom` 0.9.12 was inspected (`lib/sax.js` and `lib/dom-parser.js`), rather than relying only on package marketing or README claims.
+
+Findings relevant to SEM:
+
+- The XML parser recognizes DOCTYPE declarations and parses an internal subset. Therefore SEM must reject any DOCTYPE before passing an XML part to this parser; accepting the parser's default DOCTYPE behavior is not an acceptable policy for untrusted documents.
+- The source comments explicitly state that DTD entity recursive replacement is not implemented. The SAX handler's external-entity resolver callbacks are empty no-op methods; source inspection did not identify a file or network fetch path for external entities. This is useful evidence, but it is not a substitute for black-box tests proving no I/O.
+- `DOMParser` exposes an `onError(level, message, context)` callback. Its documented default reports non-fatal errors and only throws fatal errors. SEM must provide a callback that throws on every reported level, including warnings and recoverable errors, to enforce strict rejection.
+- The inspected parser has no exposed configurable maximum nesting depth or attribute count. Existing worker heap and timeout boundaries provide an outer resource ceiling, but a dedicated stress test is still required to show the configured limits terminate pathological inputs predictably.
+
+**Decision:** `@xmldom/xmldom@0.9.12` remains a proof-of-concept candidate, not an approved runtime dependency. Before approval, build an isolated experiment that rejects DOCTYPE declarations before parsing, escalates every parser diagnostic, verifies namespace and malformed-input behavior, and tests external SYSTEM/PUBLIC identifiers, entity declarations/references, deep nesting, large attribute sets and timeout/heap behavior. Confirm with instrumentation that no filesystem or network access occurs. Do not add it to the runtime dependency list yet.
+
+Source inspected: https://github.com/xmldom/xmldom/blob/0.9.12/lib/sax.js and https://github.com/xmldom/xmldom/blob/0.9.12/lib/dom-parser.js
