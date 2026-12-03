@@ -90,3 +90,38 @@ test('uploaded text is previewed as text, not interpreted as executable HTML', a
   assert.match(await preview.innerText(), /<img src=x onerror=alert\(1\)>/);
   await page.close();
 });
+
+
+test('browser detects nested and multilingual lesson-plan headings while preserving outline numbering', async () => {
+  const page = await openBuilder({ width: 390, height: 844 });
+  await page.locator('#permission').check();
+  await page.locator('#templateFile').setInputFiles({
+    name: 'lesson-plan.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from([
+      '# 1. Qophii barnootaa',
+      '## 1.1 Kaayyoo barnootaa',
+      '## 1.2 Meeshaalee barnootaa',
+      '## 2. Gochaalee barattootaa',
+      '## 3. የትምህርቱ ዓላማ',
+      '| Guyyaa | Barnoota | Madaallii |',
+      '| --- | --- | --- |',
+      '| Monday | Science | Questions |'
+    ].join('\\n'))
+  });
+  await page.locator('#analyzeBtn').click();
+  await page.locator('#reviewCard').waitFor({ state: 'visible' });
+  const labels = await page.locator('#fieldList input[id^="template-field-"]').evaluateAll(nodes => nodes.map(node => node.value));
+  assert.deepEqual(labels, [
+    '1. Qophii barnootaa',
+    '1.1 Kaayyoo barnootaa',
+    '1.2 Meeshaalee barnootaa',
+    '2. Gochaalee barattootaa',
+    '3. የትምህርቱ ዓላማ',
+    'Guyyaa',
+    'Barnoota',
+    'Madaallii'
+  ]);
+  assert.match(await page.locator('#reviewSummary').innerText(), /8 sections/);
+  await page.close();
+});
