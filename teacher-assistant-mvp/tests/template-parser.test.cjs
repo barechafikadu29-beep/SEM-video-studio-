@@ -417,3 +417,33 @@ test('deduplicates repeated section labels without case differences', () => {
     'Objectives', '1. Assessment'
   ]);
 });
+
+
+test('recognizes recurring week and day headings in English, Afaan Oromoo and Amharic', () => {
+  const detect = loadTemplateDetector();
+  const result = detect([
+    'Week 1',
+    'Week 2',
+    'Day 1',
+    'Day 2',
+    'Monday',
+    'Torban 1',
+    'Guyyaa 1',
+    'Wiixata',
+    'ሳምንት 1',
+    'ቀን 1',
+    'ሰኞ'
+  ].join('\\n'), 'txt');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.map(field => field.label))), [
+    'Week 1', 'Week 2', 'Day 1', 'Day 2', 'Monday',
+    'Torban 1', 'Guyyaa 1', 'Wiixata', 'ሳምንት 1', 'ቀን 1', 'ሰኞ'
+  ]);
+});
+
+test('deduplicates repeated daily headings while preserving distinct week and day labels', () => {
+  const detect = loadTemplateDetector();
+  const result = detect('Monday\\nMonday\\nWeek 1\\nWeek 1\\nDay 1\\nDay 2', 'txt');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.map(field => field.label))), [
+    'Monday', 'Week 1', 'Day 1', 'Day 2'
+  ]);
+});
