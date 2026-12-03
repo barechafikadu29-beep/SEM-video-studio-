@@ -27,6 +27,16 @@ function isWordElement(node, localName) {
     WORD_NS.has(node.namespaceURI) && node.localName === localName;
 }
 
+function attributeValueInNamespaces(element, namespaces, localName) {
+  for (let i = 0; i < element.attributes.length; i++) {
+    const attribute = element.attributes.item(i);
+    if (attribute.localName === localName && namespaces.has(attribute.namespaceURI)) {
+      return attribute.value;
+    }
+  }
+  return null;
+}
+
 function elementChildren(node) {
   const result = [];
   for (let child = node.firstChild; child; child = child.nextSibling) {
@@ -90,12 +100,7 @@ function extractSectionDescriptors(xmlBuffer, options = {}) {
 
       const kind = child.localName === 'headerReference' ? 'header' : 'footer';
       const variant = child.getAttributeNS(child.namespaceURI, 'type');
-      const relationshipId = REL_NS.size
-        ? child.getAttributeNS(
-            REL_NS.has(child.lookupNamespaceURI('r')) ? child.lookupNamespaceURI('r') : '',
-            'id'
-          )
-        : null;
+      const relationshipId = attributeValueInNamespaces(child, REL_NS, 'id');
 
       if (!VARIANTS.has(variant)) {
         warnings.push({ code: 'INVALID_OR_MISSING_SECTION_VARIANT', sectionIndex, kind });
