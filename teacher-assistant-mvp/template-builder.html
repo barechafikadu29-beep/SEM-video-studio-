@@ -32,8 +32,10 @@
 <p class="muted">Edit section names, choose field types, reorder sections, or add/remove fields. This preview is your confirmation step; SEM will use only the structure you approve.</p>
 <div class="field"><label for="detectedTitle">Template title</label><input id="detectedTitle"></div>
 <div class="field"><label>Original file preview (temporary, not saved)</label><div id="sourcePreview" class="output preview-doc" aria-label="Temporary source document preview">No source file preview yet.</div></div>
+<div id="reviewSummary" class="status" role="status" aria-live="polite"></div>
 <div id="fieldList"></div>
-<div class="actions"><button class="btn alt" id="addFieldBtn" type="button">＋ Add section</button><button class="btn" id="confirmBtn" type="button">Confirm this structure</button></div>
+<div class="field"><label for="reviewedStructure"><input id="reviewedStructure" type="checkbox"> I have compared the detected sections with my original lesson-plan format and checked the order, names, answer types and required fields.</label></div>
+<div class="actions"><button class="btn alt" id="addFieldBtn" type="button">＋ Add section</button><button class="btn" id="confirmBtn" type="button" disabled>Confirm this structure</button></div>
 </section>
 <section class="card hidden" id="builderCard">
 <h2>3. Complete your custom lesson plan</h2>
@@ -159,6 +161,10 @@ function renderFields(){
   const del=document.createElement('button');del.type='button';del.className='btn alt';del.textContent='Remove';del.addEventListener('click',()=>{fields.splice(i,1);renderFields()});
   controls.append(req,up,down,del);box.append(name,typ,controls);host.append(box);
  });
+ const requiredCount=fields.filter(f=>f.required).length;
+ const typeCounts=allowedTypes.map(type=>({type,count:fields.filter(f=>f.type===type).length})).filter(item=>item.count);
+ $('reviewSummary').textContent=fields.length+' sections detected • '+requiredCount+' required • '+(fields.length-requiredCount)+' optional • '+(typeCounts.map(item=>item.type+': '+item.count).join(', ')||'No answer types selected')+'. Review and correct these details before confirming.';
+ $('reviewedStructure').checked=false;$('confirmBtn').disabled=true;
 }
 function renderSourcePreview(sourceText,format){
  const host=$('sourcePreview');host.replaceChildren();
@@ -202,7 +208,7 @@ function renderSourcePreview(sourceText,format){
  flushList();
  if(!host.childNodes.length)host.textContent='The source file contains no previewable text.';
 }
-function startReview(name,lang,detected,sourceText='',sourceFormat='sample'){template={name:name||'My lesson-plan template',language:lang||'English',sourceFormat,version:1};fields=detected;sourcePreviewText=safeText(sourceText).slice(0,12000);renderSourcePreview(sourcePreviewText,template.sourceFormat); $('detectedTitle').value=template.name;renderFields();$('reviewCard').classList.remove('hidden');$('builderCard').classList.add('hidden');setStatus('fileStatus','Structure detected. Please review every section before confirming.')}
+function startReview(name,lang,detected,sourceText='',sourceFormat='sample'){template={name:name||'My lesson-plan template',language:lang||'English',sourceFormat,version:1};fields=detected;sourcePreviewText=safeText(sourceText).slice(0,12000);$('reviewedStructure').checked=false;$('confirmBtn').disabled=true;renderSourcePreview(sourcePreviewText,template.sourceFormat); $('detectedTitle').value=template.name;renderFields();$('reviewCard').classList.remove('hidden');$('builderCard').classList.add('hidden');setStatus('fileStatus','Structure detected. Please review every section before confirming.')}
 $('templateFile').addEventListener('change',()=>{$('analyzeBtn').disabled=!$('templateFile').files.length;setStatus('fileStatus','')});
 $('importTemplateBtn').addEventListener('click',async()=>{
  try{
@@ -228,7 +234,9 @@ $('analyzeBtn').addEventListener('click',async()=>{
 $('sampleBtn').addEventListener('click',()=>{if(!$('permission').checked){setStatus('fileStatus','Confirm that you have permission to use the sample format.');return}
  $('templateName').value='Sample school lesson plan';startReview('Sample school lesson plan','English',['Date:','Grade and section:','Subject:','Unit and topic:','Learning outcomes:','Teaching and learning materials:','Lesson introduction:','Teacher activities:','Learner activities:','Assessment:','Reflection:'].map((label,i)=>({id:'f'+(i+1),label:label.replace(/:$/,''),type:'Long text',required:i<5})))});
 $('addFieldBtn').addEventListener('click',()=>{if(fields.length>=60){setStatus('fileStatus','A template can contain no more than 60 sections.');return}fields.push({id:'f'+(fields.length+1)+'-'+Date.now(),label:'New section',type:'Long text',required:false});renderFields()});
+$('reviewedStructure').addEventListener('change',()=>{$('confirmBtn').disabled=!$('reviewedStructure').checked});
 $('confirmBtn').addEventListener('click',()=>{
+ if(!$('reviewedStructure').checked){setStatus('fileStatus','Please review the original format and all detected fields before confirming.');return}
  fields=fields.map((f,i)=>({...f,label:safeText(f.label).trim(),id:f.id||'f'+i}));
  const issues=validateTemplateFields(fields);
  if(issues.length){setStatus('fileStatus','Please correct these template issues: '+issues.join(' '));return}
