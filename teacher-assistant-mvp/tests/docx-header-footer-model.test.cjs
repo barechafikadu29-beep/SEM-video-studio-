@@ -1,0 +1,124 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { mergeHeaderFooterBlocks } = require('../docx-header-footer-model.cjs');
+const { validateDocxModel } = require('../docx-normalized-model.cjs');
+
+function model() {
+  return {
+    schemaVersion: 1,
+    source: { format: 'docx', parser: 'Mammoth', parserVersion: '1.13.0' },
+    document: { title: 'Sample lesson' },
+    blocks: [{ id: 'body-0', kind: 'paragraph', text: 'Body text', order: 0 }]
+  };
+}
+
+function metadata() {
+  return {
+    sectionWarnings: [],
+    sectionMap: {
+      sections: [
+        {
+          sectionIndex: 0,
+          references: [
+            { kind: 'header', variant: 'default', relationshipId: 'rHeader', partName: 'word/header1.xml' },
+            { kind: 'footer', variant: 'first', relationshipId: 'rFooter', partName: 'word/footer1.xml' }
+          ]
+        },
+        {
+          sectionIndex: 1,
+          references: [
+            { kind: 'header', variant: 'default', relationshipId: 'rHeader', partName: 'word/header1.xml' }
+          ]
+        }
+      ],
+      warnings: []
+    },
+    headerFooterParts: [
+      {
+        partName: 'word/header1.xml',
+        kind: 'header',
+        warnings: [],
+        blocks: [
+          { id: 'hf-0', kind: 'paragraph', text: 'School name', order: 0 },
+          { id: 'hf-1', kind: 'table', text: '', order: 1, tableDepth: 1 },
+          { id: 'hf-2', kind: 'table_cell', text: 'Grade 4', order: 2, tableDepth: 1 }
+        ]
+      },
+      {
+        partName: 'word/footer1.xml',
+        kind: 'footer',
+        warnings: ['Dynamic field content requires review.'],
+        blocks: [
+          { id: 'hf-0', kind: 'paragraph', text: 'Page 1', order: 0 }
+        ]
+      }
+    ]
+  };
+}
+
+test('merges section-linked header/footer blocks without mutating the source model', () => {
+  const source = model();
+  const merged = mergeHeaderFooterBlocks(source, metadata());
+  assert.equal(source.blocks.length, 1);
+  assert.equal(merged.blocks.length, 9);
+  assert.deepEqual(merged.blocks.map(block => block.order), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.equal(merged.blocks[1].kind, 'header');
+  assert.equal(merged.blocks[2].text, 'School name');
+  assert.equal(merged.blocks[2].sectionIndex, 0);
+  assert.equal(merged.blocks[2].headerFooterKind, 'header');
+  assert.equal(merged.blocks[2].variant, 'default');
+  assert.equal(merged.blocks[5].kind, 'header');
+  assert.equal(merged.blocks[6].text, 'School name');
+  assert.equal(merged.blocks[6].sectionIndex, 1);
+  assert.ok(merged.warnings.some(w => w.includes('Dynamic field content')));
+  assert.equal(validateDocxModel(merged), true);
+});
+
+test('duplicates shared header content per section while preserving source part identity', () => {
+  const merged = mergeHeaderFooterBlocks(model(), metadata());
+  const headerBlocks = merged.blocks.filter(block => block.headerFooterKind === 'header');
+  assert.equal(headerBlocks.length, 8);
+  assert.equal(new Set(headerBlocks.map(block => block.id)).size, headerBlocks.length);
+  assert.ok(headerBlocks.every(block => block.sourcePart === 'word/header1.xml'));
+});
+
+test('propagates missing relationship warnings and keeps model warnings bounded', () => {
+  const input = metadata();
+  input.sectionMap.warnings.push({
+    code: 'MISSING_SECTION_RELATIONSHIP',
+    sectionIndex: 3,
+    kind: 'header',
+    variant: 'even',
+    relationshipId: 'rMissing'
+  });
+  const merged = mergeHeaderFooterBlocks(model(), input);
+  assert.ok(merged.warnings.some(w => w.includes('MISSING_SECTION_RELATIONSHIP')));
+});
+
+test('rejects missing or mismatched header/footer content for a mapped reference', () => {
+  const input = metadata();
+  input.headerFooterParts = input.headerFooterParts.filter(part => part.kind !== 'footer');
+  assert.throws(() => mergeHeaderFooterBlocks(model(), input), {
+    code: 'MISSING_HEADER_FOOTER_MODEL_PART'
+  });
+});
+
+test('enforces normalized model block and text limits', () => {
+  const input = metadata();
+  assert.throws(
+    () => mergeHeaderFooterBlocks(model(), input, { maxBlocks: 2 }),
+    { code: 'BLOCK_LIMIT_EXCEEDED' }
+  );
+  const huge = metadata();
+  huge.headerFooterParts[0].blocks = [{
+    id: 'huge',
+    kind: 'paragraph',
+    text: 'x'.repeat(20001),
+    order: 0
+  }];
+  assert.throws(() => mergeHeaderFooterBlocks(model(), huge), {
+    code: 'BLOCK_TEXT_LIMIT'
+  });
+});
