@@ -1,0 +1,21 @@
+{
+  "name": "sem-docx-parser-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Isolated worker-based DOCX extraction pilot for Smart Education Media",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "test": "node --test ../tests/docx-*.test.cjs tests/*.test.cjs",
+    "audit": "npm audit --audit-level=high"
+  },
+  "dependencies": {
+    "mammoth": "1.13.0",
+    "parse5": "8.1.1"
+  },
+  "devDependencies": {
+    "jszip": "3.10.2"
+  }
+}
