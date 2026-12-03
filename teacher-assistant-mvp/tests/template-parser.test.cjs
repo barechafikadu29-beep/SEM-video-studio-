@@ -44,3 +44,30 @@ test('rejects inconsistent column counts', () => {
 test('allows blank lines without changing the header column count', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(parseCsv('A,B\n\n1,2\n'))), [['A', 'B'], ['1', '2']]);
 });
+
+
+test('detects a header-only CSV as a valid teacher-owned template', () => {
+  const detectStart = html.indexOf('function detect(text,ext){');
+  const detectEnd = html.indexOf('\nfunction renderFields(){', detectStart);
+  assert.ok(detectStart >= 0 && detectEnd > detectStart, 'template detector must exist in the builder');
+  const detectorSource = html.slice(detectStart, detectEnd) + '\ndetect;';
+  const safeText = value => String(value ?? '').replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, '').slice(0, 5000);
+  const detect = vm.runInNewContext('const safeText = ' + safeText.toString() + '; const parseCsv = ' +
+    parseCsv.toString() + '; ' + detectorSource);
+  assert.deepEqual(JSON.parse(JSON.stringify(detect('Date,Grade,Subject,Learning outcomes', 'csv'))), [
+    { id: 'f1', label: 'Date', type: 'Long text', required: false },
+    { id: 'f2', label: 'Grade', type: 'Long text', required: false },
+    { id: 'f3', label: 'Subject', type: 'Long text', required: false },
+    { id: 'f4', label: 'Learning outcomes', type: 'Long text', required: false }
+  ]);
+});
+
+test('rejects a CSV with no usable header labels', () => {
+  const detectStart = html.indexOf('function detect(text,ext){');
+  const detectEnd = html.indexOf('\nfunction renderFields(){', detectStart);
+  const detectorSource = html.slice(detectStart, detectEnd) + '\ndetect;';
+  const safeText = value => String(value ?? '').replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, '').slice(0, 5000);
+  const detect = vm.runInNewContext('const safeText = ' + safeText.toString() + '; const parseCsv = ' +
+    parseCsv.toString() + '; ' + detectorSource);
+  assert.throws(() => detect(', ,', 'csv'), /No clear section labels/);
+});
