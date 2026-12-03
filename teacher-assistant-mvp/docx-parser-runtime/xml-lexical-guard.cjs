@@ -51,7 +51,7 @@ function assertNoDoctypeDeclaration(source) {
 function validateEntityReferences(source, isXml10Character) {
   const visible = maskCommentsCdataAndProcessingInstructions(source);
   const allowedNames = new Set(['amp', 'apos', 'gt', 'lt', 'quot']);
-  const references = /&([^;\\s<&]+);/g;
+  const references = /&([^;\s<&]+);/g;
   let match;
   while ((match = references.exec(visible)) !== null) {
     const name = match[1];
