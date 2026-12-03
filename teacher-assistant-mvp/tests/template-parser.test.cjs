@@ -476,3 +476,32 @@ test('teacher guidance is editable during review, bounded, exported and rendered
   assert.match(html,/helpText:safeText\(f\.helpText\|\|''\)\.trim\(\)\.slice\(0,300\)/);
   assert.match(html,/fields:fields\.map\(f=>\(\{id:f\.id,label:f\.label,type:f\.type,required:Boolean\(f\.required\),helpText:/);
 });
+
+
+test('detects and preserves nested outline levels for numbered and Markdown headings', () => {
+  const detect=loadTemplateDetector();
+  const result=detect(['# Main topic','## Objectives','1. Preparation','1.1 Materials','1.1.1 Teacher resources','2. Activities','2.1 Group work','III. Assessment','A. Reflection'].join('\\n'),'md');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.map(field=>field.level))),[0,1,0,1,2,0,1,1,1]);
+});
+
+test('imports outline levels and defaults older template backups to the main level', () => {
+  const start=html.indexOf('function parseTemplateJson(source){');
+  const end=html.indexOf('\\nfunction detect(text,ext){',start);
+  const safeStart=html.indexOf('function safeText(v){');
+  const safeEnd=html.indexOf('\\nfunction setStatus',safeStart);
+  const parserSource=html.slice(start,end),safeSource=html.slice(safeStart,safeEnd);
+  const parseTemplateJson=vm.runInNewContext(safeSource+`
+    const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
+    `+parserSource+'\\nparseTemplateJson;');
+  const current=parseTemplateJson(JSON.stringify({fields:[{id:'a',label:'A',type:'Long text',required:true,level:2}]}));
+  const legacy=parseTemplateJson(JSON.stringify({fields:[{id:'b',label:'B',type:'Long text',required:false}]}));
+  assert.equal(current.fields[0].level,2);
+  assert.equal(legacy.fields[0].level,0);
+  assert.throws(()=>parseTemplateJson(JSON.stringify({fields:[{id:'c',label:'C',type:'Long text',required:false,level:8}]})),/invalid outline level/);
+});
+
+test('outline level is editable and visually indented in the section review', () => {
+  assert.match(html,/template-field-level-/);
+  assert.match(html,/outlineSelect\\.addEventListener\\('change'/);
+  assert.match(html,/box\\.style\\.marginInlineStart/);
+});
