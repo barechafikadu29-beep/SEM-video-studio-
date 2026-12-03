@@ -6,6 +6,7 @@ const JSZip = require('jszip');
 const { preflightDocxZip } = require('../../docx-zip-preflight.cjs');
 const { guardXmlResources } = require('../xml-resource-guard.cjs');
 const { parseXmlPart } = require('../xml-parser-poc.cjs');
+const { resolveInternalTarget, indexRelationships } = require('../../docx-opc-relationships.cjs');
 
 const OPC_REL_NS = 'http://schemas.openxmlformats.org/package/2006/relationships';
 const CONTENT_TYPES_NS = 'http://schemas.openxmlformats.org/package/2006/content-types';
@@ -105,5 +106,49 @@ test('truncated and random ZIP inputs are rejected with classified errors', () =
     assert.throws(() => preflightDocxZip(bytes), error =>
       error && typeof error.code === 'string'
     );
+  }
+});
+
+
+test('deterministic OPC target mutations never escape the package or leak unclassified errors', () => {
+  const random = seeded(0x4f5043);
+  const segments = [
+    'safe.xml', 'customXml', '.', '..', '%2e%2e', '%2f', '%5c',
+    '%252e%252e', 'a%20b.xml', '%00', 'x:y', '?query', '#bookmark',
+    'https:', '//host', '', 'nested'
+  ];
+  for (let i = 0; i < 300; i++) {
+    const count = 1 + random(4);
+    const target = Array.from({ length: count }, () => segments[random(segments.length)]).join('/');
+    try {
+      const resolved = resolveInternalTarget('word/document.xml', target);
+      assert.ok(typeof resolved === 'string' && resolved.length > 0);
+      assert.ok(!resolved.startsWith('/'));
+      assert.ok(!resolved.includes('\\'));
+      assert.ok(!resolved.includes('%'));
+      assert.ok(!resolved.split('/').includes('..'));
+    } catch (error) {
+      assert.ok(error && typeof error.code === 'string',
+        'OPC target resolution failures must have a stable error code');
+    }
+  }
+});
+
+test('relationship ID indexing rejects malformed and duplicate generated records', () => {
+  const random = seeded(0x52454c);
+  for (let i = 0; i < 100; i++) {
+    const records = Array.from({ length: 1 + random(6) }, (_, j) => ({
+      id: 'r' + random(4),
+      type: 'type/' + j,
+      target: 'part' + j + '.xml'
+    }));
+    try {
+      const index = indexRelationships(records);
+      assert.equal(index.size, records.length);
+      assert.equal(new Set(index.keys()).size, index.size);
+    } catch (error) {
+      assert.ok(error && typeof error.code === 'string',
+        'Relationship index failures must have a stable error code');
+    }
   }
 });
