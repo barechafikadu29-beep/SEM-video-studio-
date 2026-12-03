@@ -60,7 +60,7 @@ test('enforces the default element, aggregate-attribute, attribute-value and tex
   assert.throws(() => guardXmlResources(tooManyElements), { code: 'XML_ELEMENT_LIMIT' });
 
   const attrs = Array.from({ length: 201 }, (_, i) => ' a' + i + '="v"').join('');
-  const repeated = '<x' + attrs + '/>'.repeat(100);
+  const repeated = Array.from({ length: 100 }, () => '<x' + attrs + '/>').join('');
   assert.throws(() => guardXmlResources('<root>' + repeated + '</root>'), {
     code: 'XML_ATTRIBUTE_LIMIT'
   });
