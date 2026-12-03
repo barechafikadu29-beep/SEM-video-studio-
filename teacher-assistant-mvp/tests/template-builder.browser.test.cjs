@@ -205,5 +205,6 @@ test('teacher can correct a detected section outline level before confirming', a
   await page.locator('#reviewedStructure').check();
   await page.locator('#confirmBtn').click();
   await page.locator('#builderCard').waitFor({state:'visible'});
+  assert.match(await page.locator('#dynamicForm .field').first().getAttribute('style'),/margin-inline-start:\s*28px/);
   await page.close();
 });
