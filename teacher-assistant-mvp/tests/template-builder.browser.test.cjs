@@ -107,7 +107,7 @@ test('browser detects nested and multilingual lesson-plan headings while preserv
       '| Guyyaa | Barnoota | Madaallii |',
       '| --- | --- | --- |',
       '| Monday | Science | Questions |'
-    ].join('\\n'))
+    ].join('\n'))
   });
   await page.locator('#analyzeBtn').click();
   await page.locator('#reviewCard').waitFor({ state: 'visible' });
