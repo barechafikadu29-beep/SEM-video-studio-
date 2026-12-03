@@ -36,8 +36,10 @@ async function syntheticDocx() {
 }
 
 test('uses the real parse5 parser and preserves multilingual HTML structure', async () => {
+  const parse5 = await import('parse5');
   const model = await normalizeMammothHtml(
-    '<h1>Lesson</h1><p>Afaan Oromoo: barnoota</p><table><tr><td>የትምህርት</td></tr></table>'
+    '<h1>Lesson</h1><p>Afaan Oromoo: barnoota</p><table><tr><td>የትምህርት</td></tr></table>',
+    { parse: parse5.parse }
   );
   assert.equal(model.document.title, 'Lesson');
   assert.equal(model.blocks.find(block => block.kind === 'paragraph').text, 'Afaan Oromoo: barnoota');
