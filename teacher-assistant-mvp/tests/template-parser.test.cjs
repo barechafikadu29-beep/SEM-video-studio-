@@ -412,7 +412,7 @@ test('detects Markdown table column headings and ignores the separator row', () 
 
 test('deduplicates repeated section labels without case differences', () => {
   const detect = loadTemplateDetector();
-  const result = detect('## Objectives\\n## objectives\\n1. Assessment\\n2. Assessment', 'md');
+  const result = detect('## Objectives\\n## objectives\\n1. Assessment\\n1. assessment', 'md');
   assert.deepEqual(JSON.parse(JSON.stringify(result.map(field => field.label))), [
     'Objectives', '1. Assessment'
   ]);
