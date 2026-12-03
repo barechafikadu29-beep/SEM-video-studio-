@@ -63,14 +63,17 @@ test('parses and merges DOCX header/footer content inside a bounded worker', asy
 
 function libreOfficeFixture() {
   const fixtureDir = path.join(__dirname, 'fixtures');
-  const encoded = [1, 2, 3, 4].map(index =>
-    fs.readFileSync(path.join(fixtureDir, 'libreoffice-two-section.part' + index + '.b64'), 'utf8').trim()
+  const names = [
+    'part1', 'part2a', 'part2b', 'part3', 'part4a', 'part4b'
+  ];
+  const encoded = names.map(name =>
+    fs.readFileSync(path.join(fixtureDir, 'libreoffice-two-section.' + name + '.b64'), 'utf8').trim()
   ).join('');
   const buffer = Buffer.from(encoded, 'base64');
-  assert.equal(buffer.length, 6476);
+  assert.equal(buffer.length, 6503);
   assert.equal(
     crypto.createHash('sha256').update(buffer).digest('hex'),
-    '99a35494aee1cf2b285408e686b00e573d9ee7cbdb742e4498fa436a56fb5f22'
+    '208fc9ba2ca2e203af1ea35c524284d664ee6ac32d2fc43a2976ab3f4446d0cf'
   );
   return buffer;
 }
