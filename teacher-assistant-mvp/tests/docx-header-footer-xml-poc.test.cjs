@@ -1,0 +1,91 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { normalizeHeaderFooterXml } = require('../docx-header-footer-xml-poc.cjs');
+
+const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+function xml(root, body) {
+  return Buffer.from(`<w:${root} xmlns:w="${W}">${body}</w:${root}>`, 'utf8');
+}
+
+test('extracts multilingual header/footer paragraphs and line breaks', () => {
+  const input = xml('hdr',
+    '<w:p><w:r><w:t>TechZone Academy</w:t></w:r></w:p>' +
+    '<w:p><w:r><w:t>Afaan Oromoo አማርኛ</w:t><w:br/><w:t>English</w:t></w:r></w:p>'
+  );
+  const result = normalizeHeaderFooterXml(input, 'header');
+  assert.equal(result.partKind, 'header');
+  assert.deepEqual(result.blocks.map(block => block.text), [
+    'TechZone Academy',
+    'Afaan Oromoo አማርኛ\nEnglish'
+  ]);
+});
+
+test('extracts table rows, cells and nested tables without flattening nested text', () => {
+  const input = xml('ftr',
+    '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Outer cell</w:t></w:r></w:p>' +
+    '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Inner cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>' +
+    '</w:tc><w:tc><w:p><w:r><w:t>Second cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>'
+  );
+  const result = normalizeHeaderFooterXml(input, 'footer');
+  assert.deepEqual(result.blocks.map(block => [block.kind, block.text, block.tableDepth]), [
+    ['table', '', 1],
+    ['table_row', '', 1],
+    ['table_cell', 'Outer cell', 1],
+    ['table', '', 2],
+    ['table_row', '', 2],
+    ['table_cell', 'Inner cell', 2],
+    ['table_cell', 'Second cell', 1]
+  ]);
+});
+
+test('preserves cached field text but never evaluates field instructions', () => {
+  const input = xml('hdr',
+    '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r>' +
+    '<w:r><w:instrText> PAGE </w:instrText></w:r>' +
+    '<w:r><w:t>3</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>'
+  );
+  const result = normalizeHeaderFooterXml(input, 'header');
+  assert.equal(result.blocks[0].text, '3');
+  assert.ok(result.warnings.some(warning => warning.includes('Dynamic field instructions')));
+});
+
+test('replaces embedded drawings and altChunk content with inert placeholders', () => {
+  const input = xml('hdr',
+    '<w:p><w:r><w:drawing><w:docPr descr="Logo"/></w:drawing></w:r></w:p>' +
+    '<w:altChunk r:id="rExternal"/>'
+  );
+  const result = normalizeHeaderFooterXml(input, 'header');
+  assert.ok(result.blocks.some(block => block.kind === 'image_placeholder'));
+  assert.ok(result.blocks.some(block => block.kind === 'unknown'));
+  assert.ok(result.warnings.some(warning => warning.includes('visual')));
+  assert.ok(result.warnings.some(warning => warning.includes('Alternative embedded')));
+});
+
+test('rejects mismatched roots, malformed XML and invalid kind', () => {
+  assert.throws(() => normalizeHeaderFooterXml(xml('hdr', ''), 'footer'), {
+    code: 'INVALID_HEADER_FOOTER_ROOT'
+  });
+  assert.throws(() => normalizeHeaderFooterXml(Buffer.from('<w:hdr>'), 'header'), {
+    code: 'XML_NOT_WELL_FORMED'
+  });
+  assert.throws(() => normalizeHeaderFooterXml(xml('hdr', ''), 'body'), {
+    code: 'INVALID_HEADER_FOOTER_KIND'
+  });
+});
+
+test('enforces block, text and nested-table limits', () => {
+  assert.throws(() => normalizeHeaderFooterXml(xml('hdr',
+    '<w:p><w:r><w:t>Too long</w:t></w:r></w:p>'
+  ), 'header', { limits: { maxTextPerBlock: 3 } }), {
+    code: 'HEADER_FOOTER_BLOCK_TEXT_LIMIT'
+  });
+
+  const nested = '<w:tbl><w:tr><w:tc>' +
+    '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>deep</w:t></w:r></w:p></w:tc></w:tr></w:tbl>' +
+    '</w:tc></w:tr></w:tbl>';
+  assert.throws(() => normalizeHeaderFooterXml(xml('hdr', nested), 'header', {
+    limits: { maxTableDepth: 1 }
+  }), { code: 'HEADER_FOOTER_TABLE_DEPTH_LIMIT' });
+});
