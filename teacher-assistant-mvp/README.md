@@ -123,3 +123,6 @@ The review step now shows a live structure summary (total sections, required/opt
 
 
 The review screen explicitly labels the preview as extracted source text, not the original document layout. It explains that automatic section detection is heuristic: teachers must compare detected fields against their own format, add missing sections and remove false positives before acknowledging review.
+
+
+The teacher's explicit approval also covers the template title and selected language. Both appear in the live review summary, and changing either after acknowledgement clears the approval checkbox and disables confirmation until the teacher reviews the updated settings again.
