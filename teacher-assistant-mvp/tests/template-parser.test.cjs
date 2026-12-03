@@ -480,19 +480,19 @@ test('teacher guidance is editable during review, bounded, exported and rendered
 
 test('detects and preserves nested outline levels for numbered and Markdown headings', () => {
   const detect=loadTemplateDetector();
-  const result=detect(['# Main topic','## Objectives','1. Preparation','1.1 Materials','1.1.1 Teacher resources','2. Activities','2.1 Group work','III. Assessment','A. Reflection'].join('\\n'),'md');
+  const result=detect(['# Main topic','## Objectives','1. Preparation','1.1 Materials','1.1.1 Teacher resources','2. Activities','2.1 Group work','III. Assessment','A. Reflection'].join('\n'),'md');
   assert.deepEqual(JSON.parse(JSON.stringify(result.map(field=>field.level))),[0,1,0,1,2,0,1,1,1]);
 });
 
 test('imports outline levels and defaults older template backups to the main level', () => {
   const start=html.indexOf('function parseTemplateJson(source){');
-  const end=html.indexOf('\\nfunction detect(text,ext){',start);
+  const end=html.indexOf('\nfunction detect(text,ext){',start);
   const safeStart=html.indexOf('function safeText(v){');
-  const safeEnd=html.indexOf('\\nfunction setStatus',safeStart);
+  const safeEnd=html.indexOf('\nfunction setStatus',safeStart);
   const parserSource=html.slice(start,end),safeSource=html.slice(safeStart,safeEnd);
   const parseTemplateJson=vm.runInNewContext(safeSource+`
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
-    `+parserSource+'\\nparseTemplateJson;');
+    `+parserSource+'\nparseTemplateJson;');
   const current=parseTemplateJson(JSON.stringify({fields:[{id:'a',label:'A',type:'Long text',required:true,level:2}]}));
   const legacy=parseTemplateJson(JSON.stringify({fields:[{id:'b',label:'B',type:'Long text',required:false}]}));
   assert.equal(current.fields[0].level,2);
