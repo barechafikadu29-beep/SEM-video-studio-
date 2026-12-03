@@ -116,6 +116,14 @@ function inspectHeaderFooterPart(xmlBuffer, expectedKind, options = {}) {
     for (const child of children(node)) emitUnsupported(child, depth + 1);
   }
 
+  function countParagraphsOutsideNestedTables(node, depth = 0) {
+    if (!node || depth > 80 || node.nodeType !== 1) return 0;
+    if (isWord(node, 'tbl') && depth > 0) return 0;
+    let count = isWord(node, 'p') ? 1 : 0;
+    for (const child of children(node)) count += countParagraphsOutsideNestedTables(child, depth + 1);
+    return count;
+  }
+
   function textOutsideNestedTables(node, depth = 0) {
     if (!node || depth > 80) return '';
     if (isWord(node, 'tbl') && depth > 0) return '';
@@ -166,6 +174,7 @@ function inspectHeaderFooterPart(xmlBuffer, expectedKind, options = {}) {
       for (const cell of children(row)) {
         if (!isWord(cell, 'tc')) continue;
         cellCount += 1;
+        paragraphCount += countParagraphsOutsideNestedTables(cell);
         addBlock('table_cell', textOutsideNestedTables(cell), {
           ...context,
           headerCell: false
