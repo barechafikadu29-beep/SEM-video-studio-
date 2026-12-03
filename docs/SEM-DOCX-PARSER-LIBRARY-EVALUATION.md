@@ -78,13 +78,15 @@ The existing normalized-model validator currently checks the schema and bounded 
 
 - Normalized DOCX model validator: implemented as a schema guard.
 - DOCX parser adapter boundary: implemented with input/output bounds, external file access disabled, inert image conversion, normalized-model validation and tests using a stub converter.
-- Structural HTML normalizer: implemented in `docx-html-normalizer.cjs`; maps headings, paragraphs, lists, tables and cells, preserves Unicode, omits active embedded content, and applies bounded output checks. Its parser is injected for tests; production entry point lazy-loads parse5.
-- Normalizer tests: implemented with synthetic parser trees. The current GitHub Actions run passed all 32 Node tests; these validate mapping logic but do not yet exercise the real parse5 package.
-- The adapter still requires an isolated runtime; Mammoth 1.13.0 and parse5 8.1.1 are not installed, and there is no committed dependency lockfile.
+- Structural HTML normalizer: implemented in `docx-html-normalizer.cjs`; maps headings, paragraphs, lists, tables and cells, preserves Unicode and line breaks, emits image placeholders even when images occur inside paragraphs/cells, omits active embedded content, and applies bounded output checks. The real parse5 parser is injected by the runtime workspace.
+- Isolated parser runtime: added under `teacher-assistant-mvp/docx-parser-runtime/`, with Mammoth 1.13.0, parse5 8.1.1, a generated npm lockfile, worker-thread memory limits, a parent-enforced timeout and a 10 MiB input limit. The worker thread is a resource boundary, **not** an OS-level sandbox; do not expose it to public uploads until a restricted process/container boundary is added.
+- Integration fixtures: a synthetic DOCX is generated during tests and passed through Mammoth, parse5, normalization and schema validation. No real school or student documents are used.
+- CI verification: 29 DOCX-specific tests passed; `npm audit --audit-level=high` reported zero known vulnerabilities; license metadata was present for all locked packages. The existing template-builder workflow also passed separately.
+- The adapter is not yet connected to the teacher upload UI. No public DOCX upload, cloud storage or deployment is enabled.
 - Actual DOCX ZIP/XML extraction from a real Word file: **not implemented**.
 - Parser worker/service, dependency, upload API, cloud storage and teacher DOCX review UI: **not implemented**.
 - The existing template builder still supports TXT, Markdown and CSV only, with browser-local storage.
 
 ## Next engineering task
 
-Create an isolated Node parser workspace, install and pin Mammoth 1.13.0 plus parse5 8.1.1 with a generated lockfile and dependency audit, then run the normalizer against the real parse5 implementation. Add synthetic DOCX fixtures and run the release gates above. Do not enable DOCX in the file input until those gates pass.
+Next, add archive-bomb/path-traversal and timeout fixtures, test DOCX files produced by multiple office suites, and move the worker into a restricted process/container with no network or secrets. Add the teacher review UI only after those gates pass. Do not enable DOCX in the file input yet.
