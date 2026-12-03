@@ -122,3 +122,62 @@ test('enforces normalized model block and text limits', () => {
     code: 'BLOCK_TEXT_LIMIT'
   });
 });
+
+
+function repeatedHeaderMetadata(sectionCount, headerBlocks) {
+  return {
+    sectionWarnings: [],
+    sectionMap: {
+      sections: Array.from({ length: sectionCount }, (_, sectionIndex) => ({
+        sectionIndex,
+        references: [{
+          kind: 'header',
+          variant: 'default',
+          relationshipId: 'rShared',
+          partName: 'word/header1.xml'
+        }]
+      })),
+      warnings: []
+    },
+    headerFooterParts: [{
+      partName: 'word/header1.xml',
+      kind: 'header',
+      warnings: [],
+      blocks: headerBlocks
+    }]
+  };
+}
+
+test('keeps body blocks first and appends section header/footer blocks in section order', () => {
+  const input = repeatedHeaderMetadata(200, [
+    { id: 'p0', kind: 'paragraph', text: 'Shared header', order: 0 }
+  ]);
+  const merged = mergeHeaderFooterBlocks(model(), input);
+  assert.equal(merged.blocks[0].id, 'body-0');
+  assert.equal(merged.blocks[1].sectionIndex, 0);
+  assert.equal(merged.blocks[3].sectionIndex, 1);
+  assert.equal(merged.blocks[merged.blocks.length - 1].sectionIndex, 199);
+  assert.equal(merged.blocks.length, 401);
+  assert.equal(validateDocxModel(merged), true);
+});
+
+test('rejects large repeated headers when merged block count exceeds the model limit', () => {
+  const manyBlocks = Array.from({ length: 50 }, (_, i) => ({
+    id: 'p' + i,
+    kind: 'paragraph',
+    text: 'line ' + i,
+    order: i
+  }));
+  assert.throws(
+    () => mergeHeaderFooterBlocks(model(), repeatedHeaderMetadata(200, manyBlocks)),
+    { code: 'BLOCK_LIMIT_EXCEEDED' }
+  );
+});
+
+test('rejects large repeated header text when merged total text exceeds the model limit', () => {
+  const largeText = [{ id: 'large', kind: 'paragraph', text: 'x'.repeat(6000), order: 0 }];
+  assert.throws(
+    () => mergeHeaderFooterBlocks(model(), repeatedHeaderMetadata(200, largeText)),
+    { code: 'TOTAL_TEXT_LIMIT' }
+  );
+});
