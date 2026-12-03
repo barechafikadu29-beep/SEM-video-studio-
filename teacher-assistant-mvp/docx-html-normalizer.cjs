@@ -123,7 +123,7 @@ function createHtmlNormalizer({ parse } = {}) {
       if (!node || depth > 80) return '';
       const tag = tagOf(node);
       if (tag === 'table' && depth > 0) return '';
-      if (tag === 'br') return '\\n';
+      if (tag === 'br') return '\n';
       if (tag && IGNORED_SUBTREES.has(tag)) return '';
       if (typeof node.value === 'string') return node.value;
       return childrenOf(node).map(child => textOutsideNestedTables(child, depth + 1)).join('');
