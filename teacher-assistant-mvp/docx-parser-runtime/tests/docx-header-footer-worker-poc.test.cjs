@@ -80,3 +80,22 @@ test('rejects invalid inputs and unsafe worker limit settings before spawning', 
     maxInputBytes: 5
   }), { code: 'INPUT_LIMIT_EXCEEDED' });
 });
+
+
+test('enforces XML part byte limits inside the isolated worker', async () => {
+  await assert.rejects(
+    parseDocxHeaderFooterBufferInWorker(await archive(), bodyModel(), {
+      maxXmlBytes: 10
+    }),
+    { code: 'XML_SIZE_LIMIT' }
+  );
+});
+
+test('rejects unsafe heap and stack budget values before spawning', async () => {
+  await assert.rejects(
+    parseDocxHeaderFooterBufferInWorker(await archive(), bodyModel(), {
+      maxOldGenerationSizeMb: 16
+    }),
+    { code: 'INVALID_WORKER_LIMITS' }
+  );
+});
