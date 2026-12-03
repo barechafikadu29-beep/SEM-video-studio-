@@ -16,6 +16,7 @@ You can also choose **Try sample format** to explore the flow without preparing 
 - The template builder currently parses only TXT, Markdown and CSV files up to 1 MB.
 - It detects headings, simple bullet labels and labels ending with a colon; CSV uses the first row as field labels.
 - Detection is heuristic. Review and correct every field before confirming.
+- The review step shows a temporary preview of the uploaded text; the preview is cleared when the structure is confirmed, and the original text is not saved in the template record.
 - It saves template structure and plans in the current browser's local storage only.
 - JSON export is available; it is not an export back into the original DOCX/PDF/XLSX layout.
 - DOCX, PDF, XLSX/XLS, PPTX, ODT, scanned-image OCR, cloud sync, organization libraries, sharing, authentication and server-side file scanning are not implemented.
