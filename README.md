@@ -32,6 +32,7 @@ SEM Studio is a planned, open and maintainable workspace for teachers and educat
 - docs/PRIVACY_AND_SECURITY.md — privacy and security safeguards.
 - docs/EXISTING_WORK_RECONCILIATION.md — preserve and verify earlier prototype and Supabase work.
 - docs/REFERENCE_ARCHITECTURE.md — proposed modular architecture and data/security boundaries.
+- docs/PROTOTYPE_AUDIT.md — static review of the current local lesson planner.
 - SEM-Studio-Online.zip — uploaded browser prototype archive; not yet validated.
 - SEM-Video-Studio-Starter.zip — uploaded planning/content starter archive; not yet validated.
 
