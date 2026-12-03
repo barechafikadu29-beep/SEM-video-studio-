@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>SEM | Bring Your Own Lesson-Plan Format</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#15263e;--line:#30445f;--txt:#eff5ff;--muted:#a9bad0;--gold:#f4bd50;--blue:#254467}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1220,#14243a);color:var(--txt);font:15px/1.5 system-ui,Segoe UI,Arial}.wrap{max-width:1050px;margin:auto;padding:22px}.brand{color:var(--gold);font-weight:900;letter-spacing:1px}.muted{color:var(--muted)}h1{font-size:clamp(24px,4vw,34px);margin:5px 0 14px}h2{font-size:19px;margin:0 0 12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}.notice{background:#332d1d;border:1px solid #6a5831;color:#f6dda4;padding:12px;border-radius:10px;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:12px;color:var(--muted);font-weight:700}.field input,.field textarea,.field select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#0b1728;color:white;font:inherit}.field textarea{min-height:100px}.full{grid-column:1/-1}.btn{border:0;border-radius:8px;padding:10px 14px;background:var(--gold);color:#172238;font-weight:800;cursor:pointer}.btn.alt{background:var(--blue);border:1px solid var(--line);color:white}.btn:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.item{border:1px solid var(--line);padding:12px;border-radius:9px;margin:10px 0}.item-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.pill{font-size:11px;background:#263b58;padding:3px 8px;border-radius:20px;color:#d9e7f8}.status{min-height:24px;color:#b9e8c5}.hidden{display:none!important}.field-card{display:grid;grid-template-columns:1.5fr 1fr auto;gap:8px;align-items:end}.field-card .field{margin:4px 0}.field-card input,.field-card select{min-width:0}.output{white-space:pre-wrap;background:#0b1728;border:1px solid var(--line);border-radius:8px;padding:14px;min-height:80px}.footer{text-align:center;color:#7f91a8;font-size:11px;margin:25px}
+@media(max-width:700px){.wrap{padding:12px}.grid,.field-card{grid-template-columns:1fr}.card{padding:14px}}
+</style>
+</head>
+<body><main class="wrap">
+<div class="brand">SEM • LEARN • LAUGH • GROW</div>
+<h1>Bring Your Own Lesson-Plan Format</h1>
+<p class="muted">Upload a template, review the sections SEM detects, and create a planning form that follows your structure.</p>
+<div class="notice"><b>Early Phase A prototype.</b> This version safely reads plain text (.txt), Markdown (.md) and CSV (.csv) in this browser. DOCX, PDF, Excel, PowerPoint, scanned-image OCR and exact-layout export are not enabled yet. Files are processed locally and are not uploaded to a server. Do not upload confidential documents or student-identifying information.</div>
+<section class="card">
+<h2>1. Choose your template</h2>
+<div class="field"><label for="templateFile">Template file (.txt, .md or .csv)</label><input id="templateFile" type="file" accept=".txt,.md,.csv,text/plain,text/markdown,text/csv"></div>
+<div class="grid">
+<div class="field"><label for="templateName">Template name</label><input id="templateName" placeholder="e.g. My school lesson plan"></div>
+<div class="field"><label for="templateLanguage">Template language</label><select id="templateLanguage"><option>English</option><option>Afaan Oromoo</option><option>Amharic</option><option>Tigrigna</option><option>Other / multilingual</option></select></div>
+</div>
+<div class="field"><label><input id="permission" type="checkbox"> I confirm I have permission to use this template.</label></div>
+<div class="actions"><button class="btn" id="analyzeBtn" disabled>Read and detect sections</button><button class="btn alt" id="sampleBtn" type="button">Try sample format</button></div>
+<div id="fileStatus" class="status" role="status" aria-live="polite"></div>
+</section>
+<section class="card hidden" id="reviewCard">
+<h2>2. Review and correct the detected structure</h2>
+<p class="muted">Edit section names, choose field types, reorder sections, or add/remove fields. This preview is your confirmation step; SEM will use only the structure you approve.</p>
+<div class="field"><label for="detectedTitle">Template title</label><input id="detectedTitle"></div>
+<div id="fieldList"></div>
+<div class="actions"><button class="btn alt" id="addFieldBtn" type="button">＋ Add section</button><button class="btn" id="confirmBtn" type="button">Confirm this structure</button></div>
+</section>
+<section class="card hidden" id="builderCard">
+<h2>3. Complete your custom lesson plan</h2>
+<p class="muted" id="confirmedSummary"></p>
+<form id="dynamicForm"></form>
+<div class="actions"><button class="btn" id="savePlanBtn" type="button">Save plan in this browser</button><button class="btn alt" id="exportPlanBtn" type="button">Export plan JSON</button><button class="btn alt" id="printBtn" type="button">Print</button></div>
+<div id="planStatus" class="status" role="status" aria-live="polite"></div>
+</section>
+<section class="card">
+<h2>My saved custom plans</h2>
+<div id="savedPlans" class="muted">No custom plans saved yet.</div>
+<p class="muted" style="font-size:12px">Saved data remains in this browser on this device. Export backups regularly. This prototype does not provide cloud sync or school sharing.</p>
+</section>
+<div class="footer">SEM Template Builder • Phase A limited prototype • Teacher-approved structure</div>
+</main>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const TEMPLATE_KEY='sem_template_builder_template_v1';
+const PLANS_KEY='sem_template_builder_plans_v1';
+let fields=[], template={}, currentValues={};
+const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
+function safeText(v){return String(v??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').slice(0,5000)}
+function setStatus(id,msg){$(id).textContent=msg}
+function parseCsv(text){
+ const rows=[];let row=[],cell='',quoted=false;
+ for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++}else if(c==='"'){quoted=!quoted}else if(c===','&&!quoted){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(x=>x.trim()))rows.push(row);row=[];cell=''}else cell+=c}
+ if(quoted)throw new Error('The CSV appears to have an unclosed quotation mark. Please correct the file and try again.');
+ row.push(cell);if(row.some(x=>x.trim()))rows.push(row);return rows;
+}
+function detect(text,ext){
+ let labels=[];
+ if(ext==='csv'){
+  const rows=parseCsv(text);if(!rows.length)throw new Error('The CSV file is empty.');
+  labels=rows[0].map(x=>x.trim()).filter(Boolean);
+ }else{
+  const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  for(const line of lines){
+   let m=line.match(/^#{1,6}\s+(.+)$/)||line.match(/^[-*•]\s+(.+)$/);
+   if(m)labels.push(m[1].trim());
+   else if(line.length<=120&&/[:：]$/.test(line))labels.push(line.replace(/[:：]$/,'').trim());
+  }
+  if(!labels.length)labels=lines.filter(x=>x.length<=100).slice(0,20).map(x=>x.replace(/[:：]$/,''));
+ }
+ labels=[...new Set(labels.map(safeText).filter(Boolean))].slice(0,60);
+ if(!labels.length)throw new Error('No clear section labels were detected. Try a template with headings (for example, ## Objectives) or labels ending in a colon (Objectives:). You can also add sections manually.');
+ return labels.map((label,i)=>({id:'f'+(i+1),label,type:'Long text',required:false}));
+}
+function renderFields(){
+ const host=$('fieldList');host.replaceChildren();
+ fields.forEach((f,i)=>{
+  const box=document.createElement('div');box.className='item field-card';
+  const name=document.createElement('div');name.className='field';const lab=document.createElement('label');lab.textContent='Section / field label';const input=document.createElement('input');input.value=f.label;input.maxLength=140;input.addEventListener('input',()=>f.label=input.value);name.append(lab,input);
+  const typ=document.createElement('div');typ.className='field';const tl=document.createElement('label');tl.textContent='Answer type';const select=document.createElement('select');allowedTypes.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;select.append(o)});select.value=f.type;select.addEventListener('change',()=>f.type=select.value);typ.append(tl,select);
+  const controls=document.createElement('div');controls.className='actions';const req=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=f.required;cb.addEventListener('change',()=>f.required=cb.checked);req.append(cb,document.createTextNode(' Required'));
+  const up=document.createElement('button');up.type='button';up.className='btn alt';up.textContent='↑';up.setAttribute('aria-label','Move section up');up.disabled=i===0;up.addEventListener('click',()=>{[fields[i-1],fields[i]]=[fields[i],fields[i-1]];renderFields()});
+  const down=document.createElement('button');down.type='button';down.className='btn alt';down.textContent='↓';down.setAttribute('aria-label','Move section down');down.disabled=i===fields.length-1;down.addEventListener('click',()=>{[fields[i+1],fields[i]]=[fields[i],fields[i+1]];renderFields()});
+  const del=document.createElement('button');del.type='button';del.className='btn alt';del.textContent='Remove';del.addEventListener('click',()=>{fields.splice(i,1);renderFields()});
+  controls.append(req,up,down,del);box.append(name,typ,controls);host.append(box);
+ });
+}
+function startReview(name,lang,detected){template={name:name||'My lesson-plan template',language:lang||'English',sourceFormat:'sample',version:1};fields=detected; $('detectedTitle').value=template.name;renderFields();$('reviewCard').classList.remove('hidden');$('builderCard').classList.add('hidden');setStatus('fileStatus','Structure detected. Please review every section before confirming.')}
+$('templateFile').addEventListener('change',()=>{$('analyzeBtn').disabled=!$('templateFile').files.length;setStatus('fileStatus','')});
+$('analyzeBtn').addEventListener('click',async()=>{
+ try{if(!$('permission').checked)throw new Error('Please confirm that you have permission to use this template.');
+ const file=$('templateFile').files[0];if(!file)throw new Error('Choose a template file first.');
+ if(file.size>1024*1024)throw new Error('This prototype accepts files up to 1 MB.');
+ const ext=(file.name.split('.').pop()||'').toLowerCase();if(!['txt','md','csv'].includes(ext))throw new Error('This prototype currently supports only TXT, Markdown and CSV. DOCX, PDF, XLSX, PPTX, ODT and image OCR are planned, not yet available.');
+ const text=await file.text();if(!text.trim())throw new Error('The selected file is empty.');
+ const detected=detect(text,ext);startReview($('templateName').value||file.name.replace(/\.[^.]+$/,''),$('templateLanguage').value,detected);template.sourceFormat=ext;template.sourceFileName=file.name;template.sourceText=text;
+ }catch(e){setStatus('fileStatus',e.message||'Could not read this template.')}
+});
+$('sampleBtn').addEventListener('click',()=>{if(!$('permission').checked){setStatus('fileStatus','Confirm that you have permission to use the sample format.');return}
+ $('templateName').value='Sample school lesson plan';startReview('Sample school lesson plan','English',['Date:','Grade and section:','Subject:','Unit and topic:','Learning outcomes:','Teaching and learning materials:','Lesson introduction:','Teacher activities:','Learner activities:','Assessment:','Reflection:'].map((label,i)=>({id:'f'+(i+1),label:label.replace(/:$/,''),type:'Long text',required:i<5})))});
+$('addFieldBtn').addEventListener('click',()=>{fields.push({id:'f'+(fields.length+1)+'-'+Date.now(),label:'New section',type:'Long text',required:false});renderFields()});
+$('confirmBtn').addEventListener('click',()=>{
+ fields=fields.map((f,i)=>({...f,label:safeText(f.label).trim(),id:f.id||'f'+i})).filter(f=>f.label);
+ if(!fields.length){setStatus('fileStatus','Add at least one section before confirming.');return}
+ template.name=safeText($('detectedTitle').value).trim()||'My lesson-plan template';template.language=$('templateLanguage').value;template.fields=fields;template.confirmedAt=new Date().toISOString();
+ try{localStorage.setItem(TEMPLATE_KEY,JSON.stringify(template))}catch(e){setStatus('fileStatus','Could not save template structure in this browser.');return}
+ renderDynamicForm();$('builderCard').classList.remove('hidden');$('confirmedSummary').textContent=template.name+' • '+fields.length+' fields • '+template.language;setStatus('fileStatus','Template structure confirmed and saved in this browser.');$('builderCard').scrollIntoView({behavior:'smooth'});
+});
+function renderDynamicForm(){
+ const form=$('dynamicForm');form.replaceChildren();currentValues={};
+ fields.forEach((f,i)=>{
+  const wrap=document.createElement('div');wrap.className='field';const label=document.createElement('label');label.textContent=f.label+(f.required?' *':'');label.htmlFor='answer-'+i;let input;
+  if(f.type==='Long text'){input=document.createElement('textarea')}
+  else if(f.type==='Checkbox'){input=document.createElement('input');input.type='checkbox'}
+  else{input=document.createElement('input');input.type=f.type==='Number'?'number':f.type==='Date'?'date':'text'}
+  input.id='answer-'+i;input.name=f.id;if(f.required)input.required=true;input.addEventListener('input',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});input.addEventListener('change',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});wrap.append(label,input);form.append(wrap);
+ });
+}
+function collectValues(){const out={};fields.forEach((f,i)=>{const el=$('answer-'+i);out[f.id]=f.type==='Checkbox'?el.checked:el.value});return out}
+function getPlans(){try{const x=JSON.parse(localStorage.getItem(PLANS_KEY)||'[]');return Array.isArray(x)?x:[]}catch(e){return []}}
+$('savePlanBtn').addEventListener('click',()=>{
+ if(!$('dynamicForm').reportValidity())return;
+ const plan={id:'plan-'+Date.now(),templateName:template.name,templateVersion:template.version||1,language:template.language,fields:fields.map(f=>({...f})),values:collectValues(),savedAt:new Date().toISOString()};
+ try{const plans=getPlans();plans.unshift(plan);localStorage.setItem(PLANS_KEY,JSON.stringify(plans));setStatus('planStatus','Plan saved in this browser.');renderSaved()}catch(e){setStatus('planStatus','Could not save. Browser storage may be full. Export your work or remove old local data.')}
+});
+$('exportPlanBtn').addEventListener('click',()=>{
+ const data={template,plan:{templateName:template.name,templateVersion:template.version||1,language:template.language,fields,values:collectValues(),exportedAt:new Date().toISOString()}};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='SEM-custom-lesson-plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$('printBtn').addEventListener('click',()=>window.print());
+function renderSaved(){
+ const host=$('savedPlans');host.replaceChildren();const plans=getPlans();if(!plans.length){host.textContent='No custom plans saved yet.';return}
+ plans.slice(0,30).forEach(p=>{const item=document.createElement('div');item.className='item';const title=document.createElement('b');title.textContent=p.templateName||'Custom lesson plan';const meta=document.createElement('div');meta.className='muted';meta.textContent=(p.language||'')+' • '+new Date(p.savedAt).toLocaleString();item.append(title,meta);host.append(item)});
+}
+renderSaved();
+})();
+</script></body></html>
