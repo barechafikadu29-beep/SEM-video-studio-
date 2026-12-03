@@ -39,9 +39,9 @@ function parseRelationshipsXml(xmlBuffer, options = {}) {
       fail('RELATIONSHIP_LIMIT', 'OPC relationship set exceeds its supported limit.');
     }
 
-    const id = child.getAttribute('Id');
-    const type = child.getAttribute('Type');
-    const target = child.getAttribute('Target');
+    const id = child.getAttribute('Id') || '';
+    const type = child.getAttribute('Type') || '';
+    const target = child.getAttribute('Target') || '';
     const targetMode = child.hasAttribute('TargetMode')
       ? child.getAttribute('TargetMode')
       : undefined;
