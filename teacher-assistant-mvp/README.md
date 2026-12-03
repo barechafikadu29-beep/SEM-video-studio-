@@ -44,3 +44,6 @@ The product architecture and truthful format capability matrix are documented in
 
 
 The browser prototype now accepts a header-only CSV as a reusable template definition, restores the teacher-approved structure after a page reload, and retains at most the 100 most recent locally saved lesson plans. It does not persist the uploaded source preview or sync local data between devices. The template builder CI check passed in runs #70 and #71: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47121635931 and https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47121716058.
+
+
+The experimental OOXML section/relationship XML pipeline now has synthetic coverage for ordered section boundaries, Strict and Transitional namespaces, header/footer variants, relationship mapping, shared parts, malformed metadata, external-target rejection and traversal rejection. Latest DOCX runtime CI run #148 passed all 164 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47122282334. This pipeline remains a development proof-of-concept, not production upload support.
