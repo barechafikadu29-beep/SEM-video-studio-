@@ -1,0 +1,58 @@
+# SEM Master Platform Architecture
+
+Document version 0.1 | Planning baseline | 2026-12-03
+
+SEM (Smart Education Media), brand line **LEARN • LAUGH • GROW**, is intended as an international, multilingual education ecosystem. Ethiopia is a starting context, not a geographic limit. Initial languages are English, Afaan Oromoo, Amharic and Tigrigna, with extensibility for more languages and curricula.
+
+## Product principles
+
+- Teacher-first: support teachers before, during and after lessons without replacing professional judgment or imposing one teaching method.
+- Evidence-informed, inclusive, culturally responsive, accessible and low-bandwidth capable.
+- Human oversight for consequential decisions, sensitive actions and public publishing.
+- Privacy, child safeguarding, data minimization and least-privilege access by design.
+- Modular, interoperable, maintainable and cost-conscious.
+
+## Product divisions
+
+1. **Intelligent Teaching Assistant:** teacher-controlled lesson planning, differentiation, resources, classroom activities, assessment, feedback, reflection and learning-gap support across the complete lesson cycle. Teachers retain control over pedagogy, language, subject and context.
+2. **School Experience Hub:** lessons, peer observation, professional learning, projects, clubs, meetings, events, announcements, records, communication and teacher/student voice. Improvement loop: voice → evidence → action → review.
+3. **Teacher Network:** future cross-school staffing, substitute teaching, remote teaching, tutoring and collaboration. Matching may consider subject, grade, curriculum, qualifications, language, experience, location, time zone, availability and mode. Verification, school approval, clear terms, compensation, attendance, feedback, dispute handling and country-specific legal/safeguarding checks are required.
+4. **Intelligent Scheduling:** coordinate classes, subjects, teachers, rooms, facilities, tutoring, online lessons, exams, meetings and events; handle constraints, conflicts, substitutions, notifications and time zones with human approval.
+5. **Virtual Classroom:** future live audio/video, chat, whiteboard, screen sharing, quizzes, assignments, polls, attendance, moderation and classroom controls. Design for low bandwidth, audio-first and asynchronous learning; prioritize child safety.
+6. **School Management:** organization workspaces, staff, classes, subjects, learner groups, rooms, calendars, roles, memberships, communication, planning and reports, adopted incrementally.
+7. **Media Studio:** multilingual scripts, translations, narration, visuals, animations, presentations, stories and video plans; transform teacher-provided materials into varied learning media with review, approval, versioning and controlled publishing.
+8. **Challenge & Rewards:** competitions for students, teachers, schools and teams across academic, innovation, science, technology, creativity, arts, languages, sports and community themes. Define eligibility, registration, submissions, deadlines, judging criteria, qualified judges, verification, results, rewards and appeals. Rewards may include cash, scholarships, certificates, medals, equipment, resources, training, internships, jobs and recognition. Funding may come from sponsors, schools, grants, donations and approved SEM allocations. Safeguards: no pay-to-win, transparent rules/funding, conflict management, privacy/consent, moderation, verified prizes and independent judging.
+
+## Identity and workspaces
+
+One person identity with a personal workspace and memberships in multiple schools, organizations and projects. Organizations approve local memberships and roles; platform administrators manage global rules. Potential roles: Platform Administrator, Organization Owner, School Administrator, Director, Department Head, Teacher, Student, Parent, Competition Organizer, Judge, Sponsor/Partner and Support. Enforce least privilege, workspace-scoped permissions, separation of personal and institutional records and audit logs.
+
+## Business model
+
+A free foundation with optional individual Pro and institutional subscriptions. Potential additional revenue: disclosed network fees, tutoring, professional development, training, specialist services, resources, media services, sponsorships and grants. Do not undermine access to essential teaching and safeguarding functions.
+
+## Technical governance
+
+Confirm the stack only after inspecting the existing repository, prototype, database and deployment. Use modular interfaces and versioned APIs, tenant isolation, server-side authorization, secure authentication, scoped roles, audit logs, backups and tested recovery. Review migrations; never make destructive changes without backup and explicit approval. Apply data minimization, retention, consent, child safeguarding and jurisdiction-aware review. Support localization, accessibility and low bandwidth. Validate AI outputs, retain context/source awareness, moderate and require human review for consequential outputs. Use tests, monitoring, incident response, staged releases and rollback. Never expose passwords, tokens, private credentials, service-role keys or sensitive learner data.
+
+## Phased roadmap
+
+1. Foundation: inspect and preserve repository/prototype; document requirements, risks, roles, data flows, environments, backups and release process.
+2. Teacher-first MVP: pilot lesson-cycle support and teacher-controlled content creation/review.
+3. School foundation: organization workspaces, memberships, roles and selected school workflows.
+4. Teacher Network pilot: narrow safeguarded use case in a defined jurisdiction.
+5. Challenge & Rewards pilot: transparent competition with verified judging and prizes.
+6. Virtual Classroom and integrations after safety, connectivity, operations and cost validation.
+7. International expansion country by country, localizing curricula, languages, policies, payments and support.
+
+## Continuous improvement
+
+Capture new ideas with origin, intended users and problem. Assess value, feasibility, cost, dependencies, risks and mission fit. Track Proposed, Approved, Deferred, Under Test, Rejected or Released. Update architecture and roadmap for approved ideas; preserve version history. Software, AI models, curricula, translations, security rules and content must be versioned, tested, reversible and transparent. Consequential changes require authorized human approval. Clearly distinguish proposed, planned, in-development, testing and released capabilities.
+
+## Current implementation status
+
+The known project is early-stage and includes a media-studio prototype. This architecture describes intended direction, not confirmed production features. AI generation, translation, voice/video rendering and social publishing integrations require inspection and verification. Teacher Network, scheduling, virtual classroom, school management and Challenge & Rewards are not confirmed implemented. Before changes, inspect code and database, preserve existing data, back up, and make small reversible changes. Avoid destructive imports and migrations.
+
+## Planning note
+
+This is a living planning baseline, not a legal compliance certification, final technical specification or claim that all capabilities are available. Validate country-specific legal, privacy, education, employment, payment and child-protection requirements before launch.
