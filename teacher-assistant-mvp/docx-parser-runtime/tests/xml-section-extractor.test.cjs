@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { extractSectionDescriptors } = require('../xml-section-extractor.cjs');
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
-const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
+const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
 function documentXml(body) {
   return Buffer.from(
@@ -44,7 +44,7 @@ test('extracts ordered paragraph and final-body section properties', () => {
 
 test('supports strict WordprocessingML and relationship namespaces', () => {
   const strictW = 'http://purl.oclc.org/ooxml/wordprocessingml/main';
-  const strictR = 'http://purl.oclc.org/ooxml/officeDocument/relationships/';
+  const strictR = 'http://purl.oclc.org/ooxml/officeDocument/relationships';
   const xml = Buffer.from(
     '<d:document xmlns:d="' + strictW + '" xmlns:x="' + strictR + '">' +
     '<d:body><d:sectPr><d:headerReference d:type="even" x:id="header_1"/>' +
