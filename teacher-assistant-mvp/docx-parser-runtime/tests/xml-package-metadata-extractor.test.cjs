@@ -59,6 +59,18 @@ test('resolves the main document part from package relationship and content type
   });
 });
 
+test('requires an explicit override for the main document content type', () => {
+  const root = rootRelationships(
+    '<Relationship Id="rDoc" Type="' + OFFICE_REL + '" Target="word/document.xml"/>'
+  );
+  const types = contentTypes(
+    '<Default Extension="xml" ContentType="' + DOCX_MAIN_CONTENT_TYPE + '"/>'
+  );
+  assert.throws(() => resolveMainDocumentPart(root, types), {
+    code: 'MISSING_MAIN_DOCUMENT_CONTENT_TYPE_OVERRIDE'
+  });
+});
+
 test('supports strict officeDocument relationship type', () => {
   const strictOfficeRel =
     'http://purl.oclc.org/ooxml/officeDocument/relationships/officeDocument';
