@@ -159,12 +159,28 @@ function normalizeHeaderFooterXml(xmlBuffer, expectedKind, options = {}) {
     }
   }
 
+  function wordAttribute(element, localName) {
+    if (!element || !element.attributes) return null;
+    for (let i = 0; i < element.attributes.length; i++) {
+      const attribute = element.attributes.item(i);
+      if (attribute.localName === localName && WORD_NAMESPACES.has(attribute.namespaceURI)) {
+        return attribute.value;
+      }
+    }
+    return null;
+  }
+
+  function onOffEnabled(element) {
+    const value = wordAttribute(element, 'val');
+    return value === null || !['0', 'false', 'off', 'no'].includes(String(value).toLowerCase());
+  }
+
   function isHeaderRow(row) {
     const properties = elementChildren(row).find(child =>
       isWord(child, 'trPr')
     );
     return Boolean(properties && elementChildren(properties).some(child =>
-      isWord(child, 'tblHeader')
+      isWord(child, 'tblHeader') && onOffEnabled(child)
     ));
   }
 
