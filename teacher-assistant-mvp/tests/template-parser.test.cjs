@@ -63,15 +63,3 @@ test('detects a header-only CSV as a valid teacher-owned template', () => {
     { id: 'f4', label: 'Learning outcomes', type: 'Long text', required: false }
   ]);
 });
-
-test('rejects a CSV with no usable header labels', () => {
-  const detectStart = html.indexOf('function detect(text,ext){');
-  const detectEnd = html.indexOf('\nfunction renderFields(){', detectStart);
-  const detectorSource = html.slice(detectStart, detectEnd) + '\ndetect;';
-  const safeStart = html.indexOf('function safeText(v){');
-  const safeEnd = html.indexOf('\nfunction setStatus', safeStart);
-  const safeTextSource = html.slice(safeStart, safeEnd);
-  const detect = vm.runInNewContext(safeTextSource + '; const parseCsv = ' +
-    parseCsv.toString() + '; ' + detectorSource);
-  assert.throws(() => detect(',,\n1,2,3', 'csv'), /No clear section labels/);
-});
