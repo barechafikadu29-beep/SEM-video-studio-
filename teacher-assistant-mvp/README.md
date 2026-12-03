@@ -132,3 +132,8 @@ During review, the selected template language is kept synchronized with the save
 
 
 Lesson-plan structure detection recognizes Markdown headings, numbered and nested outline headings, Roman-numeral and lettered headings, colon-terminated labels, common English/Afaan Oromoo/Amharic section names, CSV header rows and Markdown table column headings. Detection is heuristic: it preserves outline numbering in section labels, removes exact/case-only duplicates, recognizes week/day headings in English, Afaan Oromoo and Amharic (including common weekday names), and caps detected fields at 60. Teachers must still compare, edit, reorder, add or remove detected sections before approval. This does not claim full semantic understanding or faithful conversion of the source document.
+
+
+### Optional teacher guidance for each lesson-plan section
+
+Teachers can now attach a short optional instruction or prompt to each section while reviewing a custom template. Guidance is limited to 300 characters, edited as plain text, included in JSON template backups and local saved plans, and displayed beside the matching response field when completing a lesson plan. Older backups and locally saved templates without guidance remain compatible. This helps teachers preserve school-specific instructions without forcing a single lesson-plan format.
