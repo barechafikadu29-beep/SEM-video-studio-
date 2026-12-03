@@ -1,0 +1,66 @@
+name: Check SEM DOCX parser runtime
+
+on:
+  push:
+    branches:
+      - sem-development
+    paths:
+      - "teacher-assistant-mvp/docx-parser-runtime/**"
+      - "teacher-assistant-mvp/docx-*.cjs"
+      - "teacher-assistant-mvp/tests/docx-*.test.cjs"
+      - ".github/workflows/check-docx-parser-runtime.yml"
+  pull_request:
+    branches:
+      - sem-development
+
+permissions:
+  contents: write
+
+jobs:
+  docx-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: teacher-assistant-mvp/docx-parser-runtime/package-lock.json
+      - name: Generate or refresh the npm lockfile
+        working-directory: teacher-assistant-mvp/docx-parser-runtime
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Install exact locked dependencies
+        working-directory: teacher-assistant-mvp/docx-parser-runtime
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Audit dependencies
+        working-directory: teacher-assistant-mvp/docx-parser-runtime
+        run: npm audit --audit-level=high
+      - name: Check dependency license metadata
+        working-directory: teacher-assistant-mvp/docx-parser-runtime
+        run: |
+          node - <<'NODE'
+          const lock = require('./package-lock.json');
+          const missing = Object.entries(lock.packages || {})
+            .filter(([name, item]) => name && !item.license)
+            .map(([name]) => name);
+          if (missing.length) {
+            console.error('Missing license metadata:', missing.join(', '));
+            process.exit(1);
+          }
+          console.log('License metadata present for all locked packages.');
+          NODE
+      - name: Run DOCX parser tests
+        working-directory: teacher-assistant-mvp/docx-parser-runtime
+        run: npm test
+      - name: Commit generated lockfile on development branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/sem-development'
+        run: |
+          if ! git diff --quiet -- teacher-assistant-mvp/docx-parser-runtime/package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add teacher-assistant-mvp/docx-parser-runtime/package-lock.json
+            git commit -m "chore: lock SEM DOCX parser dependencies"
+            git push origin HEAD:sem-development
+          fi
