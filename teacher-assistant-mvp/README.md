@@ -117,3 +117,6 @@ Preview initialization now receives the detected source format before rendering.
 
 
 Before approval, the template builder now warns about blank section labels, duplicate labels (case-insensitive), unsupported answer types and templates exceeding 60 sections. It keeps the teacher in the review step until these issues are corrected instead of silently dropping blank fields. The add-section control also enforces the same 60-section limit.
+
+
+The review step now shows a live structure summary (total sections, required/optional counts and answer-type counts). Approval is disabled until the teacher checks an explicit review acknowledgement after comparing the proposed structure with the original format. Editing a section label, answer type or required flag clears that acknowledgement and requires another review. Adding, removing or reordering fields also resets the review state.
