@@ -44,6 +44,20 @@ test('preflights required DOCX parts and bounded ZIP metadata', async () => {
   assert.throws(() => preflightDocxZip(buffer, { maxTotalUncompressedBytes: 100 }), {
     code: 'ZIP_TOTAL_SIZE_LIMIT'
   });
+  assert.throws(() => preflightDocxZip(buffer, { maxCompressionRatio: 1 }), {
+    code: 'ZIP_COMPRESSION_RATIO_LIMIT'
+  });
+
+  const corrupt = Buffer.from(buffer);
+  const eocd = (() => {
+    for (let offset = corrupt.length - 22; offset >= 0; offset--) {
+      if (corrupt.readUInt32LE(offset) === 0x06054b50) return offset;
+    }
+    return -1;
+  })();
+  const centralOffset = corrupt.readUInt32LE(eocd + 16);
+  corrupt.writeUInt32LE(0, centralOffset);
+  assert.throws(() => preflightDocxZip(corrupt), { code: 'INVALID_ZIP' });
 });
 
 test('rejects malformed archives, path traversal and non-DOCX ZIP files', async () => {
