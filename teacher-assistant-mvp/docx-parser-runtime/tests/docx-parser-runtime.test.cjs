@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const JSZip = require('jszip');
 const { parseDocxBuffer } = require('../index.cjs');
 const { normalizeMammothHtml } = require('../../docx-html-normalizer.cjs');
+const { preflightDocxZip } = require('../../docx-zip-preflight.cjs');
 
 async function syntheticDocx() {
   const zip = new JSZip();
@@ -34,6 +35,33 @@ async function syntheticDocx() {
 </w:document>`);
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
+
+test('preflights required DOCX parts and bounded ZIP metadata', async () => {
+  const buffer = await syntheticDocx();
+  const summary = preflightDocxZip(buffer);
+  assert.ok(summary.entryCount >= 3);
+  assert.ok(summary.totalExpandedBytes > 0);
+  assert.throws(() => preflightDocxZip(buffer, { maxTotalUncompressedBytes: 100 }), {
+    code: 'ZIP_TOTAL_SIZE_LIMIT'
+  });
+});
+
+test('rejects malformed archives, path traversal and non-DOCX ZIP files', async () => {
+  assert.throws(() => preflightDocxZip(Buffer.from('not a zip')), { code: 'INVALID_ZIP' });
+
+  const traversal = new JSZip();
+  traversal.file('[Content_Types].xml', '<Types/>');
+  traversal.file('_rels/.rels', '<Relationships/>');
+  traversal.file('word/document.xml', '<w:document/>');
+  traversal.file('../outside.txt', 'unsafe');
+  const traversalBuffer = await traversal.generateAsync({ type: 'nodebuffer' });
+  assert.throws(() => preflightDocxZip(traversalBuffer), { code: 'UNSAFE_ZIP_PATH' });
+
+  const ordinaryZip = new JSZip();
+  ordinaryZip.file('readme.txt', 'not a document');
+  const ordinaryBuffer = await ordinaryZip.generateAsync({ type: 'nodebuffer' });
+  assert.throws(() => preflightDocxZip(ordinaryBuffer), { code: 'NOT_A_DOCX' });
+});
 
 test('uses the real parse5 parser and preserves multilingual HTML structure', async () => {
   const parse5 = await import('parse5');
