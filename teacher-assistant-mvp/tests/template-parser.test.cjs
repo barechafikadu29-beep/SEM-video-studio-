@@ -211,7 +211,7 @@ test('imports a template from a supported template envelope and rejects empty or
 
 test('source preview supports structured CSV and Markdown using safe DOM text rendering', () => {
   const start = html.indexOf('function renderSourcePreview(sourceText,format){');
-  const end = html.indexOf('\\nfunction startReview', start);
+  const end = html.indexOf('\nfunction startReview', start);
   assert.ok(start >= 0 && end > start, 'source preview renderer must exist');
   const renderer = html.slice(start, end);
   assert.match(renderer, /if\(format==='csv'\)/);
