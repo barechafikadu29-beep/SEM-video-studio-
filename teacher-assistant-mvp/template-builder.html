@@ -39,7 +39,7 @@
 <h2>3. Complete your custom lesson plan</h2>
 <p class="muted" id="confirmedSummary"></p>
 <form id="dynamicForm"></form>
-<div class="actions"><button class="btn" id="savePlanBtn" type="button">Save plan in this browser</button><button class="btn alt" id="exportPlanBtn" type="button">Export plan JSON</button><button class="btn alt" id="printBtn" type="button">Print</button></div>
+<div class="actions"><button class="btn" id="savePlanBtn" type="button">Save plan in this browser</button><button class="btn alt" id="exportTemplateBtn" type="button">Export template backup</button><button class="btn alt" id="exportPlanBtn" type="button">Export plan JSON</button><button class="btn alt" id="printBtn" type="button">Print</button></div>
 <div id="planStatus" class="status" role="status" aria-live="polite"></div>
 </section>
 <section class="card">
@@ -195,6 +195,10 @@ $('savePlanBtn').addEventListener('click',()=>{
  if(!$('dynamicForm').reportValidity())return;
  const plan={id:'plan-'+Date.now(),templateName:template.name,templateVersion:template.version||1,language:template.language,fields:fields.map(f=>({...f})),values:collectValues(),savedAt:new Date().toISOString()};
  try{const plans=getPlans();plans.unshift(plan);if(plans.length>100)plans.length=100;localStorage.setItem(PLANS_KEY,JSON.stringify(plans));setStatus('planStatus','Plan saved in this browser.');renderSaved()}catch(e){setStatus('planStatus','Could not save. Browser storage may be full. Export your work or remove old local data.')}
+});
+$('exportTemplateBtn').addEventListener('click',()=>{
+ const backup={format:'SEM-template',version:1,name:template.name,language:template.language,fields:fields.map(f=>({id:f.id,label:f.label,type:f.type,required:Boolean(f.required)})),exportedAt:new Date().toISOString()};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='SEM-template-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $('exportPlanBtn').addEventListener('click',()=>{
  const data={template,plan:{templateName:template.name,templateVersion:template.version||1,language:template.language,fields,values:collectValues(),exportedAt:new Date().toISOString()}};
