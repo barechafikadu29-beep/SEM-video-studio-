@@ -383,9 +383,12 @@ test('repeatable table controls keep accessible names unique after removing and 
   assert.equal(await page.locator('#'+labelId).innerText(),'Date *');
   await page.locator('#dynamicForm button:has-text("＋ Add row")').click();
   await page.locator('button[aria-label="Remove row 1 from Date"]').click();
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || ''),'Activity row 2');
   await page.locator('#dynamicForm button:has-text("＋ Add row")').click();
   assert.equal(await page.locator('input[aria-label="Activity row 2"]').count(),1);
   assert.equal(await page.locator('input[aria-label="Activity row 3"]').count(),1);
+  await page.locator('button[aria-label="Remove row 3 from Date"]').click();
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent || ''),'＋ Add row');
   await page.close();
 });
 
