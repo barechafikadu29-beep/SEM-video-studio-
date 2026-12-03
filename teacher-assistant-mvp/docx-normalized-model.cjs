@@ -54,7 +54,7 @@ function validateSourcePart(value) {
   if (typeof value !== 'string' || !value || value.length > 1024 ||
       value.startsWith('/') || value.includes('\\') || value.includes('%') ||
       value.includes(':') || value.includes('?') || value.includes('#') ||
-      value.includes('\\0') || value.split('/').some(segment =>
+      value.includes('\0') || value.split('/').some(segment =>
         !segment || segment === '.' || segment === '..')) {
     fail('INVALID_SOURCE_PART', 'Header/footer source part must be a canonical package path.');
   }
