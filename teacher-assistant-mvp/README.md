@@ -56,3 +56,6 @@ The header/footer pilot now reads referenced parts from the DOCX ZIP, extracts m
 
 
 A separate worker-thread proof-of-concept now runs the full DOCX header/footer package extraction and normalized-model merge with bounded input, time, heap and part sizes. It is not wired into or replacing the production worker. Latest DOCX runtime CI run #172 passed 186/186 tests, dependency audit, license checks, restricted Docker build and network-disabled smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47124330208. Uploads remain disabled pending independent XML security review and real Word/LibreOffice fixtures.
+
+
+The isolated DOCX header/footer worker now has tests for its XML-part byte ceiling and invalid heap-budget rejection. Latest DOCX runtime CI run #173 passed 188/188 tests, dependency audit, license checks, restricted Docker build and network-disabled smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47124573328.
