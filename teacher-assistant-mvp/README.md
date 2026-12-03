@@ -111,3 +111,6 @@ The template review step now presents CSV files as bounded tables and formats Ma
 
 
 The teacher's editable section labels, answer-type selectors and required checkboxes now have explicit programmatic label associations. Reorder controls announce the relevant section name to assistive technology. These changes improve keyboard and screen-reader clarity in the review step; a full assistive-technology audit is still required.
+
+
+Preview initialization now receives the detected source format before rendering. CSV uploads therefore use the bounded CSV table preview immediately, rather than briefly falling back to the plain-text renderer. Regression coverage checks the format handoff and exercises Markdown rendering with a lightweight DOM model, including a markup-like string that must remain inert text.
