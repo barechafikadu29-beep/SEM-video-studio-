@@ -5,6 +5,7 @@
 const { TextDecoder } = require('node:util');
 const { DOMParser } = require('@xmldom/xmldom');
 const { guardXmlResources } = require('./xml-resource-guard.cjs');
+const { assertNoDoctypeDeclaration, validateEntityReferences } = require('./xml-lexical-guard.cjs');
 
 const DEFAULT_MAX_XML_BYTES = 2 * 1024 * 1024;
 
@@ -16,34 +17,6 @@ function isXml10Character(codePoint) {
     (codePoint >= 0x20 && codePoint <= 0xd7ff) ||
     (codePoint >= 0xe000 && codePoint <= 0xfffd) ||
     (codePoint >= 0x10000 && codePoint <= 0x10ffff);
-}
-
-function validateEntityReferences(source) {
-  const allowedNames = new Set(['amp', 'apos', 'gt', 'lt', 'quot']);
-  const references = /&([^;\s<&]+);/g;
-  let match;
-  while ((match = references.exec(source)) !== null) {
-    const name = match[1];
-    if (name[0] !== '#') {
-      if (!allowedNames.has(name)) {
-        const error = new Error('Only predefined XML entities are permitted.');
-        error.code = 'XML_ENTITY_FORBIDDEN';
-        throw error;
-      }
-      continue;
-    }
-    const numeric = name[1] === 'x' || name[1] === 'X'
-      ? Number.parseInt(name.slice(2), 16)
-      : Number.parseInt(name.slice(1), 10);
-    const syntaxValid = name[1] === 'x' || name[1] === 'X'
-      ? /^#x[0-9a-fA-F]+$/i.test(name)
-      : /^#[0-9]+$/.test(name);
-    if (!syntaxValid || !Number.isInteger(numeric) || !isXml10Character(numeric)) {
-      const error = new Error('XML character reference is outside the XML 1.0 Char production.');
-      error.code = 'XML_INVALID_CHARACTER_REFERENCE';
-      throw error;
-    }
-  }
 }
 
 function validateNamespaceBindings(document) {
@@ -176,17 +149,10 @@ function parseXmlPart(buffer, options = {}) {
     throw wrapped;
   }
 
-  // DOCX package XML does not need DTDs. Reject every DOCTYPE declaration,
-  // including external identifiers and internal entity subsets, before parse.
-  // This conservative substring check may also reject the token in comments;
-  // false rejection is preferable to interpreting a DTD from an untrusted file.
-  if (source.includes('<!DOCTYPE')) {
-    const error = new Error('DOCTYPE declarations are not permitted in DOCX XML parts.');
-    error.code = 'XML_DOCTYPE_FORBIDDEN';
-    throw error;
-  }
-
-  validateEntityReferences(source);
+  // DTDs and custom entities are not part of the accepted DOCX XML subset.
+  // The lexical pre-pass ignores comments, CDATA and processing instructions.
+  assertNoDoctypeDeclaration(source);
+  validateEntityReferences(source, isXml10Character);
   guardXmlResources(source, options.resourceLimits);
 
   const parser = new DOMParser({
