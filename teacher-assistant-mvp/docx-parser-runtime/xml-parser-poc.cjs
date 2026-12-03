@@ -117,6 +117,16 @@ function decodeXmlBytes(buffer) {
     throw error;
   }
 
+  const xmlDeclaration = source.match(/^<\?xml\b([^?]*)\?>/);
+  if (xmlDeclaration) {
+    const version = xmlDeclaration[1].match(/\bversion\s*=\s*(['"])([^'"]+)\1/);
+    if (version && version[2] !== '1.0') {
+      const error = new Error('Only XML 1.0 is supported for DOCX package parts.');
+      error.code = 'XML_UNSUPPORTED_VERSION';
+      throw error;
+    }
+  }
+
   const declaration = source.match(/^<\?xml\b[^?]*\bencoding\s*=\s*(['"])([^'"]+)\1/i);
   if (declaration) {
     const declared = declaration[2].toUpperCase();
