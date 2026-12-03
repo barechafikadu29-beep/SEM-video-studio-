@@ -4,7 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const JSZip = require('jszip');
 const {
-  extractDocxHeaderFooterPackage
+  extractDocxHeaderFooterPackage,
+  mergeDocxHeaderFooterPackage
 } = require('../../docx-header-footer-package-poc.cjs');
 const { mergeHeaderFooterBlocks } = require('../../docx-header-footer-model.cjs');
 
@@ -52,11 +53,12 @@ test('loads and normalizes header/footer XML parts from the DOCX ZIP', async () 
     ['header', 'TechZone Academy'],
     ['footer', 'Page footer']
   ]);
-  const merged = mergeHeaderFooterBlocks(bodyModel(), result);
-  assert.ok(merged.blocks.some(block => block.kind === 'header'));
-  assert.ok(merged.blocks.some(block => block.kind === 'footer'));
-  assert.ok(merged.blocks.some(block => block.text === 'TechZone Academy'));
-  assert.ok(merged.blocks.some(block => block.text === 'Page footer'));
+  const merged = mergeDocxHeaderFooterPackage(archive, bodyModel());
+  assert.ok(merged.model.blocks.some(block => block.kind === 'header'));
+  assert.ok(merged.model.blocks.some(block => block.kind === 'footer'));
+  assert.ok(merged.model.blocks.some(block => block.text === 'TechZone Academy'));
+  assert.ok(merged.model.blocks.some(block => block.text === 'Page footer'));
+  assert.equal(merged.sectionMap.sections.length, 1);
 });
 
 test('deduplicates shared header parts but preserves repeated section content', async () => {
