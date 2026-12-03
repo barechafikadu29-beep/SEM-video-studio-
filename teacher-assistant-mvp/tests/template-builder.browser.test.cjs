@@ -333,3 +333,19 @@ test('repeatable table controls keep accessible names unique after removing and 
   assert.equal(await page.locator('input[aria-label="Time row 3"]').count(),1);
   await page.close();
 });
+
+
+test('JSON template import restores teacher-configured repeating table columns', async () => {
+  const page=await openBuilder();
+  const backup={format:'SEM-template',version:1,name:'Weekly activity plan',language:'English',fields:[
+    {id:'activities',label:'Weekly activities',type:'Table (repeatable rows)',required:false,tableColumns:['Day','Teacher activity','Learner activity']}
+  ]};
+  await page.locator('#permission').check();
+  await page.locator('#templateJsonFile').setInputFiles({name:'table-template.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+  await page.locator('#importTemplateBtn').click();
+  await page.locator('#reviewedStructure').check();
+  await page.locator('#confirmBtn').click();
+  await page.locator('#builderCard').waitFor({state:'visible'});
+  assert.deepEqual(await page.locator('#answer-0 thead th').allTextContents(),['Day','Teacher activity','Learner activity','Row actions']);
+  await page.close();
+});
