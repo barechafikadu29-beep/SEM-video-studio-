@@ -265,6 +265,8 @@ test('teacher-configured repeatable activity tables save and reopen with all row
   await page.locator('input[aria-label="Teacher activity row 2"]').fill('Guides group work');
   await page.locator('input[aria-label="Learner activity row 2"]').fill('Complete a worksheet');
   await page.locator('input[aria-label="Assessment row 2"]').fill('Review responses');
+  const otherRequired=page.locator('#dynamicForm input[required], #dynamicForm textarea[required]');
+  for(let i=0;i<await otherRequired.count();i++)await otherRequired.nth(i).fill('Completed for this test.');
   await page.locator('#savePlanBtn').click();
   assert.match(await page.locator('#planStatus').innerText(),/Plan saved/);
   await page.reload();
@@ -283,6 +285,8 @@ test('required repeatable table sections cannot be saved without a completed cel
   await page.locator('#reviewedStructure').check();
   await page.locator('#confirmBtn').click();
   await page.locator('#builderCard').waitFor({state:'visible'});
+  const otherRequired=page.locator('#dynamicForm input[required], #dynamicForm textarea[required]');
+  for(let i=0;i<await otherRequired.count();i++)await otherRequired.nth(i).fill('Completed for this test.');
   await page.locator('#savePlanBtn').click();
   assert.match(await page.locator('#planStatus').innerText(),/complete at least one cell/);
   assert.equal(await page.locator('#savedPlans button').count(),0);
