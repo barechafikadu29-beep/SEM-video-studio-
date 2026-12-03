@@ -8,7 +8,23 @@ const { parseDocxBuffer, waitForWorker } = require('../index.cjs');
 const { normalizeMammothHtml } = require('../../docx-html-normalizer.cjs');
 const { preflightDocxZip } = require('../../docx-zip-preflight.cjs');
 
-async function syntheticDocx() {
+
+function firstZipEntryOffsets(buffer) {
+  let eocd = -1;
+  for (let offset = buffer.length - 22; offset >= Math.max(0, buffer.length - 22 - 65535); offset--) {
+    if (buffer.readUInt32LE(offset) === 0x06054b50 &&
+        offset + 22 + buffer.readUInt16LE(offset + 20) === buffer.length) {
+      eocd = offset;
+      break;
+    }
+  }
+  assert.notEqual(eocd, -1);
+  const centralOffset = buffer.readUInt32LE(eocd + 16);
+  const localOffset = buffer.readUInt32LE(centralOffset + 42);
+  return { centralOffset, localOffset };
+}
+
+async function syntheticDocx(options = {}) {
   const zip = new JSZip();
   zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -34,7 +50,7 @@ async function syntheticDocx() {
     <w:sectPr/>
   </w:body>
 </w:document>`);
-  return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+  return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', ...options });
 }
 
 test('preflights required DOCX parts and bounded ZIP metadata', async () => {
@@ -58,6 +74,45 @@ test('preflights required DOCX parts and bounded ZIP metadata', async () => {
   })();
   const centralOffset = corrupt.readUInt32LE(eocd + 16);
   corrupt.writeUInt32LE(0, centralOffset);
+  assert.throws(() => preflightDocxZip(corrupt), { code: 'INVALID_ZIP' });
+});
+
+test('rejects inconsistent local and central ZIP entry headers', async () => {
+  const original = await syntheticDocx();
+  const { localOffset } = firstZipEntryOffsets(original);
+
+  const mismatchedFlags = Buffer.from(original);
+  mismatchedFlags.writeUInt16LE(mismatchedFlags.readUInt16LE(localOffset + 6) ^ 0x0800, localOffset + 6);
+  assert.throws(() => preflightDocxZip(mismatchedFlags), { code: 'INVALID_ZIP' });
+
+  const mismatchedMethod = Buffer.from(original);
+  mismatchedMethod.writeUInt16LE(99, localOffset + 8);
+  assert.throws(() => preflightDocxZip(mismatchedMethod), { code: 'INVALID_ZIP' });
+
+  const mismatchedName = Buffer.from(original);
+  mismatchedName[localOffset + 30] ^= 1;
+  assert.throws(() => preflightDocxZip(mismatchedName), { code: 'INVALID_ZIP' });
+
+  const mismatchedCrc = Buffer.from(original);
+  mismatchedCrc.writeUInt32LE(mismatchedCrc.readUInt32LE(localOffset + 14) ^ 1, localOffset + 14);
+  assert.throws(() => preflightDocxZip(mismatchedCrc), { code: 'INVALID_ZIP' });
+});
+
+test('accepts valid ZIP data descriptors and rejects descriptor mismatches', async () => {
+  const buffer = await syntheticDocx({ streamFiles: true });
+  assert.ok(preflightDocxZip(buffer).entryCount >= 3);
+
+  const corrupt = Buffer.from(buffer);
+  const { centralOffset, localOffset } = firstZipEntryOffsets(corrupt);
+  const nameLength = corrupt.readUInt16LE(localOffset + 26);
+  const extraLength = corrupt.readUInt16LE(localOffset + 28);
+  const compressedSize = corrupt.readUInt32LE(centralOffset + 20);
+  const descriptorOffset = localOffset + 30 + nameLength + extraLength + compressedSize;
+  assert.equal(corrupt.readUInt16LE(localOffset + 6) & 0x0008, 0x0008);
+  const descriptorStart = corrupt.readUInt32LE(descriptorOffset) === 0x08074b50
+    ? descriptorOffset + 4
+    : descriptorOffset;
+  corrupt.writeUInt32LE(corrupt.readUInt32LE(descriptorStart) ^ 1, descriptorStart);
   assert.throws(() => preflightDocxZip(corrupt), { code: 'INVALID_ZIP' });
 });
 
