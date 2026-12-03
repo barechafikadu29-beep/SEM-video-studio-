@@ -47,3 +47,6 @@ The browser prototype now accepts a header-only CSV as a reusable template defin
 
 
 The experimental OOXML section/relationship XML pipeline now has synthetic coverage for ordered section boundaries, Strict and Transitional namespaces, header/footer variants, relationship mapping, shared parts, malformed metadata, external-target rejection and traversal rejection. Latest DOCX runtime CI run #148 passed all 164 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47122282334. This pipeline remains a development proof-of-concept, not production upload support.
+
+
+The DOCX section pilot now reads the main document and its relationship index from a synthetic ZIP through the bounded in-memory reader, then resolves section header/footer targets without extracting files or dereferencing external resources. Latest DOCX runtime workflow #152 passed 168/168 tests plus dependency audit, license checks, restricted Docker build and no-network container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47122659051. This is still a proof-of-concept; header/footer part content parsing and production worker integration remain future work.
