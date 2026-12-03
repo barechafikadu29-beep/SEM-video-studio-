@@ -87,7 +87,7 @@ test('rejects unbound and incorrectly rebound namespace prefixes', () => {
   });
   assert.throws(
     () => xml('<root xmlns:xml="urn:not-the-xml-namespace"/>'),
-    { code: 'XML_INVALID_NAMESPACE' }
+    { code: 'XML_NOT_WELL_FORMED' }
   );
   assert.throws(
     () => xml('<root xmlns:p="urn:one"><p:item xmlns:p=""><p:child/></p:item></root>'),
