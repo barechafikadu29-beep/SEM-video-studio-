@@ -42,6 +42,7 @@ test('uses the real parse5 parser and preserves multilingual HTML structure', as
   assert.equal(model.document.title, 'Lesson');
   assert.equal(model.blocks.find(block => block.kind === 'paragraph').text, 'Afaan Oromoo: barnoota');
   assert.equal(model.blocks.find(block => block.kind === 'table_cell').text, 'የትምህርት');
+  assert.deepEqual(model.warnings, []);
 });
 
 test('parses a synthetic DOCX through Mammoth, parse5 and the worker boundary', async () => {
