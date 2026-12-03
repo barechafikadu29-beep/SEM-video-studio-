@@ -42,3 +42,7 @@ The archives still need full extraction and review in a controlled environment. 
 ## Change control
 
 Work on feature branches and use pull requests for review. Update requirements and roadmap when scope changes. Never commit credentials, private source materials, student data or unapproved media.
+
+## Brand assets
+
+Place only approved, authorized assets in the repository. Suggested assets include `sem-logo.png`, `sem-logo.svg` and a `brand-guide.md`. A teacher-presenter portrait belongs in a private working asset store unless the owner explicitly authorizes publication in this repository. Never commit children's images, private voice recordings or school/learner data without explicit authorization.
