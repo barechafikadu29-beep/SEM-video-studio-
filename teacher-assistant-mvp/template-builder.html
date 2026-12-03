@@ -117,22 +117,22 @@ function parseTemplateJson(source){
 function detect(text,ext){
  const labels=[];
  const addLabel=value=>{
-  const label=safeText(value).trim().replace(/\\s+/g,' ').slice(0,140);
+  const label=safeText(value).trim().replace(/\s+/g,' ').slice(0,140);
   if(label&&!labels.some(existing=>existing.toLocaleLowerCase()===label.toLocaleLowerCase()))labels.push(label);
  };
  if(ext==='csv'){
   const rows=parseCsv(text);if(!rows.length)throw new Error('The CSV file is empty.');
   rows[0].forEach(addLabel);
  }else{
-  const source=String(text||'').replace(/^\\uFEFF/,'');
-  const lines=source.split(/\\r?\\n/);
-  const multilingualHeading=/^(?:learning objectives?|lesson objectives?|lesson outcomes?|expected outcomes?|teaching methods?|learning activities|teaching aids?|assessment|evaluation|reflection|homework|assignment|date|grade|subject|topic|duration|materials|references|kaayyoo(?:ota)?(?:\\s+barnootaa)?|kaayyoo barachuu|bu\\x27aa barnootaa|mata duree|qophii barnootaa|meeshaalee barnootaa|gochaalee barattootaa|madaallii|xumura|hoji manaa|guyyaa|kutaa|barnoota|የትምህርቱ ዓላማ|የትምህርት ዓላማ|የትምህርት ዝግጅት|የትምህርት ውጤቶች|የመማር ተግባራት|የማስተማሪያ መርጃዎች|ግምገማ|ቀን|ክፍል|ትምህርት)(?:\\s*[:：-].*)?$/i;
+  const source=String(text||'').replace(/^\uFEFF/,'');
+  const lines=source.split(/\r?\n/);
+  const multilingualHeading=/^(?:learning objectives?|lesson objectives?|lesson outcomes?|expected outcomes?|teaching methods?|learning activities|teaching aids?|assessment|evaluation|reflection|homework|assignment|date|grade|subject|topic|duration|materials|references|kaayyoo(?:ota)?(?:\s+barnootaa)?|kaayyoo barachuu|bu\x27aa barnootaa|mata duree|qophii barnootaa|meeshaalee barnootaa|gochaalee barattootaa|madaallii|xumura|hoji manaa|guyyaa|kutaa|barnoota|የትምህርቱ ዓላማ|የትምህርት ዓላማ|የትምህርት ዝግጅት|የትምህርት ውጤቶች|የመማር ተግባራት|የማስተማሪያ መርጃዎች|ግምገማ|ቀን|ክፍል|ትምህርት)(?:\s*[:：-].*)?$/i;
   for(let i=0;i<lines.length;i++){
    const line=lines[i].trim();if(!line)continue;
    if(line.startsWith('|')&&line.endsWith('|')){
     const tableRows=[];
     while(i<lines.length&&lines[i].trim().startsWith('|')&&lines[i].trim().endsWith('|')){
-     const cells=lines[i].trim().replace(/^\\|/,'').replace(/\\|$/,'').split('|').map(cell=>cell.trim());
+     const cells=lines[i].trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(cell=>cell.trim());
      if(!cells.every(cell=>/^:?-{3,}:?$/.test(cell)))tableRows.push(cells);
      i++;
     }
@@ -140,11 +140,11 @@ function detect(text,ext){
     if(tableRows.length)tableRows[0].forEach(addLabel);
     continue;
    }
-   let match=line.match(/^#{1,6}\\s+(.+)$/);
+   let match=line.match(/^#{1,6}\s+(.+)$/);
    if(match){addLabel(match[1]);continue}
-   match=line.match(/^((?:\\d+(?:\\.\\d+){0,5}[.)]|[IVXLCDM]{1,8}[.)]|[A-Z][.)])\\s+(.+)$/i);
+   match=line.match(/^((?:\d+(?:\.\d+){0,5}[.)]|[IVXLCDM]{1,8}[.)]|[A-Z][.)])\s+(.+)$/i);
    if(match){addLabel(match[1]+' '+match[2]);continue}
-   match=line.match(/^(.{2,120}?)[：:]\\s*(?:.*)$/);
+   match=line.match(/^(.{2,120}?)[：:]\s*(?:.*)$/);
    if(match){addLabel(match[1]);continue}
    if(line.length<=100&&multilingualHeading.test(line)){addLabel(line);continue}
   }
