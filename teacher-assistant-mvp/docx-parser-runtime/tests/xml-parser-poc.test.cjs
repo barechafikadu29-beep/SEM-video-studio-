@@ -200,3 +200,24 @@ test('does not treat processing-instruction content as entity references', () =>
   const document = xml('<?sem note="&custom; <!DOCTYPE decoy>"?><root>ok</root>');
   assert.equal(document.documentElement.textContent, 'ok');
 });
+
+test('validates entity references in quoted attributes and normal text', () => {
+  const document = xml('<root label="A &amp; B">&#65; &lt; lesson</root>');
+  assert.equal(document.documentElement.getAttribute('label'), 'A & B');
+  assert.equal(document.documentElement.textContent, 'A < lesson');
+});
+
+test('rejects custom entities in quoted attribute values before DOM parsing', () => {
+  assert.throws(
+    () => xml('<root label="&customEntity;"/>'),
+    { code: 'XML_ENTITY_FORBIDDEN' }
+  );
+});
+
+test('rejects malformed entity references through strict XML parsing', () => {
+  for (const payload of ['<root>&custom</root>', '<root>&#xZZ;</root>', '<root a="&amp"></root>']) {
+    assert.throws(() => xml(payload), error =>
+      error && typeof error.code === 'string' && error.code.startsWith('XML_')
+    );
+  }
+});
