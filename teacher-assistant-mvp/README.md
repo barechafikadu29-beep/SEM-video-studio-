@@ -65,3 +65,6 @@ The isolated DOCX header/footer worker suite now additionally verifies XML-part 
 
 
 A first-pass static review of the XML parser candidate is recorded in [the DOCX XML security review](../docs/SEM-DOCX-XML-SECURITY-REVIEW.md). It identifies compatibility false positives in the conservative DOCTYPE/entity scans and the need for an explicit XML version policy and differential tests. This is not an independent audit or production approval. The XML parser remains development-only, is not integrated into the production worker, and DOCX uploads remain disabled.
+
+
+The XML adapter now explicitly accepts XML 1.0 and rejects declared XML 1.1 package parts; the added policy tests passed in DOCX runtime workflow #177, including dependency audit, licence metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47131122843. The known DOCTYPE/entity lexical false positives remain documented and unresolved; this does not approve the parser for production uploads.
