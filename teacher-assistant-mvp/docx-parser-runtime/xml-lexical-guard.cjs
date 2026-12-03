@@ -32,7 +32,7 @@ function maskCommentsCdataAndProcessingInstructions(source) {
     }
     const stop = end + closer.length;
     for (let j = i; j < stop; j += 1) {
-      if (chars[j] !== '\\n' && chars[j] !== '\\r') chars[j] = ' ';
+      if (chars[j] !== '\n' && chars[j] !== '\r') chars[j] = ' ';
     }
     i = stop;
   }
