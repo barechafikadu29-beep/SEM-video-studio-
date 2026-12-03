@@ -53,3 +53,6 @@ The DOCX section pilot now reads the main document and its relationship index fr
 
 
 The header/footer pilot now reads referenced parts from the DOCX ZIP, extracts multilingual paragraph text and nested table structure, preserves repeated table header rows and column spans, marks embedded visuals for review, and merges the content into a supplied normalized body model with section provenance. DOCX runtime workflow #166 passed 181/181 tests, dependency audit, license checks, restricted Docker build and network-disabled smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47123788048. The path remains experimental and is not connected to production upload.
+
+
+A separate worker-thread proof-of-concept now runs the full DOCX header/footer package extraction and normalized-model merge with bounded input, time, heap and part sizes. It is not wired into or replacing the production worker. Latest DOCX runtime CI run #172 passed 186/186 tests, dependency audit, license checks, restricted Docker build and network-disabled smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47124330208. Uploads remain disabled pending independent XML security review and real Word/LibreOffice fixtures.
