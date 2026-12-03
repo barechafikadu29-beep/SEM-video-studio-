@@ -4,6 +4,7 @@
 // production DOCX worker and is not an approved upload parser.
 const { TextDecoder } = require('node:util');
 const { DOMParser } = require('@xmldom/xmldom');
+const { guardXmlResources } = require('./xml-resource-guard.cjs');
 
 const DEFAULT_MAX_XML_BYTES = 2 * 1024 * 1024;
 
@@ -124,6 +125,7 @@ function parseXmlPart(buffer, options = {}) {
     throw error;
   }
 
+  guardXmlResources(source, options.resourceLimits);
   validateEntityReferences(source);
 
   const parser = new DOMParser({
