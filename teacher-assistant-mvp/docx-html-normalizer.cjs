@@ -131,6 +131,7 @@ function createHtmlNormalizer({ parse } = {}) {
       if (tag === 'p' || tag === 'blockquote') {
         const value = nodeText(node, depth + 1);
         if (cleanText(value)) addBlock('paragraph', value, tag === 'blockquote' ? { quote: true } : {});
+        emitImagePlaceholders(node, depth + 1);
         return;
       }
       if (tag === 'ol' || tag === 'ul') {
@@ -149,6 +150,7 @@ function createHtmlNormalizer({ parse } = {}) {
           listType: context.listType || 'bullet',
           listDepth: context.listDepth || 1
         });
+        for (const child of textNodes) emitImagePlaceholders(child, depth + 1);
         for (const list of nestedLists) walk(list, context, depth + 1);
         return;
       }
@@ -164,6 +166,7 @@ function createHtmlNormalizer({ parse } = {}) {
       }
       if (tag === 'td' || tag === 'th') {
         addBlock('table_cell', nodeText(node, depth + 1), { headerCell: tag === 'th' });
+        emitImagePlaceholders(node, depth + 1);
         return;
       }
       if (tag === 'img') {
@@ -194,6 +197,18 @@ function createHtmlNormalizer({ parse } = {}) {
       warn('Unrecognized document element was reduced to text (' + String(tag).slice(0, 40) + ').');
       const value = nodeText(node, depth + 1);
       if (cleanText(value)) addBlock('unknown', value, { sourceTag: String(tag).slice(0, 40) });
+    }
+
+    function emitImagePlaceholders(node, depth = 0) {
+      if (!node || depth > 80) return;
+      const tag = tagOf(node);
+      if (tag === 'img') {
+        addBlock('image_placeholder', '', { reason: 'Image content is not extracted in this pilot.' });
+        warn('An image was omitted; visual content requires teacher review.');
+        return;
+      }
+      if (tag && IGNORED_SUBTREES.has(tag)) return;
+      for (const child of childrenOf(node)) emitImagePlaceholders(child, depth + 1);
     }
 
     function walkInlineOnly(node, depth) {
