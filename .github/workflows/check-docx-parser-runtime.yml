@@ -13,6 +13,10 @@ on:
     branches:
       - sem-development
 
+concurrency:
+  group: sem-docx-runtime-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
