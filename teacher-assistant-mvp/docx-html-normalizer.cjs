@@ -105,9 +105,12 @@ function createHtmlNormalizer({ parse } = {}) {
       const spans = {};
       for (const name of ['colspan', 'rowspan']) {
         const attribute = attributes.find(item => item && item.name === name);
-        if (!attribute || typeof attribute.value !== 'string' || !/^[1-9][0-9]{0,2}$/.test(attribute.value)) continue;
+        if (!attribute || typeof attribute.value !== 'string' || !/^(0|[1-9][0-9]{0,4})$/.test(attribute.value)) continue;
         const value = Number(attribute.value);
-        if (value > 1 && value <= 1000) spans[name === 'colspan' ? 'columnSpan' : 'rowSpan'] = value;
+        const valid = name === 'colspan' ? value >= 1 && value <= 1000 : value <= 65534;
+        if (valid && (value !== 1 || name === 'rowspan' && value === 0)) {
+          spans[name === 'colspan' ? 'columnSpan' : 'rowSpan'] = value;
+        }
       }
       return spans;
     }
