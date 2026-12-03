@@ -232,6 +232,7 @@ test('template field review controls have explicit accessible label associations
   assert.match(renderer, /tl\.htmlFor=select\.id/);
   assert.match(renderer, /req\.htmlFor=cb\.id/);
   assert.match(renderer, /Move '\+safeText\(f\.label\)/);
+  assert.match(renderer, /del\.setAttribute\('aria-label','Remove '\+safeText\(f\.label\)\)/);
 });
 
 
