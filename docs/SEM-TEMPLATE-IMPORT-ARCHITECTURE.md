@@ -62,6 +62,8 @@ The format adapters should produce a common model with:
 
 Initial field types: short text, long text, number, date, checkbox, single-select, multi-select, table/repeating group and rubric/scale. Types must be extensible without changing the source document.
 
+For the Phase A browser prototype, each field may also carry optional teacher-authored guidance and an optional example response. These are separate, plain-text hints (up to 300 characters each), not learner answers or instructions that override the teacher's judgment. They are preserved in local template/plan records and JSON backups. Older records without either property remain valid.
+
 The current DOCX normalized model is schema version 1 and has optional section-linked header/footer metadata. A future schema version should formalize nested groups/repeating tables before the UI depends on them.
 
 ## Security and privacy gates
