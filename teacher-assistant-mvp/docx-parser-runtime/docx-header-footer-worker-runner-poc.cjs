@@ -30,8 +30,10 @@ function parseDocxHeaderFooterBufferInWorker(buffer, bodyModel, options = {}) {
   }
 
   const config = { ...DEFAULT_LIMITS, ...options };
-  if (!Number.isSafeInteger(config.maxInputBytes) || config.maxInputBytes < 1 ||
-      buffer.length > config.maxInputBytes) {
+  if (!Number.isSafeInteger(config.maxInputBytes) || config.maxInputBytes < 1) {
+    return Promise.reject(fail('INVALID_WORKER_LIMITS', 'Header/footer worker limits are invalid.'));
+  }
+  if (buffer.length > config.maxInputBytes) {
     return Promise.reject(fail('INPUT_LIMIT_EXCEEDED', 'DOCX input exceeds the worker byte limit.'));
   }
   if (!Number.isSafeInteger(config.timeoutMs) || config.timeoutMs < 100 || config.timeoutMs > 60000 ||
