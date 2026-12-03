@@ -81,3 +81,10 @@ The isolated DOCX header/footer worker proof-of-concept now includes a genuine L
 Validation PR #7 was merged into `sem-development` after all checks passed: [PR #7](https://github.com/barechafikadu29-beep/SEM-video-studio-/pull/7). DOCX runtime workflow #214 passed **200/200 tests**, including the genuine LibreOffice fixture, dependency audit, licence metadata checks, restricted container build and network-disabled/restricted-privilege smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47140230371. Template-builder workflow #109 also passed: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47140230642.
 
 The validation work is on `sem-development`; `main` remains unchanged. The header/footer XML extraction and merge path is still a proof of concept and is not wired into the production parser worker or teacher upload UI. A single genuine fixture is not a representative compatibility corpus. Continue with more varied Word/LibreOffice-authored fixtures, adversarial XML/ZIP tests and independent security review, then build the teacher-facing source preview and editable field-approval step. **DOCX uploads remain disabled.**
+
+
+### Follow-up section-mapping regression tests — 2026-12-03
+
+Added synthetic package-level tests for even-page header and first-page footer references, confirming that each variant maps to the correct internal part. Added a duplicate relationship-ID test to ensure ambiguous package references fail closed. DOCX runtime workflow #216 passed **202/202 tests**, including these cases, the genuine LibreOffice fixture, dependency/licence checks, restricted container build and network-disabled smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47143218239.
+
+These are development-only tests around the isolated proof-of-concept. The production parser worker and teacher upload UI remain unchanged; DOCX uploads remain disabled.
