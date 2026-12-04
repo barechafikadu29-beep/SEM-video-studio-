@@ -81,3 +81,38 @@ test('pending operation survives a real page reload without duplication', async 
   expect(afterReload.duplicateInserted).toBeFalsy();
   await context.close();
 });
+
+
+test('a blocked version upgrade waits for the old tab to close', async ({ browser }) => {
+  const context = await browser.newContext();
+  const oldPage = await context.newPage();
+  const newPage = await context.newPage();
+  await Promise.all([
+    oldPage.goto('http://127.0.0.1:4173'),
+    newPage.goto('http://127.0.0.1:4173')
+  ]);
+  const dbName = 'sem-browser-upgrade-' + Date.now();
+  await oldPage.evaluate(async dbName => {
+    window.oldOutbox = window.SEMOutbox.createIndexedDbOutbox({ dbName, dbVersion: 1 });
+    await window.oldOutbox.list('browser-teacher');
+  }, dbName);
+  await newPage.evaluate(dbName => {
+    window.blockedSeen = new Promise(resolve => {
+      const outbox = window.SEMOutbox.createIndexedDbOutbox({
+        dbName,
+        dbVersion: 2,
+        onBlocked: () => resolve(true)
+      });
+      window.upgradePromise = outbox.list('browser-teacher');
+    });
+  }, dbName);
+  const blocked = await newPage.evaluate(() => window.blockedSeen);
+  expect(blocked).toBeTruthy();
+  await oldPage.evaluate(() => window.oldOutbox.close());
+  const upgraded = await newPage.evaluate(async () => {
+    await window.upgradePromise;
+    return true;
+  });
+  expect(upgraded).toBeTruthy();
+  await context.close();
+});
