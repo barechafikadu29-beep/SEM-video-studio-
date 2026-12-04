@@ -43,7 +43,7 @@ The repository contains several distinct prototypes and engineering experiments.
 |---|---|
 | SEM Studio Online | Early cloud-connected media workspace with Supabase email/password authentication, script records, content-plan records, media metadata, browser-local persistence and cloud synchronization |
 | Teacher Assistant planner | Browser-local lesson-planning prototype; not connected to the SEM cloud workspace |
-| Teacher template builder | Separate browser prototype for teacher-owned source/template structures; see its architecture and release checks for exact capabilities |
+| Teacher template builder | Separate browser prototype for teacher-owned source/template structures; see the template-import architecture for supported formats and limitations |
 | DOCX parsing | Isolated backend/parser experiments and tests; DOCX upload is not enabled in the browser template builder |
 | AI content generation, translation and voice/video production | Not connected as an end-to-end production workflow |
 | Actual media-file storage and direct social publishing | Not implemented in the current media workspace |
