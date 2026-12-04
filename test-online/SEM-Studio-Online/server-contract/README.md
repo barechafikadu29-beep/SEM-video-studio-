@@ -24,6 +24,9 @@ The CI proof currently checks:
 - anonymous users cannot execute the RPC;
 - only authenticated callers have the private-schema usage and execution needed by the public invoker wrapper; anonymous callers cannot access it;
 - neither client role has direct privileges on the four SEM tables or private metadata tables; the internal validator and digest helper are restricted to the non-login owner;
+- the function owner is non-login, non-superuser and does not bypass RLS;
+- the function owner has only the intended table DML privileges and is constrained by owner-scoped RLS;
+- clients cannot read private revision/receipt metadata or directly mutate the SEM tables;
 - the function owner does not retain `CREATE` on the exposed `public` schema;
 - concurrent duplicate requests produce one applied and one replayed response;
 - concurrent distinct operations with the same expected revision produce one winner and one conflict.
