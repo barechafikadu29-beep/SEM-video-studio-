@@ -24,7 +24,7 @@
   - sign-out waiting for an in-flight upsert before changing the auth session;
   - the existing IndexedDB browser tests.
 - The session-fence unit workflow passed 5/5 tests in [run 47311108031](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47311108031).
-- Additional tests now cover account A-to-B activation, sign-out during a pending cloud delete, and stale Account A errors. An initial run exposed two test-harness/assertion defects; those were corrected. The latest full cross-browser run is [47312955561](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47312955561) and is pending at the time of this update. Do not treat those newly added cases as passed until that run succeeds.
+- Additional tests now cover account A-to-B activation, sign-out during a pending cloud delete, and stale Account A errors. An initial run exposed two test-harness/assertion defects; those were corrected. The full cross-browser run [47312955561](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47312955561) completed successfully with **27/27 Playwright tests passed** across Chromium, Firefox and WebKit, including all five app lifecycle scenarios in each browser. The run also passed **23/23 IndexedDB unit tests**.
 
 ## 3. Remaining integration test matrix
 
@@ -33,7 +33,7 @@
 | Sign-out during upsert | Passed in run 47311108032 |
 | Delayed A cloud read during sign-out | Passed in run 47311108032 |
 | Switch A to B during upsert | Not yet tested |
-| A-to-B activation after delayed A reads | Added; latest cross-browser run pending |
+| A-to-B activation after delayed A reads | Passed in run 47312955561 (Chromium, Firefox, WebKit) |
 | Delayed A upsert completion cannot update B UI | Partially covered by sign-out/upsert test; B-specific case remains |
 | Save while transition drains | Not yet tested |
 | B workspace activation and return to A | Partially covered; full round-trip not yet tested |
@@ -43,8 +43,8 @@
 | External auth/session change | Not yet implemented/tested; app currently has no auth-state-change listener |
 | Browser reload during transition | Not yet tested |
 | Offline transition | Not yet tested |
-| Sign-out during cloud plan delete | Added; latest cross-browser run pending |
-| Stale Account A load error cannot overwrite B UI | Added; latest cross-browser run pending |
+| Sign-out during cloud plan delete | Passed in run 47312955561 (Chromium, Firefox, WebKit) |
+| Stale Account A load error cannot overwrite B UI | Passed in run 47312955561 (Chromium, Firefox, WebKit) |
 
 ## 4. Harness requirements
 
