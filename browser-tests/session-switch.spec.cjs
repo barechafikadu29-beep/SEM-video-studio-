@@ -214,7 +214,7 @@ test('double sign-out during a pending request calls Supabase sign-out only once
   await page.waitForFunction(() => window.__mock.upserts.length===1);
   await page.locator('#signOutBtn').click();
   await page.waitForFunction(() => document.querySelector('#signOutBtn').disabled);
-  await page.locator('#signOutBtn').click({force:true});
+  await page.evaluate(() => document.querySelector('#signOutBtn').dispatchEvent(new MouseEvent('click',{bubbles:true})));
   expect(await page.evaluate(() => window.__mock.signOutCalls)).toBe(0);
   await page.evaluate(() => window.__mock.releaseUpserts());
   await expect.poll(() => page.evaluate(() => window.__mock.signOutCalls)).toBe(1);
