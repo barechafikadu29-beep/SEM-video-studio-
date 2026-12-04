@@ -45,6 +45,9 @@ jobs:
               "Source preview cleared after confirmation.",
               "Save plan in this browser",
               "not uploaded to a server",
+              "Section heading",
+              "if(f.type==='Section heading')return;",
+              "response fields, '+headingCount+' headings",
           ]
           missing = [item for item in required if item not in html]
           if missing:
