@@ -59,3 +59,22 @@ This is a confirmed design gap from static code inspection, not a claim that a p
 **Decision: do not connect the IndexedDB outbox to the app yet.** First design and test durable delete handling and the single-writer cutover. Keep PR #30 Draft and unmerged.
 
 This review did not change live Supabase schemas, policies, grants, functions, data, or configuration. It did not deploy or publish anything. Any production migration, permission change, merge, or deployment requires separate explicit approval.
+
+
+## 6. Same-ID local/cloud conflict risk (expanded review, 2026-12-04)
+
+The current `loadCloud()` merge is remote-first by ID: it inserts each remote row into a map, then adds a local row only when that ID is absent remotely. Therefore a local edit that has not reached the server can be overwritten by an older remote version of the same record during reload/re-authentication. The existing reload-preservation browser scenario uses a new local ID with an empty mock cloud response; it does not exercise a same-ID conflict. The existing failed-upsert scenario verifies the local workspace remains in account-scoped storage during sign-out, but does not prove a later cloud reload preserves that same-ID edit.
+
+**Risk:** a failed or interrupted update to an existing script, plan, or media item may be silently replaced by the older cloud row on the next cloud load. This is distinct from the failed-delete resurrection gap above.
+
+**Required design before outbox integration:** maintain explicit durable per-record dirty/operation state and a server revision baseline; merge by operation/revision rather than ID presence; surface a conflict when both local and remote have changed from the same baseline; never resolve concurrent edits by blindly preferring local or remote. Add cross-browser tests for same-ID local edits, failed upsert, reload, cloud reconnect, remote concurrent update, and account switch. Until this is implemented, the current collection-snapshot sync must be treated as having no safe conflict-resolution guarantee.
+
+## 7. Current app payload mapping (reviewed at HEAD e0487618)
+
+The current mapper in `syncCurrentData()` emits a complete column object for each currently synced table:
+
+- Scripts: `id`, `user_id`, `title`, `category`, `language`, `format`, `script_text`, `status`, `updated_at`.
+- Plans: `id`, `user_id`, `title`, `platform`, `language`, `planned_date`, `status`, `notes`.
+- Media: `id`, `user_id`, `title`, `media_type`, `language`, `file_url`, `notes`.
+
+Nullable/defaulted values are explicitly normalized in the mapper (for example `category || null`, `language || 'English'`, `notes || ''`). Thus the app's ordinary collection snapshot is intended as a full row, not a patch. However, backup import accepts object-shaped rows without validating all required per-table fields, so malformed/older imported rows can still produce incomplete or defaulted snapshots. Before future RPC integration, validate and normalize imported legacy rows against the exact table schema and add field-preservation tests for every collection. Server-managed `created_at` remains excluded; `updated_at` is supplied for scripts by the client and should be reviewed as server-managed metadata before a future endpoint is designed.
