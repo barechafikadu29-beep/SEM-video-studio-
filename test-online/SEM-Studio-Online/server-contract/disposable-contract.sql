@@ -71,16 +71,16 @@ DECLARE
   v_inserted integer;
 BEGIN
   IF v_user IS NULL THEN RAISE EXCEPTION 'authentication required' USING ERRCODE='28000'; END IF;
-  IF jsonb_typeof(p_operation) <> 'object' THEN RAISE EXCEPTION 'operation must be an object'; END IF;
+  IF p_operation IS NULL OR jsonb_typeof(p_operation) IS DISTINCT FROM 'object' THEN RAISE EXCEPTION 'operation must be an object'; END IF;
   v_operation := (p_operation->>'operation_id')::uuid;
   v_record := (p_operation->>'record_id')::uuid;
   v_type := p_operation->>'record_type';
   v_kind := p_operation->>'operation_type';
   v_expected := (p_operation->>'expected_revision')::bigint;
-  v_payload := p_operation->'payload';
+  v_payload := nullif(p_operation->'payload','null'::jsonb);
   IF v_operation IS NULL OR v_record IS NULL THEN RAISE EXCEPTION 'operation_id and record_id are required'; END IF;
-  IF v_type NOT IN ('sem_scripts','sem_content_plans','sem_media_assets','sem_approval_items') THEN RAISE EXCEPTION 'unsupported record_type'; END IF;
-  IF v_kind NOT IN ('upsert','delete') THEN RAISE EXCEPTION 'unsupported operation_type'; END IF;
+  IF v_type IS NULL OR v_type NOT IN ('sem_scripts','sem_content_plans','sem_media_assets','sem_approval_items') THEN RAISE EXCEPTION 'unsupported record_type'; END IF;
+  IF v_kind IS NULL OR v_kind NOT IN ('upsert','delete') THEN RAISE EXCEPTION 'unsupported operation_type'; END IF;
   IF v_expected IS NULL OR v_expected < 0 THEN RAISE EXCEPTION 'expected_revision must be non-negative'; END IF;
   IF v_kind='upsert' AND (v_payload IS NULL OR jsonb_typeof(v_payload)<>'object') THEN RAISE EXCEPTION 'upsert payload must be an object'; END IF;
   IF v_kind='delete' AND v_payload IS NOT NULL THEN RAISE EXCEPTION 'delete payload must be null or absent'; END IF;
