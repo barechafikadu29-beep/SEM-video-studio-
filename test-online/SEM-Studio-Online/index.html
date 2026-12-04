@@ -32,6 +32,7 @@
 
 <section class="page" id="settings"><div class="card"><h2 style="font-size:17px">Brand & workspace</h2><div class="formgrid"><div class="field"><label>Studio name</label><input id="brandname" value="Smart Education Media"></div><div class="field"><label>Slogan</label><input id="slogan" value="LEARN • LAUGH • GROW"></div><div class="field"><label>Preferred video format</label><select><option>Vertical 9:16 (TikTok / Reels / Shorts)</option><option>Landscape 16:9</option><option>Square 1:1</option></select></div><div class="field"><label>Languages</label><input value="English, Afaan Oromoo, Amharic, Tigrigna" readonly></div></div><div class="actions"><button class="btn" onclick="saveBrand()">Save brand</button><button class="btn alt" onclick="backup()">Export workspace backup</button><button class="btn alt" onclick="document.getElementById('importFile').click()">Import old backup</button><button class="btn alt" id="legacyExportBtn" type="button" style="display:none">Export unclaimed legacy workspace</button><input id="importFile" type="file" accept="application/json,.json" style="display:none" onchange="importBackup(event)"><button class="btn alt" onclick="resetData()">Reset sample data</button></div></div><div class="card" style="margin-top:14px"><h2 style="font-size:17px">Next development phase</h2><p class="muted">AI script generation and translation • natural presenter and voice workflow • cloud storage and cross-device sync • video rendering • social publishing integrations.</p></div></section>
 <div class="footer">SMART EDUCATION MEDIA • LEARN • LAUGH • GROW</div></main></div>
+<script src="sync-session-fence.cjs"></script>
 <script>
 const KEY='semStudioV1';
 const SUPABASE_URL='https://ykqlyojahonwfwqkxydq.supabase.co';
@@ -40,6 +41,8 @@ const seed={episodes:[{id:'SEM001',title:'Why Do Students Fall Asleep During Les
 let data;try{data=JSON.parse(localStorage.getItem(KEY))||JSON.parse(JSON.stringify(seed))}catch(e){data=JSON.parse(JSON.stringify(seed))}
 let activeStorageKey=KEY;
 let supabaseClient=null,currentUser=null,syncBusy=false;
+const sessionFence=window.SEMSyncSessionFence.createSyncSessionFence();
+let sessionTransitionPromise=null;
 const uuid=()=>crypto.randomUUID();
 const isUuid=x=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(x||''));
 function setCloud(msg,ok=false){const el=document.getElementById('cloudStatus');if(el){el.textContent=msg;el.style.color=ok?'#9aebd1':'#f6dda4'}}
@@ -47,31 +50,65 @@ function hasUnclaimedLegacyWorkspace(userId){return !!localStorage.getItem(KEY)&
 function activateUserStorage(userId,importLegacy=false){const scopedKey=KEY+':'+userId;const scoped=localStorage.getItem(scopedKey);if(scoped){try{data=JSON.parse(scoped)}catch(e){data=JSON.parse(JSON.stringify(seed))}}else{const owner=localStorage.getItem(KEY+':owner');const legacyRaw=localStorage.getItem(KEY);if(owner===userId){try{data=JSON.parse(legacyRaw)||JSON.parse(JSON.stringify(seed))}catch(e){data=JSON.parse(JSON.stringify(seed))}}else if(!owner&&legacyRaw&&importLegacy){let legacy=null;try{legacy=JSON.parse(legacyRaw)}catch(e){}const valid=legacy&&Array.isArray(legacy.episodes)&&Array.isArray(legacy.plans)&&Array.isArray(legacy.media)&&[legacy.episodes,legacy.plans,legacy.media].every(group=>group.every(row=>row&&typeof row==='object'&&!Array.isArray(row)));if(valid){data=legacy;localStorage.setItem(KEY+':owner',userId)}else{data=JSON.parse(JSON.stringify(seed));localStorage.setItem(KEY+':legacyArchive:'+userId,legacyRaw);localStorage.removeItem(KEY)}}else{data=JSON.parse(JSON.stringify(seed));if(!owner&&legacyRaw){localStorage.setItem(KEY+':legacyArchive:'+userId,legacyRaw);localStorage.removeItem(KEY)}}localStorage.setItem(scopedKey,JSON.stringify(data))}activeStorageKey=scopedKey}
 async function save(){localStorage.setItem(activeStorageKey,JSON.stringify(data));render();if(currentUser)await syncCurrentData()}
 async function syncCurrentData(){
- if(!currentUser||syncBusy)return;syncBusy=true;setCloud('Saving…');
+ if(!currentUser||syncBusy)return;
+ let token;try{token=sessionFence.capture()}catch(e){return}
+ const user=currentUser,storageKey=activeStorageKey;
+ const snapshot=JSON.parse(JSON.stringify(data));
+ syncBusy=true;
  try{
-  for(const e of data.episodes)if(!isUuid(e.id))e.id=uuid();
-  for(const p of data.plans)if(!isUuid(p.id))p.id=uuid();
-  for(const m of data.media)if(!isUuid(m.id))m.id=uuid();
-  localStorage.setItem(activeStorageKey,JSON.stringify(data));
-  const scripts=data.episodes.map(e=>({id:e.id,user_id:currentUser.id,title:e.title,category:e.category||null,language:e.language||'English',format:e.format||'9:16',script_text:e.body||'',status:e.status||'Draft',updated_at:new Date().toISOString()}));
-  const plans=data.plans.map(p=>({id:p.id,user_id:currentUser.id,title:p.title,platform:p.platform||null,language:p.language||null,planned_date:p.date||null,status:p.status||'Idea',notes:p.notes||''}));
-  const media=data.media.map(m=>({id:m.id,user_id:currentUser.id,title:m.title,media_type:m.type||null,language:m.language||null,file_url:m.url||null,notes:m.notes||''}));
-  const jobs=[scripts.length?supabaseClient.from('sem_scripts').upsert(scripts,{onConflict:'id'}):Promise.resolve({error:null}),plans.length?supabaseClient.from('sem_content_plans').upsert(plans,{onConflict:'id'}):Promise.resolve({error:null}),media.length?supabaseClient.from('sem_media_assets').upsert(media,{onConflict:'id'}):Promise.resolve({error:null})];
-  const results=await Promise.all(jobs);const err=results.find(x=>x.error)?.error;if(err)throw err;setCloud('Cloud synced',true);
- }catch(e){console.error(e);setCloud('Sync issue');document.getElementById('authMessage').textContent='Cloud sync issue: '+(e.message||'Please check your connection.')}
- finally{syncBusy=false}
+  await sessionFence.run(token,async()=>{
+   if(sessionFence.isCurrent(token))setCloud('Saving…');
+   for(const e of snapshot.episodes)if(!isUuid(e.id))e.id=uuid();
+   for(const p of snapshot.plans)if(!isUuid(p.id))p.id=uuid();
+   for(const m of snapshot.media)if(!isUuid(m.id))m.id=uuid();
+   localStorage.setItem(storageKey,JSON.stringify(snapshot));
+   const scripts=snapshot.episodes.map(e=>({id:e.id,user_id:user.id,title:e.title,category:e.category||null,language:e.language||'English',format:e.format||'9:16',script_text:e.body||'',status:e.status||'Draft',updated_at:new Date().toISOString()}));
+   const plans=snapshot.plans.map(p=>({id:p.id,user_id:user.id,title:p.title,platform:p.platform||null,language:p.language||null,planned_date:p.date||null,status:p.status||'Idea',notes:p.notes||''}));
+   const media=snapshot.media.map(m=>({id:m.id,user_id:user.id,title:m.title,media_type:m.type||null,language:m.language||null,file_url:m.url||null,notes:m.notes||''}));
+   const jobs=[scripts.length?supabaseClient.from('sem_scripts').upsert(scripts,{onConflict:'id'}):Promise.resolve({error:null}),plans.length?supabaseClient.from('sem_content_plans').upsert(plans,{onConflict:'id'}):Promise.resolve({error:null}),media.length?supabaseClient.from('sem_media_assets').upsert(media,{onConflict:'id'}):Promise.resolve({error:null})];
+   const results=await Promise.all(jobs);const err=results.find(x=>x.error)?.error;if(err)throw err;
+   if(sessionFence.isCurrent(token))setCloud('Cloud synced',true);
+  });
+ }catch(e){
+  if(sessionFence.isCurrent(token)){console.error(e);setCloud('Sync issue');document.getElementById('authMessage').textContent='Cloud sync issue: '+(e.message||'Please check your connection.')}
+ }finally{syncBusy=false}
 }
 async function loadCloud(){
- setCloud('Loading cloud…');
- const [s,p,m]=await Promise.all([supabaseClient.from('sem_scripts').select('*').order('created_at',{ascending:true}),supabaseClient.from('sem_content_plans').select('*').order('planned_date',{ascending:true}),supabaseClient.from('sem_media_assets').select('*').order('created_at',{ascending:true})]);
- const err=s.error||p.error||m.error;if(err)throw err;
- const remoteEpisodes=(s.data||[]).map(e=>({id:e.id,title:e.title,category:e.category||'Education',language:e.language||'English',format:e.format||'9:16',status:e.status,body:e.script_text||'',created:e.created_at}));
- const remotePlans=(p.data||[]).map(x=>({id:x.id,title:x.title,date:x.planned_date||'',platform:x.platform||'',language:x.language||'',status:x.status,notes:x.notes}));
- const remoteMedia=(m.data||[]).map(x=>({id:x.id,title:x.title,url:x.file_url||'',language:x.language||'',type:x.media_type||'Video',notes:x.notes}));
- const count=remoteEpisodes.length+remotePlans.length+remoteMedia.length;
- const mergeById=(remote,local)=>{const merged=new Map();for(const row of remote)merged.set(String(row.id),row);for(const row of local)if(!merged.has(String(row.id)))merged.set(String(row.id),row);return Array.from(merged.values())};data={episodes:mergeById(remoteEpisodes,data.episodes),plans:mergeById(remotePlans,data.plans),media:mergeById(remoteMedia,data.media)};localStorage.setItem(activeStorageKey,JSON.stringify(data));await syncCurrentData();render();
+ const token=sessionFence.capture(),user=currentUser,storageKey=activeStorageKey;
+ await sessionFence.run(token,async()=>{
+  if(sessionFence.isCurrent(token))setCloud('Loading cloud…');
+  const [s,p,m]=await Promise.all([supabaseClient.from('sem_scripts').select('*').order('created_at',{ascending:true}),supabaseClient.from('sem_content_plans').select('*').order('planned_date',{ascending:true}),supabaseClient.from('sem_media_assets').select('*').order('created_at',{ascending:true})]);
+  const err=s.error||p.error||m.error;if(err)throw err;
+  if(!sessionFence.isCurrent(token))return;
+  const remoteEpisodes=(s.data||[]).map(e=>({id:e.id,title:e.title,category:e.category||'Education',language:e.language||'English',format:e.format||'9:16',status:e.status,body:e.script_text||'',created:e.created_at}));
+  const remotePlans=(p.data||[]).map(x=>({id:x.id,title:x.title,date:x.planned_date||'',platform:x.platform||'',language:x.language||'',status:x.status,notes:x.notes}));
+  const remoteMedia=(m.data||[]).map(x=>({id:x.id,title:x.title,url:x.file_url||'',language:x.language||'',type:x.media_type||'Video',notes:x.notes}));
+  const localSnapshot=JSON.parse(JSON.stringify(data));
+  const mergeById=(remote,local)=>{const merged=new Map();for(const row of remote)merged.set(String(row.id),row);for(const row of local)if(!merged.has(String(row.id)))merged.set(String(row.id),row);return Array.from(merged.values())};
+  const merged={episodes:mergeById(remoteEpisodes,localSnapshot.episodes),plans:mergeById(remotePlans,localSnapshot.plans),media:mergeById(remoteMedia,localSnapshot.media)};
+  if(!sessionFence.isCurrent(token))return;
+  data=merged;localStorage.setItem(storageKey,JSON.stringify(merged));render();
+  await syncCurrentData();
+ });
 }
-async function startAuth(){const {data:{session}}=await supabaseClient.auth.getSession();if(session){currentUser=session.user;const importLegacy=hasUnclaimedLegacyWorkspace(currentUser.id)&&confirm('An older SEM Studio workspace is saved on this device but is not linked to an account. Import it into this signed-in account? Choose Cancel to start a separate workspace and archive the old data privately for this account; you can export it later from Settings.');activateUserStorage(currentUser.id,importLegacy);updateLegacyExportControl();document.getElementById('authGate').style.display='none';document.getElementById('signOutBtn').style.display='inline-block';try{await loadCloud()}catch(e){setCloud('Connection error');document.getElementById('authMessage').textContent=e.message||'Could not load cloud data.'}}else{currentUser=null;document.getElementById('authGate').style.display='flex';document.getElementById('signOutBtn').style.display='none';document.getElementById('legacyExportBtn').style.display='none';setCloud('Sign in required')}}
+async function startAuth(){
+ const {data:{session}}=await supabaseClient.auth.getSession();
+ if(session){
+  let existing=null;try{existing=sessionFence.capture()}catch(e){}
+  if(existing&&existing.userId!==session.user.id)await sessionFence.pauseAndDrain();
+  if(!existing||existing.userId!==session.user.id)sessionFence.activate(session.user.id);
+  currentUser=session.user;
+  const importLegacy=hasUnclaimedLegacyWorkspace(currentUser.id)&&confirm('An older SEM Studio workspace is saved on this device but is not linked to an account. Import it into this signed-in account? Choose Cancel to start a separate workspace and archive the old data privately for this account; you can export it later from Settings.');
+  activateUserStorage(currentUser.id,importLegacy);updateLegacyExportControl();
+  document.getElementById('authGate').style.display='none';document.getElementById('signOutBtn').style.display='inline-block';
+  try{await loadCloud()}catch(e){if(sessionFence.isCurrent(sessionFence.capture())){setCloud('Connection error');document.getElementById('authMessage').textContent=e.message||'Could not load cloud data.'}}
+ }else{
+  let active=null;try{active=sessionFence.capture()}catch(e){}
+  if(active)await sessionFence.pauseAndDrain();
+  currentUser=null;activeStorageKey=KEY;
+  document.getElementById('authGate').style.display='flex';document.getElementById('signOutBtn').style.display='none';document.getElementById('legacyExportBtn').style.display='none';setCloud('Sign in required');
+ }
+}
 async function authAction(mode){const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value,msg=document.getElementById('authMessage');if(!email||password.length<6){msg.textContent='Enter a valid email and a password of at least 6 characters.';return}msg.textContent='Please wait…';const r=mode==='signup'?await supabaseClient.auth.signUp({email,password}):await supabaseClient.auth.signInWithPassword({email,password});if(r.error){msg.textContent=r.error.message;return}if(mode==='signup'&&!r.data.session){msg.textContent='Account created. Check your email to confirm, then sign in.';return}msg.textContent='Signed in.';await startAuth()}
 function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function go(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));let t={home:['Your media command center','Plan, create, organize and approve your next great lesson.'],planner:['Content planner','Plan your multilingual publishing calendar.'],scripts:['Script studio','Write and manage episode scripts.'],library:['Media library','Organize scripts and media assets.'],approval:['Approval queue','Review every episode before publishing.'],settings:['Studio settings','Manage your brand and workspace.']}[id];heading.textContent=t[0];subhead.textContent=t[1];render()}
@@ -101,7 +138,18 @@ function resetData(){if(confirm('Replace this browser data with the original sam
 render();
 document.getElementById('signInBtn').addEventListener('click',()=>authAction('signin'));
 document.getElementById('signUpBtn').addEventListener('click',()=>authAction('signup'));
-document.getElementById('signOutBtn').addEventListener('click',async()=>{await supabaseClient.auth.signOut();currentUser=null;activeStorageKey=KEY;document.getElementById('authGate').style.display='flex';document.getElementById('legacyExportBtn').style.display='none';setCloud('Signed out')});
+document.getElementById('signOutBtn').addEventListener('click',async()=>{
+ if(sessionTransitionPromise)return;
+ const button=document.getElementById('signOutBtn');button.disabled=true;
+ sessionTransitionPromise=(async()=>{
+  await sessionFence.pauseAndDrain();
+  const result=await supabaseClient.auth.signOut();
+  if(result.error){if(currentUser)sessionFence.activate(currentUser.id);throw result.error}
+  currentUser=null;activeStorageKey=KEY;
+  document.getElementById('authGate').style.display='flex';document.getElementById('signOutBtn').style.display='none';document.getElementById('legacyExportBtn').style.display='none';setCloud('Signed out');
+ })();
+ try{await sessionTransitionPromise}catch(e){document.getElementById('authMessage').textContent='Sign-out issue: '+(e.message||'Please try again.')}finally{sessionTransitionPromise=null;button.disabled=false}
+});
 document.getElementById('legacyExportBtn').addEventListener('click',exportLegacyWorkspace);
 document.getElementById('authPassword').addEventListener('keydown',e=>{if(e.key==='Enter')authAction('signin')});
 (function bootCloud(){const tag=document.createElement('script');tag.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';tag.onload=async()=>{supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);await startAuth()};tag.onerror=()=>{document.getElementById('authMessage').textContent='Could not load the secure cloud library. Check your internet connection.';setCloud('Offline')};document.head.appendChild(tag)})();
