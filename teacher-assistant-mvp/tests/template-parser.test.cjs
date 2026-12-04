@@ -569,3 +569,30 @@ test('caps repeatable table schemas at eight columns and 100 rows with bounded c
     `+html.slice(parseStart,parseEnd)+'\nparseTemplateJson;');
   assert.throws(()=>parser(JSON.stringify({fields:[{id:'wide',label:'Wide table',type:'Table (repeatable rows)',required:false,tableColumns:Array.from({length:9},(_,i)=>'Column '+i)}]})),/2 to 8 unique/);
 });
+
+
+test('supports heading-only sections without requiring or collecting an answer', () => {
+  const start=html.indexOf('function parseTemplateJson(source){');
+  const end=html.indexOf('\nfunction detect(text,ext){',start);
+  const safeStart=html.indexOf('function safeText(v){');
+  const safeEnd=html.indexOf('\nfunction setStatus',safeStart);
+  assert.ok(start>=0&&end>start,'template backup parser must exist');
+  const parse=vm.runInNewContext(html.slice(safeStart,safeEnd)+`
+    const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)','Section heading'];
+    const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,9):[];
+    `+html.slice(start,end)+'\\nparseTemplateJson;');
+  const imported=parse(JSON.stringify({fields:[
+    {id:'part-a',label:'Part A: Preparation',type:'Section heading',required:false,level:0},
+    {id:'objective',label:'Learning objective',type:'Long text',required:true,level:1}
+  ]}));
+  assert.equal(imported.fields[0].type,'Section heading');
+  assert.equal(imported.fields[0].required,false);
+  assert.equal(imported.fields[1].type,'Long text');
+  assert.throws(()=>parse(JSON.stringify({fields:[
+    {id:'bad-heading',label:'Invalid heading',type:'Section heading',required:true}
+  ]})),/heading and cannot require an answer/);
+  assert.match(html,/if\(f\.type==='Section heading'\)return;/);
+  assert.match(html,/document\.createElement\('h'\+Math\.min\(6,3\+/);
+  assert.match(html,/No response required/);
+  assert.match(html,/response fields, '\+headingCount\+' headings/);
+});
