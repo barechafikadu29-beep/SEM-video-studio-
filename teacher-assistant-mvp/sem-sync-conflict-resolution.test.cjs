@@ -67,6 +67,17 @@ test('identity fields cannot be merged or rewritten', () => {
   assert.ok(result.conflicts.some(x => x.field === 'id' && x.reason === 'identity-field-changed'));
 });
 
+test('identity changes are rejected even when only one side changed', () => {
+  const result = analyzeThreeWayConflict({
+    base: { id: 'r1', title: 'Base' },
+    local: { id: 'r2', title: 'Base' },
+    remote: { id: 'r1', title: 'Base' },
+    mergeableFields: ['id', 'title']
+  });
+  assert.equal(result.status, 'conflict');
+  assert.deepEqual(result.conflicts, [{ field: 'id', reason: 'identity-field-changed' }]);
+});
+
 test('missing and explicit null are distinct field values', () => {
   const result = analyzeThreeWayConflict({
     base: { id: 'r1', notes: null },
