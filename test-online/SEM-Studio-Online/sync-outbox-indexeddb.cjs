@@ -117,7 +117,7 @@ function createIndexedDbOutbox(options = {}) {
       const tx = database.transaction(STORE_NAME, mode);
       const store = tx.objectStore(STORE_NAME);
       tx.oncomplete = () => failure ? reject(failure) : resolve(value);
-      tx.onerror = () => reject(tx.error || failure || new Error('Outbox transaction failed'));
+      tx.onerror = () => reject(failure || tx.error || new Error('Outbox transaction failed'));
       tx.onabort = () => reject(failure || tx.error || new Error('Outbox transaction aborted'));
       try {
         start(store, result => { value = result; }, error => {
