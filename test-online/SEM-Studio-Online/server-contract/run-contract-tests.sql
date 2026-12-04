@@ -81,6 +81,30 @@ BEGIN
     IF SQLERRM NOT LIKE '%record is tombstoned%' THEN RAISE; END IF;
   END;
 
+  BEGIN
+    PERFORM public.sem_apply_sync_operation(jsonb_build_object(
+      'operation_id','99999999-9999-4999-8999-999999999991',
+      'record_id',v_record,'record_type','sem_scripts','operation_type','upsert',
+      'expected_revision',1.5,'payload',jsonb_build_object('title','fractional revision')
+    ));
+    RAISE EXCEPTION 'expected fractional revision rejection';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='expected fractional revision rejection' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%expected_revision must be a non-negative integer%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.sem_apply_sync_operation(jsonb_build_object(
+      'operation_id','99999999-9999-4999-8999-999999999992',
+      'record_id',v_record,'record_type','sem_scripts','operation_type','upsert',
+      'expected_revision',0,'payload',jsonb_build_object('body',repeat('x',2097153))
+    ));
+    RAISE EXCEPTION 'expected oversized payload rejection';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='expected oversized payload rejection' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%payload exceeds 2 MiB%' THEN RAISE; END IF;
+  END;
+
   -- A different authenticated user can create only their own namespace,
   -- even when forged account_id/user_id values name A.
   PERFORM set_config('request.jwt.claim.sub',v_b::text,false);
