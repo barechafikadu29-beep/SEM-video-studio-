@@ -326,3 +326,21 @@ test('lists corrupted cyclic IndexedDB payloads without recursion failure or mut
   assert.equal(rows[0].payload.self, rows[0].payload);
   assert.equal(Object.isFrozen(rows[0].payload), true);
 });
+
+
+test('client clock jumps can cause early or delayed lease recovery; server idempotency remains authoritative', async t => {
+  const env = setup();
+  t.after(() => env.outbox.close());
+  await env.outbox.enqueue(op());
+  const first = (await env.outbox.claimNext('teacher-A')).operation;
+
+  env.advance(-60 * 60 * 1000);
+  assert.equal((await env.outbox.claimNext('teacher-A')).operation, null,
+    'a backward clock jump delays local lease recovery');
+
+  env.advance(2 * 60 * 60 * 1000);
+  const recovered = (await env.outbox.claimNext('teacher-A')).operation;
+  assert.equal(recovered.attempts, 2);
+  assert.notEqual(recovered.leaseToken, first.leaseToken,
+    'a forward clock jump can cause an early local retry with a fresh fencing token');
+});
