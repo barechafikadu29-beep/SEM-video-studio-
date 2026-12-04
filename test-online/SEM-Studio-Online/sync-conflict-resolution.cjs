@@ -28,7 +28,7 @@ function normalizeJson(value, seen = new Set()) {
   const result = {};
   for (const key of Object.keys(value).sort()) {
     if (value[key] === undefined) throw new TypeError('undefined snapshot fields are not supported');
-    result[key] = normalizeJson(value[key], seen);
+    Object.defineProperty(result, key, { value: normalizeJson(value[key], seen), enumerable: true, configurable: true, writable: true });
   }
   seen.delete(value);
   return result;
@@ -56,7 +56,7 @@ function sameFieldValue(a, b, key) {
 }
 
 function assignField(target, source, key) {
-  if (owns(source, key)) target[key] = normalizeJson(source[key]);
+  if (owns(source, key)) Object.defineProperty(target, key, { value: normalizeJson(source[key]), enumerable: true, configurable: true, writable: true });
   else delete target[key];
 }
 
