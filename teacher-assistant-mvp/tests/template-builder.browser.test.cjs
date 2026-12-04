@@ -465,3 +465,40 @@ test('lesson-plan JSON export includes repeatable table row values', async () =>
   assert.deepEqual(data.plan.values.f1,[['20 minutes','Explains the task','Work in pairs','Peer feedback']]);
   await page.close();
 });
+
+
+test('heading-only sections render semantically and never create response values', async () => {
+  const page = await openBuilder({ width: 390, height: 844 });
+  const backup = {
+    format: 'SEM-template', version: 1, name: 'Structured lesson plan',
+    language: 'English', fields: [
+      { id: 'preparation', label: 'A. Lesson preparation', type: 'Section heading', required: false, level: 0 },
+      { id: 'objectives', label: 'A.1 Learning objectives', type: 'Section heading', required: false, level: 1 },
+      { id: 'outcomes', label: 'Expected learning outcomes', type: 'Long text', required: true, level: 2 }
+    ]
+  };
+  await page.locator('#permission').check();
+  await page.locator('#templateJsonFile').setInputFiles({
+    name: 'structured-template.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup))
+  });
+  await page.locator('#importTemplateBtn').click();
+  await page.waitForFunction(() => document.querySelector('#reviewCard')?.classList.contains('hidden') === false);
+  assert.match(await page.locator('#reviewSummary').innerText(), /3 sections \(1 response fields, 2 headings\)/);
+  assert.equal(await page.locator('#template-field-required-0').isDisabled(), true);
+  assert.equal(await page.locator('#template-field-required-0').isChecked(), false);
+  await page.locator('#reviewedStructure').check();
+  await page.locator('#confirmBtn').click();
+  await page.locator('#builderCard').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#dynamicForm h3').innerText(), 'A. Lesson preparation');
+  assert.equal(await page.locator('#dynamicForm h4').innerText(), 'A.1 Learning objectives');
+  assert.equal(await page.locator('#dynamicForm input, #dynamicForm textarea, #dynamicForm select').count(), 1);
+  await page.locator('#answer-2').fill('Learners explain the lesson objective.');
+  await page.locator('#savePlanBtn').click();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_template_builder_plans_v1')));
+  assert.equal(saved.length, 1);
+  assert.deepEqual(Object.keys(saved[0].values), ['outcomes']);
+  assert.equal(saved[0].fields[0].type, 'Section heading');
+  await page.close();
+});
