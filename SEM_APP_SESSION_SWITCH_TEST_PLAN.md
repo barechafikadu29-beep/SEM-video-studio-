@@ -81,3 +81,17 @@ Verified on HEAD `bfa9031459f1fd50bdd80e7c1fff49bc0348dc13`:
 - Disposable PostgreSQL 17 contract/concurrency tests: [47375870011](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47375870011)
 
 This is mocked-Supabase browser-test evidence only. It does not establish real Supabase JWT/PostgREST integration, production schema migration/backfill, or readiness to connect the IndexedDB outbox.
+
+
+## 7. Same-record dirty-local versus remote conflict (new release gate, 2026-12-04)
+
+The current `loadCloud()` merge is remote-first for matching record IDs. A local edit to an existing row that did not reach the server can therefore be replaced by the stale remote row on reload/re-authentication. Existing reload coverage tests a newly added local ID against an empty cloud response, so it does not cover this conflict.
+
+Required browser scenarios before outbox integration:
+1. Start with a server row and local row sharing the same ID and baseline revision.
+2. Edit one local field, fail or interrupt the upload, reload, then return the unchanged remote row; the local dirty edit must remain recoverable.
+3. Repeat with the server row independently changed from the same baseline; the client must preserve both versions or present an explicit conflict, not silently overwrite either side.
+4. Reconnect and retry the exact pending operation; verify idempotent acknowledgement and revision advancement.
+5. Switch A-to-B while A has a dirty row and queued delete; neither operation nor content may be visible to or claimed by B.
+
+The intended solution requires durable per-record dirty/operation state and a server revision baseline. Do not fix this by globally preferring local or remote rows: either choice can overwrite a legitimate concurrent edit. No production code or sync path was changed for this finding.
