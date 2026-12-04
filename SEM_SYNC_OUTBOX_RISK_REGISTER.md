@@ -12,7 +12,8 @@ GitHub Actions run #34 on commit `61cf7b927bb032db81136231e79a95844439e2e7` comp
 - Browser-only bundle build passed.
 - Chromium installation passed.
 - Real-browser IndexedDB workflow step passed.
-- Browser coverage currently includes two-tab claim contention, closed-tab lease expiry/reclaim and stale-ack rejection, and page-reload persistence without duplicate enqueue.
+- Browser coverage in run #34 includes two-tab claim contention, closed-tab lease expiry/reclaim and stale-ack rejection, and page-reload persistence without duplicate enqueue.
+- A later hardening commit changes blocked database-upgrade handling so the open request remains pending until the old connection closes. A real-browser blocked-upgrade test has been added; its CI result is pending and must not be treated as passed.
 
 A green run establishes only the behavior exercised by those tests. It does not prove production security, all-browser compatibility, server transaction correctness, or resilience to every storage failure.
 
@@ -38,7 +39,8 @@ A green run establishes only the behavior exercised by those tests. It does not 
 - IndexedDB transaction completion is the persistence boundary exposed by the browser; default durability and device storage policy still vary.
 - Browser wall-clock timestamps are not a trusted distributed clock. Server compare-and-swap and idempotency must decide correctness.
 - The allowlist of record types is useful defense-in-depth, but server-side table/field allowlists remain mandatory.
-- The current Playwright suite runs Chromium only. Cross-browser and quota/eviction behavior remain unverified.
+- The current Playwright workflow runs Chromium only. Cross-browser and quota/eviction behavior remain unverified.
+- IndexedDB `blocked` is a non-terminal upgrade notification. The adapter now waits for the request to complete and exposes an optional notification callback; the new blocked-upgrade regression test is awaiting CI.
 
 ## Release gates (must all pass before live integration)
 
