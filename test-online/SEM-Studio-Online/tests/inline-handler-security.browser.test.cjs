@@ -44,7 +44,7 @@ test('malicious imported IDs cannot execute when plan and approval controls are 
       render();
     });
 
-    await page.evaluate(() => go('planner'));
+    await page.evaluate(() => { document.getElementById('authGate').style.display = 'none'; go('planner'); });
     await page.locator('button[data-action="remove-plan"]').click();
     await page.evaluate(() => go('approval'));
     await page.locator('button[data-action="set-status"][data-status="Approved"]').click();
