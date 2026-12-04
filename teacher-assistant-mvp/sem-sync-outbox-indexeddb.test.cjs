@@ -280,3 +280,13 @@ test('recovers corrupt in-flight lease metadata with a fresh token and diagnosti
   });
   assert.deepEqual(lateAck, { acknowledged: false, reason: 'lease-mismatch' });
 });
+
+
+test('rejects payloads larger than the 2 MiB outbox limit', () => {
+  assert.throws(
+    () => createOperation(op({ payload: { script_text: 'x'.repeat(2 * 1024 * 1024) } })),
+    /payload exceeds maximum size of 2 MiB/
+  );
+  const accepted = createOperation(op({ payload: { script_text: 'x'.repeat(2 * 1024 * 1024 - 64) } }));
+  assert.equal(typeof accepted.payload.script_text, 'string');
+});
