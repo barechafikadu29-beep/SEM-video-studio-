@@ -93,8 +93,12 @@ test('a blocked version upgrade waits for the old tab to close', async ({ browse
   ]);
   const dbName = 'sem-browser-upgrade-' + Date.now();
   await oldPage.evaluate(async dbName => {
-    window.oldOutbox = window.SEMOutbox.createIndexedDbOutbox({ dbName, dbVersion: 1 });
-    await window.oldOutbox.list('browser-teacher');
+    window.legacyConnection = await new Promise((resolve, reject) => {
+      const request = indexedDB.open(dbName, 1);
+      request.onupgradeneeded = () => {};
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
   }, dbName);
   await newPage.evaluate(dbName => {
     window.blockedSeen = new Promise(resolve => {
@@ -108,7 +112,7 @@ test('a blocked version upgrade waits for the old tab to close', async ({ browse
   }, dbName);
   const blocked = await newPage.evaluate(() => window.blockedSeen);
   expect(blocked).toBeTruthy();
-  await oldPage.evaluate(() => window.oldOutbox.close());
+  await oldPage.evaluate(() => window.legacyConnection.close());
   const upgraded = await newPage.evaluate(async () => {
     await window.upgradePromise;
     return true;
