@@ -203,7 +203,7 @@ function createIndexedDbOutbox(options = {}) {
     async list(accountId) {
       if (typeof accountId !== 'string' || !accountId.trim()) throw new TypeError('accountId is required');
       accountId = accountId.trim();
-      return transact('readonly', (store, setResult) => {
+      return transact('readonly', (store, setResult, fail) => {
         const request = store.index('byAccount').getAll(accountId);
         request.onsuccess = () => {
           try {
@@ -214,7 +214,7 @@ function createIndexedDbOutbox(options = {}) {
           } catch (error) {
             // Preserve suspect rows for diagnosis/recovery; never silently drop
             // or dispatch malformed local work.
-            throw error;
+            fail(error);
           }
         };
       });
