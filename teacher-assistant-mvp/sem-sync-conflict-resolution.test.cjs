@@ -126,3 +126,15 @@ test('preserves special JSON keys without changing object prototypes', () => {
   assert.deepEqual(result.candidate['__proto__'], { safe: false });
   assert.equal(Object.prototype.safe, undefined);
 });
+
+test('rejects malformed identity-field policy input', () => {
+  const snapshot = { id: 'r1', title: 'Base' };
+  assert.throws(
+    () => analyzeThreeWayConflict({ base: snapshot, local: snapshot, remote: snapshot, identityFields: 'id' }),
+    /identityFields must be an array/
+  );
+  assert.throws(
+    () => analyzeThreeWayConflict({ base: snapshot, local: snapshot, remote: snapshot, identityFields: ['id', 7] }),
+    /identityFields must be an array/
+  );
+});
