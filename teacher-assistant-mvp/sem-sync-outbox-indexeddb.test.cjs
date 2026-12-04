@@ -369,3 +369,23 @@ test('fails visibly and can retry after IndexedDB open failure', async t => {
   assert.deepEqual(await outbox.list('teacher-A'), []);
   assert.equal(opens, 2);
 });
+
+
+test('rejects promptly when the browser cannot start an IndexedDB transaction', async t => {
+  const brokenIndexedDB = {
+    open() {
+      const request = {
+        result: {
+          objectStoreNames: { contains: () => true },
+          transaction() { throw new Error('simulated transaction unavailable'); },
+          close() {}
+        }
+      };
+      queueMicrotask(() => request.onsuccess());
+      return request;
+    }
+  };
+  const outbox = createIndexedDbOutbox({ indexedDB: brokenIndexedDB });
+  t.after(() => outbox.close());
+  await assert.rejects(outbox.list('teacher-A'), /simulated transaction unavailable/);
+});
