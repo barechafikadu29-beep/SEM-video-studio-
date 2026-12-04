@@ -53,7 +53,7 @@ function createIndexedDbOutbox(options = {}) {
   const now = options.now || (() => new Date().toISOString());
   const leaseMs = options.leaseMs === undefined ? 60000 : options.leaseMs;
   const createLeaseToken = options.createLeaseToken || (() => {
-    const cryptoObject = globalThis.crypto;
+    const cryptoObject = options.crypto === undefined ? globalThis.crypto : options.crypto;
     if (cryptoObject && typeof cryptoObject.randomUUID === 'function') {
       return cryptoObject.randomUUID();
     }
@@ -201,7 +201,13 @@ function createIndexedDbOutbox(options = {}) {
             setResult({ operation: null });
             return;
           }
-          const leaseToken = createLeaseToken();
+          let leaseToken;
+          try {
+            leaseToken = createLeaseToken();
+          } catch (error) {
+            fail(error);
+            return;
+          }
           if (typeof leaseToken !== 'string' || !leaseToken.trim() || leaseToken === candidate.leaseToken) {
             fail(new Error('lease token must be a new, non-empty string'));
             return;
