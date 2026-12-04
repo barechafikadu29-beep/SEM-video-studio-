@@ -93,6 +93,18 @@ BEGIN
     RAISE EXCEPTION 'delete tombstone assertion failed: %',v_result;
   END IF;
 
+  -- A lost delete response must be safely replayable without applying a second delete.
+  v_result := public.sem_apply_sync_operation(jsonb_build_object(
+    'operation_id','44444444-4444-4444-8444-444444444444',
+    'record_id',v_record,'record_type','sem_scripts','operation_type','delete',
+    'expected_revision',2,'payload',null
+  ));
+  IF v_result->>'outcome' <> 'replayed' OR
+     (v_result->>'deleted')::boolean IS DISTINCT FROM true OR
+     (v_result->>'revision')::int <> 3 THEN
+    RAISE EXCEPTION 'idempotent delete replay assertion failed: %',v_result;
+  END IF;
+
   BEGIN
     PERFORM public.sem_apply_sync_operation(jsonb_build_object(
       'operation_id','55555555-5555-4555-8555-555555555555',
