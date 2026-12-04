@@ -220,3 +220,45 @@ test('double sign-out during a pending request calls Supabase sign-out only once
   await expect.poll(() => page.evaluate(() => window.__mock.signOutCalls)).toBe(1);
   expect(await page.evaluate(() => currentUser===null)).toBeTruthy();
 });
+
+test('A-to-B-to-A round trip restores each account workspace without mixing data', async ({ page }) => {
+  await openApp(page);
+  await page.waitForFunction(() => document.querySelector('#cloudStatus').textContent==='Cloud synced');
+
+  await page.evaluate(() => {
+    data.episodes.push({id:'a-roundtrip',title:'ACCOUNT-A-ROUNDTRIP-MARKER',category:'Education',language:'English',format:'9:16',status:'Draft',body:'Private A workspace'});
+    localStorage.setItem(activeStorageKey,JSON.stringify(data));
+    render();
+    window.__mock.setSession('account-B');
+    window.roundTripToB=startAuth();
+  });
+
+  await expect.poll(() => page.evaluate(() => currentUser && currentUser.id)).toBe('account-B');
+  await page.waitForFunction(() => activeStorageKey==='semStudioV1:account-B' && !window.syncBusy);
+  await page.evaluate(() => {
+    data.episodes.push({id:'b-roundtrip',title:'ACCOUNT-B-ROUNDTRIP-MARKER',category:'Education',language:'English',format:'9:16',status:'Draft',body:'Private B workspace'});
+    localStorage.setItem(activeStorageKey,JSON.stringify(data));
+    render();
+    window.__mock.setSession('account-A');
+    window.roundTripToA=startAuth();
+  });
+
+  await expect.poll(() => page.evaluate(() => currentUser && currentUser.id)).toBe('account-A');
+  await page.waitForFunction(() => activeStorageKey==='semStudioV1:account-A' && !window.syncBusy);
+  const state=await page.evaluate(() => ({
+    user:currentUser.id,
+    activeKey:activeStorageKey,
+    aHasA:data.episodes.some(x=>x.title==='ACCOUNT-A-ROUNDTRIP-MARKER'),
+    aHasB:data.episodes.some(x=>x.title==='ACCOUNT-B-ROUNDTRIP-MARKER'),
+    aStorage:localStorage.getItem('semStudioV1:account-A'),
+    bStorage:localStorage.getItem('semStudioV1:account-B')
+  }));
+  expect(state.user).toBe('account-A');
+  expect(state.activeKey).toBe('semStudioV1:account-A');
+  expect(state.aHasA).toBeTruthy();
+  expect(state.aHasB).toBeFalsy();
+  expect(state.aStorage||'').toContain('ACCOUNT-A-ROUNDTRIP-MARKER');
+  expect(state.aStorage||'').not.toContain('ACCOUNT-B-ROUNDTRIP-MARKER');
+  expect(state.bStorage||'').toContain('ACCOUNT-B-ROUNDTRIP-MARKER');
+  expect(state.bStorage||'').not.toContain('ACCOUNT-A-ROUNDTRIP-MARKER');
+});
