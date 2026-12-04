@@ -201,6 +201,8 @@ DECLARE
   v_revision bigint;
   v_deleted boolean;
   v_inserted integer;
+  v_affected integer;
+  v_has_state boolean;
 BEGIN
   IF v_user IS NULL THEN RAISE EXCEPTION 'authentication required' USING ERRCODE='28000'; END IF;
   IF p_operation IS NULL OR jsonb_typeof(p_operation) IS DISTINCT FROM 'object' THEN RAISE EXCEPTION 'operation must be an object'; END IF;
@@ -262,6 +264,23 @@ BEGIN
     );
   END IF;
 
+  SELECT EXISTS (
+    SELECT 1 FROM private.sem_sync_record_state
+    WHERE user_id=v_user AND record_type=v_type AND record_id=v_record
+  ) INTO v_has_state;
+  IF NOT v_has_state THEN
+    CASE v_type
+      WHEN 'sem_scripts' THEN
+        IF EXISTS (SELECT 1 FROM public.sem_scripts WHERE id=v_record AND user_id=v_user) THEN RAISE EXCEPTION 'legacy record requires revision backfill'; END IF;
+      WHEN 'sem_content_plans' THEN
+        IF EXISTS (SELECT 1 FROM public.sem_content_plans WHERE id=v_record AND user_id=v_user) THEN RAISE EXCEPTION 'legacy record requires revision backfill'; END IF;
+      WHEN 'sem_media_assets' THEN
+        IF EXISTS (SELECT 1 FROM public.sem_media_assets WHERE id=v_record AND user_id=v_user) THEN RAISE EXCEPTION 'legacy record requires revision backfill'; END IF;
+      WHEN 'sem_approval_items' THEN
+        IF EXISTS (SELECT 1 FROM public.sem_approval_items WHERE id=v_record AND user_id=v_user) THEN RAISE EXCEPTION 'legacy record requires revision backfill'; END IF;
+    END CASE;
+  END IF;
+
   INSERT INTO private.sem_sync_record_state(user_id,record_type,record_id,revision,deleted)
     VALUES (v_user,v_type,v_record,0,false)
     ON CONFLICT (user_id,record_type,record_id) DO NOTHING;
@@ -276,14 +295,51 @@ BEGIN
   v_deleted := (v_kind='delete');
   UPDATE private.sem_sync_record_state SET revision=v_revision,deleted=v_deleted,updated_at=clock_timestamp()
     WHERE user_id=v_user AND record_type=v_type AND record_id=v_record;
+
   IF v_kind='upsert' THEN
-    INSERT INTO private.sem_sync_records(user_id,record_type,record_id,payload)
-      VALUES(v_user,v_type,v_record,v_payload)
-      ON CONFLICT(user_id,record_type,record_id) DO UPDATE SET payload=EXCLUDED.payload;
+    CASE v_type
+      WHEN 'sem_scripts' THEN
+        INSERT INTO public.sem_scripts(id,user_id,title,category,language,format,script_text,status)
+        VALUES(v_record,v_user,v_payload->>'title',v_payload->>'category',
+          coalesce(v_payload->>'language','English'),coalesce(v_payload->>'format','9:16'),
+          coalesce(v_payload->>'script_text',''),coalesce(v_payload->>'status','Draft'))
+        ON CONFLICT(id) DO UPDATE SET title=EXCLUDED.title,category=EXCLUDED.category,
+          language=EXCLUDED.language,format=EXCLUDED.format,script_text=EXCLUDED.script_text,
+          status=EXCLUDED.status,updated_at=clock_timestamp()
+        WHERE public.sem_scripts.user_id=EXCLUDED.user_id;
+      WHEN 'sem_content_plans' THEN
+        INSERT INTO public.sem_content_plans(id,user_id,title,platform,language,planned_date,status,notes)
+        VALUES(v_record,v_user,v_payload->>'title',v_payload->>'platform',v_payload->>'language',
+          (v_payload->>'planned_date')::date,coalesce(v_payload->>'status','Idea'),coalesce(v_payload->>'notes',''))
+        ON CONFLICT(id) DO UPDATE SET title=EXCLUDED.title,platform=EXCLUDED.platform,
+          language=EXCLUDED.language,planned_date=EXCLUDED.planned_date,status=EXCLUDED.status,notes=EXCLUDED.notes
+        WHERE public.sem_content_plans.user_id=EXCLUDED.user_id;
+      WHEN 'sem_media_assets' THEN
+        INSERT INTO public.sem_media_assets(id,user_id,title,media_type,language,file_url,notes)
+        VALUES(v_record,v_user,v_payload->>'title',v_payload->>'media_type',v_payload->>'language',
+          v_payload->>'file_url',coalesce(v_payload->>'notes',''))
+        ON CONFLICT(id) DO UPDATE SET title=EXCLUDED.title,media_type=EXCLUDED.media_type,
+          language=EXCLUDED.language,file_url=EXCLUDED.file_url,notes=EXCLUDED.notes
+        WHERE public.sem_media_assets.user_id=EXCLUDED.user_id;
+      WHEN 'sem_approval_items' THEN
+        INSERT INTO public.sem_approval_items(id,user_id,title,content_type,language,status,scheduled_for,notes)
+        VALUES(v_record,v_user,v_payload->>'title',v_payload->>'content_type',v_payload->>'language',
+          coalesce(v_payload->>'status','Needs review'),(v_payload->>'scheduled_for')::timestamptz,
+          coalesce(v_payload->>'notes',''))
+        ON CONFLICT(id) DO UPDATE SET title=EXCLUDED.title,content_type=EXCLUDED.content_type,
+          language=EXCLUDED.language,status=EXCLUDED.status,scheduled_for=EXCLUDED.scheduled_for,notes=EXCLUDED.notes
+        WHERE public.sem_approval_items.user_id=EXCLUDED.user_id;
+    END CASE;
   ELSE
-    DELETE FROM private.sem_sync_records
-      WHERE user_id=v_user AND record_type=v_type AND record_id=v_record;
+    CASE v_type
+      WHEN 'sem_scripts' THEN DELETE FROM public.sem_scripts WHERE id=v_record AND user_id=v_user;
+      WHEN 'sem_content_plans' THEN DELETE FROM public.sem_content_plans WHERE id=v_record AND user_id=v_user;
+      WHEN 'sem_media_assets' THEN DELETE FROM public.sem_media_assets WHERE id=v_record AND user_id=v_user;
+      WHEN 'sem_approval_items' THEN DELETE FROM public.sem_approval_items WHERE id=v_record AND user_id=v_user;
+    END CASE;
   END IF;
+  GET DIAGNOSTICS v_affected = ROW_COUNT;
+  IF v_affected <> 1 THEN RAISE EXCEPTION 'record not found or not owned'; END IF;
 
   UPDATE private.sem_sync_operation_receipts SET revision=v_revision,deleted=v_deleted
     WHERE user_id=v_user AND operation_id=v_operation;
