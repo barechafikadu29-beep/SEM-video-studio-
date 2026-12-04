@@ -25,6 +25,17 @@ The CI proof currently checks:
 - concurrent duplicate requests produce one applied and one replayed response;
 - concurrent distinct operations with the same expected revision produce one winner and one conflict.
 
+## Payload and envelope validation
+
+The prototype now has explicit, fixed field allowlists for each record type, based on the current read-only schema inventory:
+
+- `sem_scripts`: `title`, `category`, `language`, `format`, `script_text`, `status`
+- `sem_content_plans`: `title`, `platform`, `language`, `planned_date`, `status`, `notes`
+- `sem_media_assets`: `title`, `media_type`, `language`, `file_url`, `notes`
+- `sem_approval_items`: `title`, `content_type`, `language`, `status`, `scheduled_for`, `notes`
+
+Only string-valued fields are accepted in this prototype; `title` is required and non-empty; date/time fields are parsed by PostgreSQL; unexpected payload and operation-envelope keys are rejected. This deliberately conservative contract must be reconciled with the complete live column types, nullability, defaults, enum/check constraints and legitimate client use cases before any production design. It is not evidence that these fields alone constitute a complete application schema.
+
 ## Important limitations
 
 This is not a Supabase integration test. It simulates `auth.uid()` from a PostgreSQL session setting, uses a generic JSONB record store, and does not test PostgREST exposure, Supabase JWT verification, existing SEM table structures, production RLS/grants/default privileges, migration/backfill, actual browser client integration, or approval workflows. The RPC is a candidate architecture experiment, not an approved design.
