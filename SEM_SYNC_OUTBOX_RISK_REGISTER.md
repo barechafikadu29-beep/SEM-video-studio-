@@ -79,6 +79,16 @@ A green run establishes only the behavior exercised by those tests. It does not 
 - IndexedDB `blocked` is a non-terminal upgrade notification. The adapter waits for the request to complete and exposes an optional notification callback; the corrected blocked-upgrade regression passed in Chromium, Firefox and WebKit in run #57.
 - Snapshot freezing and canonical fingerprinting now include cycle detection to prevent corrupted cyclic records from causing unbounded recursion. The dedicated cyclic-payload regression test passed in run #60 (15/15 unit tests; 12/12 browser tests across three engines).
 
+## Latest failure-injection and account-partition evidence (2026-12-04)
+
+- Run #81 failed 19/20: the injected synchronous write failure was not returned as the original `QuotaExceededError`.
+- Run #84 repeated that failure after a first incomplete error-priority change.
+- Run #90 passed 20 unit tests and failed 1/21. The quota-style synchronous write-failure test passed after the adapter began catching the thrown error and aborting the transaction. The remaining failure was an over-strong account test: it expected the storage adapter itself to prevent a caller from querying another account's partition. The adapter intentionally accepts an `accountId` parameter and is **not an authentication boundary**.
+- That incorrect assertion was removed in commit `3dd2d8e6e36f2f9da93a6c8b466605a581fc4817`. The corrected test now checks that Account B's normal scoped list/claim sees only B's rows, while Account A's pending operation remains intact and is available again when A's partition is reopened. This is a storage partition/recovery test, not a test of a real login flow or authorization.
+- An additional asynchronous request-error injection test was added in commit `f030c5936232889aae825851f3cbce5224525835` to check that the original quota DOMException survives the request error and transaction abort path. This is simulated failure injection, not a physical browser quota exhaustion test.
+- Run #94 includes the corrected account assertion and both write-failure tests. At the time of this note, its browser installation step is still running; unit and browser results are not yet verified.
+- No live Supabase schema, grants, policies, data, or production sync code were changed.
+
 ## Release gates (must all pass before live integration)
 
 1. Disposable PostgreSQL/Supabase integration tests prove atomic compare-and-swap, unique idempotency receipts, replay behavior, tombstones, ownership enforcement and concurrent duplicate handling.
