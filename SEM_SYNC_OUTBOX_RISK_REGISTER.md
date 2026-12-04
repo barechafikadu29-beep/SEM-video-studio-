@@ -163,3 +163,8 @@ Latest code/test commit `a4fd4218303e94bd86c53dd1d7adfe1e3cbebd28` passed all fo
 - Disposable PostgreSQL 17 contract/concurrency: [47396249169](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47396249169)
 
 The four passing workflows validate isolated tests only. They do not establish real Supabase JWT/PostgREST integration, production migration/backfill, effective grants/default privileges, or safe cutover. PR #30 remains Draft and unmerged; the outbox remains disconnected.
+
+
+## Delete acknowledgement hardening (2026-12-04)
+
+The pure outbox core now requires the server acknowledgement's `deleted` boolean to match the queued operation type before removing the operation. This prevents a delete from being cleared by an upsert-shaped acknowledgement (and vice versa). Added focused tests for empty delete payloads, delete claim behavior, mismatched acknowledgement outcome, and valid delete acknowledgement. This remains a local queue contract; it does not itself create a server tombstone or guarantee a durable delete until a real server contract is integrated.
