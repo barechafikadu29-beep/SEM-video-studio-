@@ -1,0 +1,114 @@
+# SEM Sync Server Contract — Test Plan
+
+**Status:** proposed contract and test plan only — NOT IMPLEMENTED and NOT APPLIED.
+**Scope:** future server-side sync RPC and disposable-database tests for the four SEM content tables.
+**Safety:** no live schema, grants, policies, functions, data, or production application code may be changed as part of this plan.
+
+## 1. Purpose and non-negotiable boundary
+
+The browser IndexedDB outbox is a durable delivery queue, not an authorization system. Its `accountId`, lease token, local timestamps, and claimed record scope are all untrusted client input. The server must derive the acting user from the verified Supabase session (`auth.uid()`) on every call.
+
+Initial supported record types are strictly limited to:
+
+- `sem_scripts`
+- `sem_content_plans`
+- `sem_media_assets`
+- `sem_approval_items`
+
+No client-provided table name, SQL fragment, owner ID, role, or arbitrary column list may be used to construct dynamic SQL. The server implementation must map each allowlisted record type to a reviewed, fixed table/column operation.
+
+## 2. Proposed RPC contract (design target, not an existing API)
+
+A future authenticated RPC may accept one operation envelope:
+
+- `operation_id`: stable client-generated idempotency key.
+- `record_type`: one of the four allowlisted types.
+- `record_id`: target record identifier.
+- `operation_type`: `upsert` or `delete`.
+- `expected_revision`: last server revision observed by the client.
+- `payload`: JSON object for an upsert; absent/null for delete.
+- Optional schema-version field if a reviewed migration introduces explicit payload versioning.
+
+The server must **not** accept `account_id` or `user_id` as authority. If the envelope includes one for diagnostics or compatibility, it must be ignored for authorization and checked against the authenticated owner only as a consistency assertion.
+
+The server response should be a small, validated receipt containing:
+
+- `operation_id`, authenticated `account_id`, `record_id`, and `record_type`.
+- `outcome`: `applied` or `replayed`.
+- strictly advanced `revision`.
+- `deleted` boolean matching the operation type.
+- optionally a server timestamp and receipt identifier.
+
+The client removes an outbox row only after validating the complete response scope, outcome, and advancing revision. A conflict, permission error, malformed response, or unknown outcome must leave the local operation available for retry or human resolution.
+
+## 3. Transactional server invariants
+
+1. **Authenticated owner:** derive owner from `auth.uid()`; reject null/anonymous identity.
+2. **Allowlist:** reject unknown record types and operation types before table mutation.
+3. **Owner isolation:** every read, lock, update, delete, and receipt lookup is constrained by the derived owner.
+4. **Atomic receipt + mutation:** insert the idempotency receipt and apply the record mutation in the same database transaction. A failed mutation must not leave a success receipt.
+5. **Unique idempotency:** enforce a database uniqueness constraint for owner + operation ID (and bind the key to an immutable request fingerprint). Concurrent duplicate requests must result in one applied mutation and one replay response, not two mutations.
+6. **Key reuse detection:** if the same owner reuses an operation ID with a different fingerprint, reject it; never return the prior receipt as if the changed request had succeeded.
+7. **Compare-and-swap:** for an existing record, apply only when its current revision equals `expected_revision`; advance revision atomically. A stale revision returns a conflict without mutation or success receipt.
+8. **Create semantics:** define and test the expected revision for a not-yet-existing record (for example, a documented zero/initial revision) before implementation; do not guess it in client code.
+9. **Delete semantics:** use a revisioned tombstone or another explicitly reviewed deletion receipt so retries and offline clients cannot resurrect deleted content. Physical deletion is not assumed safe.
+10. **No privilege escalation:** no SECURITY DEFINER function unless required and separately reviewed; if used, pin `search_path`, schema-qualify all objects, validate inputs, derive owner from `auth.uid()`, and revoke unintended `EXECUTE` grants in the same migration transaction.
+11. **Independent authorization:** RLS and minimum SQL grants remain defense in depth. Do not assume RLS protects `TRUNCATE` or other table-level privileges.
+
+Before coding, inspect the actual four table schemas and confirm whether revision, deletion/tombstone, and receipt fields/tables already exist. This plan does not assert that they currently exist.
+
+## 4. Disposable-database test matrix
+
+| Area | Test | Expected result |
+|---|---|---|
+| Authentication | Anonymous caller invokes sync RPC | Denied; no row or receipt created |
+| Ownership | User A writes a record owned by user B | Denied; no mutation |
+| Ownership | User A submits a forged `account_id` for B | Server still derives A; no access to B |
+| Ownership | User A attempts to read/replay B's receipt | No receipt or record disclosure |
+| Allowlist | Unknown record type/table name | Rejected before dynamic table access |
+| Validation | Unknown operation type, invalid ID, wrong payload type, oversized payload | Rejected with no mutation |
+| Revision | Correct expected revision | One atomic update and revision increment |
+| Revision | Stale expected revision | Conflict; original row unchanged |
+| Concurrency | Two different operations use the same expected revision concurrently | At most one wins; other receives conflict |
+| Idempotency | Same owner/key/fingerprint sent twice sequentially | One mutation; second returns same logical receipt as replay |
+| Idempotency | Same owner/key/fingerprint sent concurrently | One mutation; one applied result and one replay result |
+| Idempotency | Same owner/key but changed payload/type/record ID | Rejected as key reuse; no second mutation |
+| Lost response | Server commits, client simulates lost response, then retries | Retry returns replay receipt; no duplicate mutation |
+| Delete | Delete operation commits and is retried | Stable tombstone/receipt; no resurrection |
+| Delete | Stale upsert follows a newer tombstone | Conflict or explicit rejection; deleted record is not resurrected |
+| Response | Missing/mismatched scope, unknown outcome, non-advancing revision, wrong deleted flag | Client rejects acknowledgement and retains queue item |
+| Grants | `anon` attempts table/RPC access | Denied |
+| Grants | `authenticated` has only intended CRUD/RPC privileges | Allowed only within RLS owner policy |
+| Grants | `authenticated` attempts TRUNCATE/TRIGGER/REFERENCES/MAINTAIN | Denied |
+| RPC privileges | Unintended role invokes function | Denied |
+| Rollback | Migration is rolled back in disposable project | Prior grants/schema behavior restored |
+
+## 5. Test execution rules
+
+- Use a disposable Supabase project or isolated PostgreSQL instance with representative roles and RLS. Never use production for destructive or concurrency tests.
+- Seed two synthetic users (A and B), records, and receipts. Do not use real teacher/student content.
+- Run concurrency tests with independent database sessions, not sequential mocked calls.
+- Assert both response bodies and persisted database state after every negative test.
+- Include a test proving a transaction rollback leaves neither a content mutation nor an idempotency receipt.
+- Capture migration version, database version, role grants, RLS policies, test output, and rollback evidence.
+- Keep service-role credentials out of browser code, logs, and test artifacts.
+- Treat test success as necessary but not sufficient: require code review of SQL, grants, RLS, search_path, locking strategy, and rollback plan.
+
+## 6. Known project-specific prerequisites
+
+The read-only SEM audit dated 2026-12-04 found RLS owner policies on all four tables, but also broader-than-needed direct grants to `anon` and `authenticated`, including `TRUNCATE`, `TRIGGER`, `REFERENCES`, and `MAINTAIN`. It also found public-schema default function EXECUTE grants to client roles while no public functions currently exist. These are least-privilege remediation gates, not proof of a currently exploitable endpoint.
+
+Use `SEM_SUPABASE_LEAST_PRIVILEGE_REMEDIATION_PLAN.md` as the separate draft for reviewing those permissions. Do not combine permission cleanup and new sync-RPC creation into one unreviewed production change.
+
+## 7. Exit criteria before integration
+
+- Every test in the matrix passes in the disposable environment.
+- The actual record schema and revision/tombstone strategy are documented.
+- RLS and direct/default grants are independently reviewed and least-privilege remediation has a tested rollback.
+- Cross-account and anonymous denial are demonstrated with real database roles.
+- Duplicate, concurrent, replay, lost-response, stale-revision, and tombstone tests prove atomic behavior.
+- The browser outbox CI remains green across Chromium, Firefox and WebKit.
+- The application-level logout/account-switch integration tests pass.
+- Explicit human approval is obtained before any production migration, live RPC enablement, merge, or deployment.
+
+**Current decision: keep the IndexedDB adapter isolated. This document is a specification for future disposable-environment work, not authorization to change the live Supabase project.**
