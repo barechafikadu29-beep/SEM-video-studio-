@@ -302,3 +302,26 @@ test('external auth event and app reconciliation share one in-flight session ref
   await page.evaluate(() => window.manualStartPromise);
   expect(await page.evaluate(() => window.__mock.selectCalls)).toBe(6);
 });
+
+test('reload after a pending upload restores the same account local workspace', async ({ page }) => {
+  await openApp(page);
+  await page.waitForFunction(() => document.querySelector('#cloudStatus').textContent==='Cloud synced');
+  await page.evaluate(() => {
+    window.__mock.setHoldUpserts(true);
+    data.episodes.push({id:'reload-pending-a',title:'RELOAD-PRESERVED-ACCOUNT-A',category:'Education',language:'English',format:'9:16',status:'Draft',body:'Persisted before network completion'});
+    window.reloadSavePromise=save();
+  });
+  await page.waitForFunction(() => window.__mock.upserts.length===1);
+  const before=await page.evaluate(() => localStorage.getItem('semStudioV1:account-A'));
+  expect(before).toContain('RELOAD-PRESERVED-ACCOUNT-A');
+  await page.reload();
+  await page.waitForFunction(() => currentUser && currentUser.id==='account-A' && document.querySelector('#cloudStatus').textContent==='Cloud synced');
+  const after=await page.evaluate(() => ({
+    user:currentUser.id,
+    key:activeStorageKey,
+    marker:data.episodes.some(x=>x.title==='RELOAD-PRESERVED-ACCOUNT-A')
+  }));
+  expect(after.user).toBe('account-A');
+  expect(after.key).toBe('semStudioV1:account-A');
+  expect(after.marker).toBeTruthy();
+});
