@@ -74,6 +74,24 @@ All four tables have RLS enabled and a foreign key from `user_id` to `auth.users
 
 The current SEM Studio browser code still uses direct Supabase upserts for `sem_scripts`, `sem_content_plans`, and `sem_media_assets`; this proposed RPC is not present and `sem_approval_items` is not part of that current direct-sync batch. Do not infer that the outbox or RPC is integrated.
 
+## 3B. Required write-path cutover before enabling the contract
+
+The current browser app still performs direct PostgREST writes: upserts to `sem_scripts`, `sem_content_plans`, and `sem_media_assets`, plus a direct delete path for content plans. Those writes do not carry an operation ID, expected revision, or idempotency fingerprint. They therefore bypass any separate revision/receipt state and would make server-side CAS guarantees unreliable if allowed to continue alongside the proposed RPC.
+
+Before enabling the new contract, the disposable-environment design must prove a single authoritative write path:
+
+1. Inventory every browser, edge-function, admin, and automation writer for the four tables.
+2. Move every mutation (create, update, delete, approval transition) to the reviewed operation endpoint; no client may mutate a record directly around the receipt/revision protocol.
+3. Preserve read access only where needed and keep existing owner-scoped RLS on reads.
+4. Remove direct client write privileges only after the replacement RPC is tested end-to-end, including sign-in, normal editing, delete, approval, offline replay, and rollback.
+5. Confirm service/admin workflows either use the same operation contract or have an explicitly separate, audited server-only path that also advances revision/tombstone state.
+6. Seed revision state for existing records before enabling CAS. Define a migration baseline for existing rows and verify every current record receives exactly one initial revision; a missing state row must not silently make a legacy record appear newly created.
+7. Prevent direct writes from creating or changing records without updating the revision ledger. Database triggers are not a substitute for operation receipts and expected-revision validation unless a separately tested design proves the complete invariant.
+
+A likely least-privilege implementation is a narrow exposed RPC entry point backed by a private, carefully constrained database routine, with explicit function EXECUTE grants and no direct authenticated table-write grants. This is only an architecture candidate, not a selected implementation. Prefer `SECURITY INVOKER` where feasible; if a privileged routine is genuinely required, use a minimal owner role, empty/pinned `search_path`, schema-qualified objects, explicit `auth.uid()` ownership checks, fixed table/column branches, and explicit revocation from `PUBLIC` and `anon`. Review effective privileges and test the exact PostgREST call path. Do not create a `SECURITY DEFINER` routine merely to bypass a permission error.
+
+The cutover must be atomic from the application's perspective: do not revoke the old writer before the new endpoint and client are deployed and verified; do not enable the outbox against a mixed writer model. The rollback plan must state how writes are paused, how revisions and receipts remain consistent, and how to return to the previous app without allowing stale direct writes to overwrite newer state.
+
 ## 4. Disposable-database test matrix
 
 | Area | Test | Expected result |
