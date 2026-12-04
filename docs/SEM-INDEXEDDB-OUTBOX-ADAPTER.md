@@ -10,7 +10,7 @@
 - Claims work in a read/write transaction so two tabs cannot both claim the same pending operation at once.
 - Uses expiring leases. If a tab/browser closes while an operation is in-flight, another worker can reclaim it after the lease expires.
 - Rejects acknowledgements from stale leases and verifies account, record and advancing server revision before removing an operation.
-- Preserves retry and blocked states; account-scoped listing never exposes another account's queued records.
+- Preserves retry and blocked states; listing and claiming operate only on the account partition supplied by the caller. This is a storage partition, not an authorization boundary.
 
 ## API
 
@@ -50,7 +50,8 @@ Acceptance tests before integration: account A queues an operation, logs out, ac
 - No SEM app integration, automatic sync loop, Supabase calls, SQL, migrations, RLS or live data changes.
 - No encryption. IndexedDB is origin-scoped browser storage, not a secure vault on shared devices.
 - No queue deletion/clear API is exposed.
-- The adapter is a prototype; schema upgrade, quota exhaustion, browser eviction, multi-device conflict UI, retention, and backup/restore still need explicit design and tests.
+- The adapter validates persisted rows before listing or claiming. Malformed rows cause a fail-closed error and remain stored for explicit diagnosis/recovery; they are not silently deleted.
+- The adapter is a prototype; schema upgrade, actual quota exhaustion, browser eviction, multi-device conflict UI, retention, and backup/restore still need explicit design and tests.
 - The adapter does not solve deletion tombstones or the existing remote-wins merge behavior.
 - Do not connect it to the live app until the server-authoritative RPC, idempotency receipt, tombstone strategy, and disposable-database security tests pass.
 
