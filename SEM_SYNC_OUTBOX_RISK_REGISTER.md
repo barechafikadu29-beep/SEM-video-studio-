@@ -148,3 +148,18 @@ On development HEAD `bfa9031459f1fd50bdd80e7c1fff49bc0348dc13`, all four isolate
 - Disposable PostgreSQL 17 contract and concurrency tests: [47375870011](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47375870011)
 
 The expanded browser regression inserts legacy IDs into each currently synced collection (episodes/scripts, content plans, media assets), awaits the save operation and sync completion, and compares live-memory UUIDs with the account-scoped localStorage UUIDs. This closes that specific mocked-browser regression test only. It does not close real Supabase JWT/PostgREST integration, production-equivalent privilege review, migration/backfill rehearsal, or single-writer cutover. The outbox remains disconnected and the PR remains Draft/unmerged.
+
+
+## Application write-path review (2026-12-04)
+
+Static review of the app sync path is recorded in [SEM_SYNC_APPLICATION_WRITE_INVENTORY.md](SEM_SYNC_APPLICATION_WRITE_INVENTORY.md). It confirms the current direct writers are full-collection upserts for scripts, plans and media assets, plus a separate direct plan delete. The app does not currently write `sem_approval_items` in this path.
+
+A deletion reliability gap is now an explicit release blocker: `removePlan()` removes the local plan before sending the cloud delete, but a failed delete is not persisted as a retryable operation. Since cloud loading merges remote rows first, an undeleted remote plan can reappear later. The outbox must support durable delete operations/tombstones and idempotent retry before integration; no collection-snapshot absence inference is acceptable.
+
+Latest code/test commit `a4fd4218303e94bd86c53dd1d7adfe1e3cbebd28` passed all four CI workflows:
+- IndexedDB unit and Chromium/Firefox/WebKit browser tests: [47396249488](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47396249488)
+- Outbox core: [47396249311](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47396249311)
+- Session fence: [47396249222](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47396249222)
+- Disposable PostgreSQL 17 contract/concurrency: [47396249169](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47396249169)
+
+The four passing workflows validate isolated tests only. They do not establish real Supabase JWT/PostgREST integration, production migration/backfill, effective grants/default privileges, or safe cutover. PR #30 remains Draft and unmerged; the outbox remains disconnected.
