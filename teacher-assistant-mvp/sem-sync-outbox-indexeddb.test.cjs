@@ -151,3 +151,23 @@ test('acknowledgement requires matching scope and a strictly newer server revisi
   assert.equal(accepted.acknowledged, true);
   assert.equal((await env.outbox.list('teacher-A')).length, 0);
 });
+
+test('rejects invalid timestamps and refuses to reuse an expired lease token', async t => {
+  const invalidClock = createIndexedDbOutbox({
+    indexedDB,
+    dbName: 'sem-outbox-invalid-clock-' + (++dbCounter),
+    now: () => 'not-a-date'
+  });
+  t.after(() => invalidClock.close());
+  await assert.rejects(invalidClock.enqueue(op()), /valid date strings/);
+
+  const env = setup({ createLeaseToken: () => 'same-token' });
+  t.after(() => env.outbox.close());
+  await env.outbox.enqueue(op());
+  const first = (await env.outbox.claimNext('teacher-A')).operation;
+  env.advance(1500);
+  await assert.rejects(env.outbox.claimNext('teacher-A'), /new, non-empty string/);
+  const rows = await env.outbox.list('teacher-A');
+  assert.equal(rows[0].state, 'in-flight');
+  assert.equal(rows[0].leaseToken, first.leaseToken);
+});
