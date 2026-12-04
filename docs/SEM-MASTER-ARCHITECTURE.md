@@ -52,7 +52,15 @@ Capture new ideas with origin, intended users and problem. Assess value, feasibi
 
 ## Current implementation status
 
-The known project is early-stage and includes a media-studio prototype. This architecture describes intended direction, not confirmed production features. AI generation, translation, voice/video rendering and social publishing integrations require inspection and verification. Teacher Network, scheduling, virtual classroom, school management and Challenge & Rewards are not confirmed implemented. Before changes, inspect code and database, preserve existing data, back up, and make small reversible changes. Avoid destructive imports and migrations.
+The known project is early-stage and includes a media-studio prototype. This architecture describes intended direction, not confirmed production features. AI generation, translation, voice/video rendering and social publishing integrations require inspection and verification. Teacher Network, Tutor Marketplace, scheduling, virtual classroom, school management, Challenge & Rewards and the shared notification/activity service are not confirmed implemented. Before changes, inspect code and database, preserve existing data, back up, and make small reversible changes. Avoid destructive imports and migrations.
+
+## Shared notification and activity service
+
+SEM should use a shared, privacy-aware Notification and Activity Centre across its product divisions rather than creating disconnected notification systems in each module. Domain events, recipient-specific notifications and workspace activity history are separate concepts. The service should use durable event capture, server-side audience resolution, least-privilege access, idempotent delivery, bounded retries, localization, user preferences and auditable critical notices.
+
+Child-sensitive and safeguarding details must not appear in lock-screen previews, SMS or email subjects. Opening a notification must re-check current access; a notification never grants permission to its underlying resource. Mandatory security and safeguarding workflows must remain distinct from optional product and marketing messages.
+
+**Status:** proposed shared architecture only; no notification service, database schema, queue, provider integration or delivery channel is confirmed implemented. The detailed proposal is under review in [PR #12 — Notification and Activity Centre](https://github.com/barechafadu29-beep/SEM-video-studio-/blob/sem-notification-activity-centre-architecture/docs/SEM-NOTIFICATION-ACTIVITY-CENTRE-ARCHITECTURE.md).
 
 ## Teacher-owned lesson-plan formats
 
