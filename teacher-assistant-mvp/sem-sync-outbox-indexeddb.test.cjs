@@ -56,12 +56,22 @@ test('persists a queued delete across close and reopen without converting it to 
     expectedRevision: 8,
     payload: null
   }));
+  await env.outbox.enqueue(op({
+    operationId: 'delete-plan-1',
+    accountId: 'teacher-B',
+    recordId: 'plan-B',
+    recordType: 'sem_content_plans',
+    type: 'delete',
+    expectedRevision: 2,
+    payload: null
+  }));
   await env.outbox.close();
 
   const reopened = createIndexedDbOutbox({ indexedDB, dbName: env.dbName });
   t.after(() => reopened.close());
   const rows = await reopened.list('teacher-A');
   assert.equal(rows.length, 1);
+  assert.equal((await reopened.list('teacher-B')).length, 1);
   assert.equal(rows[0].operationId, 'delete-plan-1');
   assert.equal(rows[0].type, 'delete');
   assert.equal(rows[0].recordType, 'sem_content_plans');
@@ -72,6 +82,9 @@ test('persists a queued delete across close and reopen without converting it to 
   const claimed = await reopened.claimNext('teacher-A');
   assert.equal(claimed.operation.type, 'delete');
   assert.equal(claimed.operation.payload, null);
+  const otherAccountDelete = await reopened.claimNext('teacher-B');
+  assert.equal(otherAccountDelete.operation.recordId, 'plan-B');
+  assert.equal(otherAccountDelete.operation.type, 'delete');
 });
 
 test('isolates records by account even when operation IDs are equal', async t => {
