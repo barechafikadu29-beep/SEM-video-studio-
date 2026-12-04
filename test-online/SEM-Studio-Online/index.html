@@ -168,5 +168,18 @@ document.getElementById('signOutBtn').addEventListener('click',async()=>{
 });
 document.getElementById('legacyExportBtn').addEventListener('click',exportLegacyWorkspace);
 document.getElementById('authPassword').addEventListener('keydown',e=>{if(e.key==='Enter')authAction('signin')});
-(function bootCloud(){const tag=document.createElement('script');tag.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';tag.onload=async()=>{supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);await startAuth()};tag.onerror=()=>{document.getElementById('authMessage').textContent='Could not load the secure cloud library. Check your internet connection.';setCloud('Offline')};document.head.appendChild(tag)})();
+let authEventReconcileQueued=false;
+function queueAuthStateReconcile(event,session){
+ if(event!=='SIGNED_IN'&&event!=='SIGNED_OUT')return;
+ const nextId=session&&session.user?session.user.id:null;
+ const currentId=currentUser?currentUser.id:null;
+ if(nextId===currentId||authEventReconcileQueued)return;
+ authEventReconcileQueued=true;
+ queueMicrotask(async()=>{
+  authEventReconcileQueued=false;
+  if(sessionTransitionPromise)return;
+  try{await startAuth()}catch(e){document.getElementById('authMessage').textContent='Session refresh issue: '+(e.message||'Please reload and sign in again.')}
+ });
+}
+(function bootCloud(){const tag=document.createElement('script');tag.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';tag.onload=async()=>{supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);if(supabaseClient.auth.onAuthStateChange)supabaseClient.auth.onAuthStateChange((event,session)=>queueAuthStateReconcile(event,session));await startAuth()};tag.onerror=()=>{document.getElementById('authMessage').textContent='Could not load the secure cloud library. Check your internet connection.';setCloud('Offline')};document.head.appendChild(tag)})();
 </script></body></html>
