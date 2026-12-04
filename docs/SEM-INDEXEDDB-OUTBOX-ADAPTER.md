@@ -28,7 +28,7 @@ The injected clock and lease-token factory exist for deterministic tests. Produc
 
 ## Crash and concurrency behavior
 
-A claim is recorded as `in-flight` with a lease token and expiry in the same IndexedDB transaction. A later claimant may reclaim only an expired lease. The previous lease token can no longer acknowledge or fail that operation. An expired lease is rejected even before another worker reclaims it. Claim attempts are counted, and the original expected server revision and immutable payload are retained across retries.
+A claim is recorded as `in-flight` with a fresh, non-empty lease token and expiry in the same IndexedDB transaction. The adapter prefers `crypto.randomUUID()` and rejects reuse of the previous token when reclaiming an expired lease. A later claimant may reclaim only an expired lease. The previous lease token can no longer acknowledge or fail that operation. An expired lease is rejected even before another worker reclaims it. Claim attempts are counted, and the original expected server revision and immutable payload are retained across retries.
 
 A lease is not a substitute for server idempotency. A request may reach the server and the browser may crash before receiving its response. The server-side operation receipt and compare-and-swap RPC described in the separate sync contract are still mandatory before network integration.
 
