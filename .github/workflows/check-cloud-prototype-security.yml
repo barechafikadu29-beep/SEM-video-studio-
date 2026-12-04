@@ -1,0 +1,29 @@
+name: Check SEM cloud prototype click safety
+
+on:
+  push:
+    branches:
+      - sem-cloud-prototype-inline-handler-hardening-v2
+    paths:
+      - "test-online/SEM-Studio-Online/index.html"
+      - "test-online/SEM-Studio-Online/tests/**"
+      - ".github/workflows/check-cloud-prototype-security.yml"
+  pull_request:
+    branches:
+      - sem-development
+      - sem-fix-template-json-ci-tests
+    paths:
+      - "test-online/SEM-Studio-Online/index.html"
+      - "test-online/SEM-Studio-Online/tests/**"
+      - ".github/workflows/check-cloud-prototype-security.yml"
+
+jobs:
+  inline-handler-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run dynamic-handler security regression tests
+        run: node --test test-online/SEM-Studio-Online/tests/inline-handler-security.test.cjs
