@@ -61,13 +61,20 @@ test('a failed cloud write never reports a successful sync', async () => {
   assert.equal(h.statuses.at(-1), 'Sync issue');
 });
 
-test('an in-flight old-account sync does not mark a newly active account as synced', async () => {
+test('an account switch pauses the old request and retries only under the new account', async () => {
   const h = loadSyncHarness({ deferFirstScripts: true });
   const first = h.run();
   h.context.currentUser = { id: 'user-B' };
   h.context.activeStorageKey = 'semStudioV1:user-B';
+  await h.run();
   h.releaseFirst({ error: null });
   await first;
-  assert.equal(h.statuses.includes('Cloud synced'), false);
-  assert.equal(h.statuses.at(-1), 'Account changed; sync paused');
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+  const scripts = h.calls.filter(x => x.table === 'sem_scripts');
+  assert.equal(scripts.length, 2);
+  assert.equal(scripts[0].rows[0].user_id, 'user-A');
+  assert.equal(scripts[1].rows[0].user_id, 'user-B');
+  assert.equal(h.statuses.includes('Account changed; sync paused'), true);
+  assert.equal(h.statuses.at(-1), 'Cloud synced');
 });
