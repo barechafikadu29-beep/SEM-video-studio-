@@ -17,7 +17,7 @@
 The CommonJS module exports `createIndexedDbOutbox({ indexedDB?, dbName?, now?, leaseMs?, createLeaseToken? })`.
 
 The returned adapter provides:
-- `enqueue(operation)`
+- `enqueue(operation)` — requires an allowlisted `recordType` so the future server RPC can route to the correct table safely.
 - `list(accountId)`
 - `claimNext(accountId)`
 - `acknowledge(accountId, operationId, leaseToken, result)`
