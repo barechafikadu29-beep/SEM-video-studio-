@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { indexedDB } = require('fake-indexeddb');
 const { createIndexedDbOutbox } = require('../test-online/SEM-Studio-Online/sync-outbox-indexeddb.cjs');
+const { createOperation } = require('../test-online/SEM-Studio-Online/sync-outbox-core.cjs');
 
 let dbCounter = 0;
 function setup(options = {}) {
