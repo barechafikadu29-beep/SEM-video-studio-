@@ -149,3 +149,7 @@ Detected numbered and Markdown headings now carry an outline level (main section
 The browser template builder supports an optional **Table (repeatable rows)** answer type. During teacher review, choose the table type and define 2–8 unique column headings, one per line. The generated lesson-plan form lets the teacher add or remove up to 100 rows and enter multiple activity records (each cell is limited to 500 characters). Required table sections must contain at least one non-empty cell before a plan can be saved. Table headings and row values are retained in local saved plans and exported JSON backups; older templates without table metadata continue to work.
 
 This is a manually configured response table, not automatic conversion of every source CSV or Markdown table into a repeating group. Source table detection remains a heuristic heading suggestion. Tables are local-browser data only; no cloud sync or school sharing is provided.
+
+### Heading-only lesson-plan sections
+
+Teachers can add a **Section heading** to organize a long lesson plan into meaningful parts without creating an answer box. Headings use semantic heading elements, follow the selected outline level, and remain in the template backup and saved-plan structure. They cannot be marked required and do not create empty response values. This is a structural aid; teachers remain responsible for confirming that the resulting hierarchy matches their school's approved format.
