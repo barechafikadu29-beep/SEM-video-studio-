@@ -413,3 +413,15 @@ test('sign-in waits for an in-progress sign-out before activating the next accou
   await page.waitForFunction(() => activeStorageKey==='semStudioV1:account-B' && !window.syncBusy);
   expect(await page.evaluate(() => currentUser.id)).toBe('account-B');
 });
+
+test('legacy record IDs are normalized in live memory and local storage before cloud sync', async ({ page }) => {
+  await openApp(page);
+  await page.waitForFunction(() => document.querySelector('#cloudStatus').textContent==='Cloud synced');
+  const state=await page.evaluate(() => {
+    const liveId=data.episodes[0].id;
+    const stored=JSON.parse(localStorage.getItem('semStudioV1:account-A')||'{}');
+    return {liveId,storedId:stored.episodes&&stored.episodes[0]&&stored.episodes[0].id};
+  });
+  expect(state.liveId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+  expect(state.storedId).toBe(state.liveId);
+});
