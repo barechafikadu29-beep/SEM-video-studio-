@@ -23,6 +23,7 @@ const op = (overrides = {}) => ({
   operationId: 'op-1',
   accountId: 'teacher-A',
   recordId: 'script-1',
+  recordType: 'sem_scripts',
   type: 'upsert',
   expectedRevision: 3,
   payload: { title: 'Phonics lesson', parts: [{ text: 'sound /m/' }] },
@@ -91,7 +92,7 @@ test('expired in-flight lease is recovered after restart and old lease cannot ac
   });
   t.after(() => reopened.close());
   const expired = await reopened.acknowledge('teacher-A', 'op-1', first.leaseToken, {
-    accountId: 'teacher-A', recordId: 'script-1', revision: 4
+    accountId: 'teacher-A', recordId: 'script-1', recordType: 'sem_scripts', revision: 4
   });
   assert.deepEqual(expired, { acknowledged: false, reason: 'lease-expired' });
   const expiredFailure = await reopened.fail('teacher-A', 'op-1', first.leaseToken, 'late response');
@@ -100,11 +101,11 @@ test('expired in-flight lease is recovered after restart and old lease cannot ac
   assert.equal(recovered.attempts, 2);
   assert.equal(recovered.leaseToken, 'recovered-lease');
   const stale = await reopened.acknowledge('teacher-A', 'op-1', first.leaseToken, {
-    accountId: 'teacher-A', recordId: 'script-1', revision: 4
+    accountId: 'teacher-A', recordId: 'script-1', recordType: 'sem_scripts', revision: 4
   });
   assert.deepEqual(stale, { acknowledged: false, reason: 'lease-mismatch' });
   const accepted = await reopened.acknowledge('teacher-A', 'op-1', recovered.leaseToken, {
-    accountId: 'teacher-A', recordId: 'script-1', revision: 4
+    accountId: 'teacher-A', recordId: 'script-1', recordType: 'sem_scripts', revision: 4
   });
   assert.equal(accepted.acknowledged, true);
   assert.equal((await reopened.list('teacher-A')).length, 0);
@@ -133,20 +134,20 @@ test('acknowledgement requires matching scope and a strictly newer server revisi
   await env.outbox.enqueue(op());
   const claimed = (await env.outbox.claimNext('teacher-A')).operation;
   const wrongOwner = await env.outbox.acknowledge('teacher-A', 'op-1', claimed.leaseToken, {
-    accountId: 'teacher-B', recordId: 'script-1', revision: 4
+    accountId: 'teacher-B', recordId: 'script-1', recordType: 'sem_scripts', revision: 4
   });
   assert.deepEqual(wrongOwner, { acknowledged: false, reason: 'scope-mismatch' });
   const wrongRecord = await env.outbox.acknowledge('teacher-A', 'op-1', claimed.leaseToken, {
-    accountId: 'teacher-A', recordId: 'other-script', revision: 4
+    accountId: 'teacher-A', recordId: 'other-script', recordType: 'sem_scripts', revision: 4
   });
   assert.deepEqual(wrongRecord, { acknowledged: false, reason: 'scope-mismatch' });
   const staleRevision = await env.outbox.acknowledge('teacher-A', 'op-1', claimed.leaseToken, {
-    accountId: 'teacher-A', recordId: 'script-1', revision: 3
+    accountId: 'teacher-A', recordId: 'script-1', recordType: 'sem_scripts', revision: 3
   });
   assert.deepEqual(staleRevision, { acknowledged: false, reason: 'revision-not-advanced' });
   assert.equal((await env.outbox.list('teacher-A')).length, 1);
   const accepted = await env.outbox.acknowledge('teacher-A', 'op-1', claimed.leaseToken, {
-    accountId: 'teacher-A', recordId: 'script-1', revision: 4
+    accountId: 'teacher-A', recordId: 'script-1', recordType: 'sem_scripts', revision: 4
   });
   assert.equal(accepted.acknowledged, true);
   assert.equal((await env.outbox.list('teacher-A')).length, 0);
@@ -170,4 +171,25 @@ test('rejects invalid timestamps and refuses to reuse an expired lease token', a
   const rows = await env.outbox.list('teacher-A');
   assert.equal(rows[0].state, 'in-flight');
   assert.equal(rows[0].leaseToken, first.leaseToken);
+});
+
+test('routes operations only to the four allowlisted SEM record types', async t => {
+  const env = setup();
+  t.after(() => env.outbox.close());
+  await assert.rejects(env.outbox.enqueue(op({ recordType: 'users' })), /supported SEM record types/);
+  await assert.rejects(env.outbox.enqueue(op({ recordType: '../sem_scripts' })), /supported SEM record types/);
+  await env.outbox.enqueue(op({ recordType: 'sem_content_plans', recordId: 'plan-1' }));
+  const rows = await env.outbox.list('teacher-A');
+  assert.equal(rows[0].recordType, 'sem_content_plans');
+  assert.equal(rows.length, 1);
+});
+
+test('idempotency fingerprint includes the SEM record type', async t => {
+  const env = setup();
+  t.after(() => env.outbox.close());
+  await env.outbox.enqueue(op());
+  await assert.rejects(
+    env.outbox.enqueue(op({ recordType: 'sem_content_plans' })),
+    /idempotency key/
+  );
 });
