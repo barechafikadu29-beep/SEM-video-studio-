@@ -74,6 +74,19 @@ All four tables have RLS enabled and a foreign key from `user_id` to `auth.users
 
 The current SEM Studio browser code still uses direct Supabase upserts for `sem_scripts`, `sem_content_plans`, and `sem_media_assets`; this proposed RPC is not present and `sem_approval_items` is not part of that current direct-sync batch. Do not infer that the outbox or RPC is integrated.
 
+## 3A.1 Exact column metadata and field constraints (read-only inspection, 2026-12-04)
+
+A second verbose metadata inspection confirmed the following column types, nullability, defaults and check constraints without changing the project:
+
+| Table | Client payload columns and constraints |
+|---|---|
+| `sem_scripts` | `title` text NOT NULL; `category` text NULL; `language` text NOT NULL DEFAULT 'English'; `format` text NOT NULL DEFAULT '9:16'; `script_text` text NOT NULL DEFAULT ''; `status` text NOT NULL DEFAULT 'Draft', constrained to Draft / Needs review / Approved |
+| `sem_content_plans` | `title` text NOT NULL; `platform` text NULL; `language` text NULL; `planned_date` date NULL; `status` text NOT NULL DEFAULT 'Idea'; `notes` text NOT NULL DEFAULT '' |
+| `sem_media_assets` | `title` text NOT NULL; `media_type` text NULL; `language` text NULL; `file_url` text NULL; `notes` text NOT NULL DEFAULT '' |
+| `sem_approval_items` | `title` text NOT NULL; `content_type` text NULL; `language` text NULL; `status` text NOT NULL DEFAULT 'Needs review', constrained to Needs review / Approved / Changes requested; `scheduled_for` timestamptz NULL; `notes` text NOT NULL DEFAULT '' |
+
+All four tables use UUID `id` primary keys and `user_id` foreign keys to `auth.users(id)`. The tables have server defaults for `id`, `user_id`, and creation timestamps; `sem_scripts` also has `updated_at`. Those server-managed columns are intentionally excluded from client payload allowlists. The generic PostgreSQL prototype validates payload field names, types, nullable fields, the two known status checks, and date/time parsing, but it does not yet reproduce table defaults, triggers, actual row storage or all production constraints.
+
 ## 3B. Required write-path cutover before enabling the contract
 
 The current browser app still performs direct PostgREST writes: upserts to `sem_scripts`, `sem_content_plans`, and `sem_media_assets`, plus a direct delete path for content plans. Those writes do not carry an operation ID, expected revision, or idempotency fingerprint. They therefore bypass any separate revision/receipt state and would make server-side CAS guarantees unreliable if allowed to continue alongside the proposed RPC.
