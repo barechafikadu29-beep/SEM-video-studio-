@@ -145,6 +145,19 @@ BEGIN
   -- Unknown fields, wrong JSON types, and invalid date/time values must fail closed.
   BEGIN
     PERFORM public.sem_apply_sync_operation(jsonb_build_object(
+      'operation_id','bbbbbbbb-0000-4000-8000-000000000000',
+      'record_id','bbbbbbbb-0000-4000-8000-000000000010',
+      'record_type','sem_scripts','operation_type','upsert','expected_revision',0,
+      'payload',jsonb_build_object('title','Bad envelope'),'admin_override',true
+    ));
+    RAISE EXCEPTION 'expected unknown operation field rejection';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='expected unknown operation field rejection' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%unsupported field%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.sem_apply_sync_operation(jsonb_build_object(
       'operation_id','bbbbbbbb-0000-4000-8000-000000000001',
       'record_id','bbbbbbbb-0000-4000-8000-000000000011',
       'record_type','sem_scripts','operation_type','upsert','expected_revision',0,
