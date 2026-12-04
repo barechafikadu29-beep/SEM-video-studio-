@@ -1,6 +1,10 @@
 \set ON_ERROR_STOP on
 \ir disposable-contract.sql
 
+-- A legacy row without revision state must not be treated as a new revision-zero record.
+INSERT INTO public.sem_scripts(id,user_id,title)
+VALUES ('dddddddd-dddd-4ddd-8ddd-dddddddddddd','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Legacy seeded row');
+
 -- Calls below run as authenticated, not as the database owner.
 SET ROLE authenticated;
 DO $tests$
@@ -11,6 +15,18 @@ DECLARE
   v_result jsonb;
 BEGIN
   PERFORM set_config('request.jwt.claim.sub',v_a::text,false);
+  BEGIN
+    PERFORM public.sem_apply_sync_operation(jsonb_build_object(
+      'operation_id','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1',
+      'record_id','dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      'record_type','sem_scripts','operation_type','upsert','expected_revision',0,
+      'payload',jsonb_build_object('title','Unsafe legacy overwrite')
+    ));
+    RAISE EXCEPTION 'expected legacy revision backfill guard';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='expected legacy revision backfill guard' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%legacy record requires revision backfill%' THEN RAISE; END IF;
+  END;
   v_result := public.sem_apply_sync_operation(jsonb_build_object(
     'operation_id','11111111-1111-4111-8111-111111111111',
     'record_id',v_record,'record_type','sem_scripts','operation_type','upsert',
@@ -248,6 +264,28 @@ END;
 $tests$;
 RESET ROLE;
 
+-- Simulate a separately reviewed legacy backfill in the disposable database.
+INSERT INTO private.sem_sync_record_state(user_id,record_type,record_id,revision,deleted)
+VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','sem_scripts','dddddddd-dddd-4ddd-8ddd-dddddddddddd',5,false);
+SET ROLE authenticated;
+DO $backfill_test$
+DECLARE
+  v_result jsonb;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
+  v_result := public.sem_apply_sync_operation(jsonb_build_object(
+    'operation_id','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2',
+    'record_id','dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+    'record_type','sem_scripts','operation_type','upsert','expected_revision',5,
+    'payload',jsonb_build_object('title','Backfilled record updated')
+  ));
+  IF (v_result->>'revision')::int <> 6 THEN
+    RAISE EXCEPTION 'backfilled legacy record did not advance from revision 5';
+  END IF;
+END;
+$backfill_test$;
+RESET ROLE;
+
 -- Anonymous must not have EXECUTE on the public RPC.
 SET ROLE anon;
 DO $anon$
@@ -272,10 +310,18 @@ BEGIN
   IF NOT has_schema_privilege('authenticated','private','USAGE') OR has_schema_privilege('anon','private','USAGE') THEN
     RAISE EXCEPTION 'private schema usage is not limited to the authenticated RPC caller';
   END IF;
-  IF has_table_privilege('authenticated','private.sem_sync_records','SELECT') OR
-     has_table_privilege('authenticated','private.sem_sync_records','INSERT') OR
-     has_table_privilege('anon','private.sem_sync_records','SELECT') THEN
-    RAISE EXCEPTION 'client roles have direct access to private record storage';
+  IF has_table_privilege('authenticated','public.sem_scripts','SELECT') OR
+     has_table_privilege('authenticated','public.sem_scripts','INSERT') OR
+     has_table_privilege('authenticated','public.sem_content_plans','UPDATE') OR
+     has_table_privilege('authenticated','public.sem_media_assets','DELETE') OR
+     has_table_privilege('authenticated','public.sem_approval_items','SELECT') OR
+     has_table_privilege('anon','public.sem_scripts','SELECT') THEN
+    RAISE EXCEPTION 'client roles have direct access to SEM record tables';
+  END IF;
+  IF NOT (SELECT bool_and(relrowsecurity) FROM pg_catalog.pg_class
+          WHERE oid IN ('public.sem_scripts'::regclass,'public.sem_content_plans'::regclass,
+                        'public.sem_media_assets'::regclass,'public.sem_approval_items'::regclass)) THEN
+    RAISE EXCEPTION 'RLS is not enabled on every disposable SEM table';
   END IF;
   IF has_schema_privilege('sem_sync_owner','public','CREATE') THEN
     RAISE EXCEPTION 'function owner retained CREATE on public schema';
@@ -313,13 +359,25 @@ BEGIN
   IF NOT (SELECT deleted FROM private.sem_sync_record_state WHERE user_id=v_a AND record_type='sem_scripts' AND record_id=v_record) THEN
     RAISE EXCEPTION 'A tombstone flag missing';
   END IF;
-  IF EXISTS (SELECT 1 FROM private.sem_sync_records WHERE user_id=v_a AND record_type='sem_scripts' AND record_id=v_record) THEN
-    RAISE EXCEPTION 'A deleted payload still exists';
+  IF EXISTS (SELECT 1 FROM public.sem_scripts WHERE user_id=v_a AND id=v_record) THEN
+    RAISE EXCEPTION 'A deleted public script row still exists';
   END IF;
-  IF (SELECT payload->>'title' FROM private.sem_sync_records WHERE user_id=v_b AND record_type='sem_scripts' AND record_id=v_record) <> 'B private' THEN
-    RAISE EXCEPTION 'B record was not stored in B partition';
+  IF (SELECT title FROM public.sem_scripts WHERE user_id=v_b AND id=v_record) <> 'B private' THEN
+    RAISE EXCEPTION 'B public script row was not stored in B partition';
   END IF;
-  IF (SELECT count(*) FROM private.sem_sync_operation_receipts WHERE user_id=v_a) <> 6 THEN
+  IF (SELECT status FROM public.sem_scripts WHERE id=v_record AND user_id=v_b) <> 'Draft' THEN
+    RAISE EXCEPTION 'sem_scripts database default was not applied';
+  END IF;
+  IF (SELECT planned_date FROM public.sem_content_plans WHERE id='aaaaaaaa-0000-4000-8000-000000000011') <> DATE '2026-12-05' THEN
+    RAISE EXCEPTION 'content plan date was not stored as date';
+  END IF;
+  IF (SELECT scheduled_for FROM public.sem_approval_items WHERE id='aaaaaaaa-0000-4000-8000-000000000013') <> TIMESTAMPTZ '2026-12-05T10:00:00Z' THEN
+    RAISE EXCEPTION 'approval scheduled_for was not stored as timestamptz';
+  END IF;
+  IF (SELECT title FROM public.sem_scripts WHERE id='dddddddd-dddd-4ddd-8ddd-dddddddddddd') <> 'Backfilled record updated' THEN
+    RAISE EXCEPTION 'backfilled legacy row was not updated';
+  END IF;
+  IF (SELECT count(*) FROM private.sem_sync_operation_receipts WHERE user_id=v_a) <> 7 THEN
     RAISE EXCEPTION 'failed operation unexpectedly left a receipt';
   END IF;
 END;
