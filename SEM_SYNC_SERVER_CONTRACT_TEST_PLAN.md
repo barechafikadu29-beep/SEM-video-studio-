@@ -92,6 +92,29 @@ A likely least-privilege implementation is a narrow exposed RPC entry point back
 
 The cutover must be atomic from the application's perspective: do not revoke the old writer before the new endpoint and client are deployed and verified; do not enable the outbox against a mixed writer model. The rollback plan must state how writes are paused, how revisions and receipts remain consistent, and how to return to the previous app without allowing stale direct writes to overwrite newer state.
 
+## 3C. Candidate metadata model for disposable proof-of-concept (not selected or implemented)
+
+The simplest candidate to test is a pair of owner-scoped tables in a non-exposed `private` schema:
+
+- `private.sem_sync_record_state`: `user_id`, `record_type`, `record_id`, `revision`, `deleted`, `updated_at`; composite primary key `(user_id, record_type, record_id)`.
+- `private.sem_sync_operation_receipts`: `user_id`, `operation_id`, `request_hash`, `record_type`, `record_id`, `operation_type`, `outcome`, `revision`, `deleted`, `created_at`; unique key `(user_id, operation_id)`.
+
+This candidate keeps payload content out of the receipt ledger and retains a compact tombstone after a content row is deleted. The exact schema, indexes, RLS policies, grants, receipt retention and function ownership must be reviewed in the disposable environment before selection.
+
+Proposed initial revision rules to test:
+
+- A never-seen record has logical revision `0`; a successful first upsert returns revision `1`.
+- Existing rows are backfilled to an explicitly documented starting revision before CAS is enabled; do not treat existing rows as revision zero.
+- An update/delete requires exact equality with the current state revision and advances it by exactly one.
+- Delete advances the state revision and marks the state row deleted in the same transaction as the content-row deletion.
+- A stale upsert cannot recreate a tombstoned record. Restore/recreate semantics are out of scope until a separate operation and authorization policy are defined.
+- A replay returns the original committed receipt, even if the record has since advanced further; the receipt must still be bound to the original immutable request hash.
+- Receipt retention must exceed the maximum supported offline retry horizon. Tombstone retention must prevent stale clients from resurrecting deleted IDs.
+
+The transaction proof must cover two separate concurrency dimensions: duplicate requests racing on the same `(user_id, operation_id)`, and distinct operations racing on the same `(user_id, record_type, record_id)`. Use database uniqueness and row locks/CAS, not client leases or browser timestamps. Any placeholder state-row insertion for a new record must be protected by the composite unique key and followed by a row lock before comparing/updating its revision.
+
+This is a testable proposal only. It is not a migration, schema commitment, or permission to create these tables in the linked live project.
+
 ## 4. Disposable-database test matrix
 
 | Area | Test | Expected result |
