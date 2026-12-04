@@ -94,6 +94,8 @@ test('expired in-flight lease is recovered after restart and old lease cannot ac
     accountId: 'teacher-A', recordId: 'script-1', revision: 4
   });
   assert.deepEqual(expired, { acknowledged: false, reason: 'lease-expired' });
+  const expiredFailure = await reopened.fail('teacher-A', 'op-1', first.leaseToken, 'late response');
+  assert.deepEqual(expiredFailure, { updated: false, reason: 'lease-expired' });
   const recovered = (await reopened.claimNext('teacher-A')).operation;
   assert.equal(recovered.attempts, 2);
   assert.equal(recovered.leaseToken, 'recovered-lease');
@@ -123,4 +125,29 @@ test('retry and blocked outcomes are durable and only retry can be claimed', asy
   const next = (await env.outbox.claimNext('teacher-A')).operation;
   assert.equal(next.operationId, 'op-2');
   assert.equal((await env.outbox.claimNext('teacher-A')).operation, null);
+});
+
+test('acknowledgement requires matching scope and a strictly newer server revision', async t => {
+  const env = setup();
+  t.after(() => env.outbox.close());
+  await env.outbox.enqueue(op());
+  const claimed = (await env.outbox.claimNext('teacher-A')).operation;
+  const wrongOwner = await env.outbox.acknowledge('teacher-A', 'op-1', claimed.leaseToken, {
+    accountId: 'teacher-B', recordId: 'script-1', revision: 4
+  });
+  assert.deepEqual(wrongOwner, { acknowledged: false, reason: 'scope-mismatch' });
+  const wrongRecord = await env.outbox.acknowledge('teacher-A', 'op-1', claimed.leaseToken, {
+    accountId: 'teacher-A', recordId: 'other-script', revision: 4
+  });
+  assert.deepEqual(wrongRecord, { acknowledged: false, reason: 'scope-mismatch' });
+  const staleRevision = await env.outbox.acknowledge('teacher-A', 'op-1', claimed.leaseToken, {
+    accountId: 'teacher-A', recordId: 'script-1', revision: 3
+  });
+  assert.deepEqual(staleRevision, { acknowledged: false, reason: 'revision-not-advanced' });
+  assert.equal((await env.outbox.list('teacher-A')).length, 1);
+  const accepted = await env.outbox.acknowledge('teacher-A', 'op-1', claimed.leaseToken, {
+    accountId: 'teacher-A', recordId: 'script-1', revision: 4
+  });
+  assert.equal(accepted.acknowledged, true);
+  assert.equal((await env.outbox.list('teacher-A')).length, 0);
 });
