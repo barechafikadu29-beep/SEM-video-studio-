@@ -58,3 +58,26 @@ test('closed worker lease is reclaimed and stale acknowledgement is rejected', a
   expect(result.stale).toEqual({ acknowledged: false, reason: 'lease-mismatch' });
   await context.close();
 });
+
+test('pending operation survives a real page reload without duplication', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto('http://127.0.0.1:4173');
+  const dbName = 'sem-browser-reload-' + Date.now();
+  const queued = await page.evaluate(async ({ dbName, operation }) => {
+    const outbox = window.SEMOutbox.createIndexedDbOutbox({ dbName });
+    return outbox.enqueue(operation);
+  }, { dbName, operation });
+  await page.reload();
+  const afterReload = await page.evaluate(async ({ dbName, operation }) => {
+    const outbox = window.SEMOutbox.createIndexedDbOutbox({ dbName });
+    const rows = await outbox.list('browser-teacher');
+    const duplicate = await outbox.enqueue(operation);
+    return { rows, duplicateInserted: duplicate.inserted };
+  }, { dbName, operation });
+  expect(queued.inserted).toBeTruthy();
+  expect(afterReload.rows).toHaveLength(1);
+  expect(afterReload.rows[0].operationId).toBe(operation.operationId);
+  expect(afterReload.duplicateInserted).toBeFalsy();
+  await context.close();
+});
