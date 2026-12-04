@@ -6,7 +6,7 @@ This directory tests a candidate server-side contract without a paid Supabase br
 
 ## Files
 
-- `disposable-contract.sql` — isolated schemas, roles, private revision/tombstone/receipt tables, and a narrowly granted RPC prototype.
+- `disposable-contract.sql` — isolated schemas, roles, private revision/tombstone/receipt tables, and a narrowly granted public `SECURITY INVOKER` RPC wrapper over a private `SECURITY DEFINER` implementation.
 - `run-contract-tests.sql` — sequential authorization, idempotency, revision, tombstone, and privilege assertions.
 - `run-concurrency-tests.sh` — concurrent duplicate-operation and compare-and-swap race checks.
 - `../../../.github/workflows/check-sem-sync-server-contract.yml` — GitHub Actions workflow using an ephemeral PostgreSQL 16 service container.
