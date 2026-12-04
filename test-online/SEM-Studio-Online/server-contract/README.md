@@ -1,6 +1,6 @@
 # Disposable SEM sync server-contract prototype
 
-**Test-only PostgreSQL 16 experiment. Do not deploy or apply to the linked Supabase project.**
+**Test-only PostgreSQL 17 experiment. Do not deploy or apply to the linked Supabase project.**
 
 This directory tests a candidate server-side contract without a paid Supabase branch or access to production data.
 
@@ -9,7 +9,7 @@ This directory tests a candidate server-side contract without a paid Supabase br
 - `disposable-contract.sql` — exact disposable copies of the four audited SEM tables, owner-scoped RLS policies, private revision/tombstone/receipt tables, and a narrowly granted public `SECURITY INVOKER` RPC wrapper over a private `SECURITY DEFINER` implementation.
 - `run-contract-tests.sql` — sequential authorization, idempotency, revision, tombstone, and privilege assertions.
 - `run-concurrency-tests.sh` — concurrent duplicate-operation and compare-and-swap race checks.
-- `../../../.github/workflows/check-sem-sync-server-contract.yml` — GitHub Actions workflow using an ephemeral PostgreSQL 16 service container.
+- `../../../.github/workflows/check-sem-sync-server-contract.yml` — GitHub Actions workflow using an ephemeral PostgreSQL 17 service container.
 
 ## Verified behavior
 
@@ -17,7 +17,8 @@ The CI proof currently checks:
 - authenticated identity is derived from simulated `auth.uid()`, not client owner fields;
 - one immutable operation can be replayed, while changed content under the same operation ID is rejected;
 - stale expected revisions fail without committing a receipt;
-- fixed table-specific writes update the four disposable SEM table copies under owner-scoped RLS;
+- fixed table-specific insert/update/delete branches exercise all four disposable SEM table copies under owner-scoped RLS;
+- the disposable PostgreSQL major version is pinned to 17 to match the connected Supabase project's PostgreSQL 17 engine;
 - legacy rows without revision state are blocked until an explicit simulated revision backfill;
 - both private revision and receipt tables have forced owner-scoped RLS, including for their table owner;
 - deletes retain a tombstone and prevent stale resurrection;
