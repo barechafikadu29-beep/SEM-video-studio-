@@ -118,3 +118,61 @@ test('stale account A cloud-read errors cannot overwrite account B status', asyn
   expect(state.message).not.toContain('ACCOUNT-A-STALE-ERROR');
   expect(state.cloud).not.toContain('ACCOUNT-A-STALE-ERROR');
 });
+
+test('account B cannot activate while an account A upsert is still pending', async ({ page }) => {
+  await openApp(page);
+  await page.waitForFunction(() => document.querySelector('#cloudStatus').textContent==='Cloud synced');
+  await page.evaluate(() => {
+    window.__mock.setHoldUpserts(true);
+    data.episodes.push({id:'a-switch-pending',title:'ACCOUNT-A-PENDING-UPsert',category:'Education',language:'English',format:'9:16',status:'Draft',body:'A pending upload'});
+    window.savePromise=save();
+  });
+  await page.waitForFunction(() => window.__mock.upserts.length===1);
+  await page.evaluate(() => {
+    window.__mock.setSession('account-B');
+    window.__mock.setHoldUpserts(false);
+    window.switchPromise=startAuth();
+  });
+  await expect.poll(() => page.evaluate(() => currentUser && currentUser.id)).toBe('account-A');
+  await page.evaluate(() => window.__mock.releaseUpserts());
+  await expect.poll(() => page.evaluate(() => currentUser && currentUser.id)).toBe('account-B');
+  await page.waitForFunction(() => activeStorageKey==='semStudioV1:account-B' && !window.syncBusy);
+  const state=await page.evaluate(() => ({
+    user:currentUser.id,
+    aStorage:localStorage.getItem('semStudioV1:account-A'),
+    bStorage:localStorage.getItem('semStudioV1:account-B'),
+    hasA:data.episodes.some(x=>x.title==='ACCOUNT-A-PENDING-UPsert')
+  }));
+  expect(state.user).toBe('account-B');
+  expect(state.aStorage||'').toContain('ACCOUNT-A-PENDING-UPsert');
+  expect(state.bStorage||'').not.toContain('ACCOUNT-A-PENDING-UPsert');
+  expect(state.hasA).toBeFalsy();
+});
+
+test('local edits made while sign-out drains stay under account A without starting another request', async ({ page }) => {
+  await openApp(page);
+  await page.waitForFunction(() => document.querySelector('#cloudStatus').textContent==='Cloud synced');
+  await page.evaluate(() => {
+    window.__mock.setHoldUpserts(true);
+    data.episodes.push({id:'a-first-pending',title:'A first pending save',category:'Education',language:'English',format:'9:16',status:'Draft',body:'First'});
+    window.firstSavePromise=save();
+  });
+  await page.waitForFunction(() => window.__mock.upserts.length===1);
+  await page.locator('#signOutBtn').click();
+  await page.waitForFunction(() => document.querySelector('#signOutBtn').disabled);
+  await page.evaluate(() => {
+    data.episodes.push({id:'a-local-during-drain',title:'A local edit during drain',category:'Education',language:'English',format:'9:16',status:'Draft',body:'Must remain local'});
+    window.secondSavePromise=save();
+  });
+  const state=await page.evaluate(() => ({
+    calls:window.__mock.upserts.length,
+    a:JSON.parse(localStorage.getItem('semStudioV1:account-A')||'{}'),
+    b:localStorage.getItem('semStudioV1:account-B')
+  }));
+  expect(state.calls).toBe(1);
+  expect(state.a.episodes.some(x=>x.title==='A local edit during drain')).toBeTruthy();
+  expect(state.b||'').not.toContain('A local edit during drain');
+  await page.evaluate(() => window.__mock.releaseUpserts());
+  await expect.poll(() => page.evaluate(() => window.__mock.signOutCalls)).toBe(1);
+  expect(await page.evaluate(() => currentUser===null)).toBeTruthy();
+});
