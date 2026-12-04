@@ -56,3 +56,8 @@ Run locally only in a disposable PostgreSQL database with a role allowed to crea
 psql --set ON_ERROR_STOP=1 --file run-contract-tests.sql
 PGPASSWORD=... PGHOST=localhost PGUSER=postgres PGDATABASE=sem_contract_test bash run-concurrency-tests.sh
 ```
+
+
+## Latest CI evidence (2026-12-04)
+
+[Run 47332699797](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/47332699797) passed on PostgreSQL 17.12. The job completed both the sequential contract assertions and independent-session concurrent idempotency/CAS race tests. This validates the disposable candidate harness only; it does not validate Supabase JWT verification, PostgREST RPC dispatch, production grants/default privileges, production data backfill, or the application's full real payloads. Keep this SQL test-only and do not deploy it.
