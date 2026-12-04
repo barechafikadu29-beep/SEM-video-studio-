@@ -162,22 +162,6 @@ REVOKE CREATE ON SCHEMA public FROM sem_sync_owner;
 REVOKE ALL ON FUNCTION public.sem_apply_sync_operation(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.sem_apply_sync_operation(jsonb) TO authenticated;
 GRANT USAGE ON SCHEMA public TO authenticated;
- THEN
-    RAISE EXCEPTION 'expected_revision must be a non-negative integer';
-  END IF;
-  v_operation := (p_operation->>'operation_id')::uuid;
-  v_record := (p_operation->>'record_id')::uuid;
-  v_type := p_operation->>'record_type';
-  v_kind := p_operation->>'operation_type';
-  v_expected := (p_operation->>'expected_revision')::bigint;
-  v_payload := nullif(p_operation->'payload','null'::jsonb);
-  IF v_operation IS NULL OR v_record IS NULL THEN RAISE EXCEPTION 'operation_id and record_id are required'; END IF;
-  IF v_type IS NULL OR v_type NOT IN ('sem_scripts','sem_content_plans','sem_media_assets','sem_approval_items') THEN RAISE EXCEPTION 'unsupported record_type'; END IF;
-  IF v_kind IS NULL OR v_kind NOT IN ('upsert','delete') THEN RAISE EXCEPTION 'unsupported operation_type'; END IF;
-  IF v_expected IS NULL OR v_expected < 0 THEN RAISE EXCEPTION 'expected_revision must be non-negative'; END IF;
-  IF v_kind='upsert' AND (v_payload IS NULL OR jsonb_typeof(v_payload)<>'object') THEN RAISE EXCEPTION 'upsert payload must be an object'; END IF;
-  IF v_kind='delete' AND v_payload IS NOT NULL THEN RAISE EXCEPTION 'delete payload must be null or absent'; END IF;
-
   -- jsonb text is canonical with respect to object key order. Client owner fields,
   -- if supplied, are fingerprinted but never used to select the owner.
   v_hash := md5(p_operation::text);
