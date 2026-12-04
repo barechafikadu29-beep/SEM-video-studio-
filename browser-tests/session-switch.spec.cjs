@@ -12,7 +12,8 @@ test('sign-out waits for delayed cloud reads and discards the old account respon
   await openApp(page,'?holdReads=1');
   await page.waitForFunction(() => window.__mock && window.__mock.reads.length===3);
   await page.locator('#signOutBtn').click();
-  await expect.poll(() => page.evaluate(() => window.__mock.signOutCalls)).toBe(0);
+  await page.waitForFunction(() => document.querySelector('#signOutBtn').disabled);
+  expect(await page.evaluate(() => window.__mock.signOutCalls)).toBe(0);
   await page.evaluate(() => window.__mock.resolveReads({
     sem_scripts:[{id:'remote-A-only',title:'ACCOUNT-A-PRIVATE-MARKER',script_text:'A secret'}],
     sem_content_plans:[],sem_media_assets:[]
@@ -31,7 +32,7 @@ test('sign-out waits for delayed cloud reads and discards the old account respon
 
 test('sign-out waits for an in-flight upsert before changing auth session', async ({ page }) => {
   await openApp(page);
-  await page.waitForFunction(() => window.currentUser && !window.syncBusy);
+  await page.waitForFunction(() => document.querySelector('#cloudStatus').textContent==='Cloud synced');
   await page.evaluate(() => {
     window.__mock.setHoldUpserts(true);
     data.episodes.push({id:'local-pending-save',title:'Pending local work',category:'Education',language:'English',format:'9:16',status:'Draft',body:'Must remain local'});
