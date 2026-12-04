@@ -32,6 +32,7 @@ A green run establishes only the behavior exercised by those tests. It does not 
 | R8 | Poisoned or oversized payload exhausts storage or attacks server | High | Client core now rejects serialized upsert payloads above 2 MiB and validates JSON-only values/depth; server must independently enforce stricter per-record schema, field and size limits; test boundary sizes and invalid types. |
 | R9 | Old client sends operations after logout/account switch | High | Before sending, compare active authenticated user ID with queued account scope; pause mismatched queue; server always authorizes from session; define logout retention/purge UX. |
 | R10 | CI gives false confidence from one browser and small test set | Medium | Add Firefox/WebKit, failure-injection, upgrade, quota and reload/close scenarios; pin dependencies and review dependency changes. |
+| R11 | Existing SEM Supabase tables have broader SQL grants than their RLS policies require | High | Read-only catalog check on 2026-12-04 found `anon` and `authenticated` grants including CRUD plus `TRUNCATE`, `TRIGGER`, `REFERENCES` and `MAINTAIN` on all four SEM tables. All four RLS policies currently target `authenticated` and constrain rows with `auth.uid() = user_id`; that does not make broad grants least-privilege, and RLS does not protect `TRUNCATE`. Review and stage explicit least-privilege grants/revokes with rollback and re-test anon/authenticated paths before enabling new sync RPCs. No grant changes have been applied. |
 
 ## Code-level observations
 
@@ -55,4 +56,4 @@ A green run establishes only the behavior exercised by those tests. It does not 
 
 ## Current decision
 
-**Keep isolated. Do not merge or connect this prototype to the live sync loop yet.** Continue with failure-injection and cross-browser tests, then server contract tests in a disposable environment.
+**Keep isolated. Do not merge or connect this prototype to the live sync loop yet.** Continue with failure-injection and cross-browser tests, then server contract tests in a disposable environment. The existing live project's table-grant review is also a release gate; do not apply permission changes without a separately reviewed migration and rollback.
