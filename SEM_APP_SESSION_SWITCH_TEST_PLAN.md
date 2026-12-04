@@ -24,7 +24,7 @@
   - sign-out waiting for an in-flight upsert before changing the auth session;
   - the existing IndexedDB browser tests.
 - The session-fence unit workflow passed 5/5 tests in [run 47311108031](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47311108031).
-- Additional tests now cover account A-to-B activation, sign-out during a pending cloud delete, and stale Account A errors. An initial run exposed two test-harness/assertion defects; those were corrected. The full cross-browser run [47312955561](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47312955561) completed successfully with **27/27 Playwright tests passed** across Chromium, Firefox and WebKit, including all five app lifecycle scenarios in each browser. The run also passed **23/23 IndexedDB unit tests**.
+- Additional tests now cover account A-to-B activation, sign-out during a pending cloud delete, and stale Account A errors. An initial run exposed two test-harness/assertion defects; those were corrected. The full cross-browser run [47313409668](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47313409668) completed successfully with **33/33 Playwright tests passed** across Chromium, Firefox and WebKit, including all seven app lifecycle scenarios in each browser. The run also passed **23/23 IndexedDB unit tests** and session-fence unit tests passed **5/5** in [run 47313409754](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47313409754).
 
 ## 3. Remaining integration test matrix
 
