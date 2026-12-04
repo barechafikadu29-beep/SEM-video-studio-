@@ -414,14 +414,28 @@ test('sign-in waits for an in-progress sign-out before activating the next accou
   expect(await page.evaluate(() => currentUser.id)).toBe('account-B');
 });
 
-test('legacy record IDs are normalized in live memory and local storage before cloud sync', async ({ page }) => {
+test('legacy record IDs are normalized in live memory and local storage for every synced collection', async ({ page }) => {
   await openApp(page);
   await page.waitForFunction(() => document.querySelector('#cloudStatus').textContent==='Cloud synced');
-  const state=await page.evaluate(() => {
-    const liveId=data.episodes[0].id;
-    const stored=JSON.parse(localStorage.getItem('semStudioV1:account-A')||'{}');
-    return {liveId,storedId:stored.episodes&&stored.episodes[0]&&stored.episodes[0].id};
+  await page.evaluate(() => {
+    data.episodes.push({id:'legacy-episode-id',title:'Legacy episode ID test',category:'Education',language:'English',format:'9:16',status:'Draft',body:'Regression'});
+    data.plans.push({id:'legacy-plan-id',title:'Legacy plan ID test',date:'2026-12-04',platform:'YouTube',language:'English',status:'Idea',notes:'Regression'});
+    data.media.push({id:'legacy-media-id',title:'Legacy media ID test',url:'',language:'English',type:'Video',notes:'Regression'});
+    window.legacyIdSave=save();
   });
-  expect(state.liveId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
-  expect(state.storedId).toBe(state.liveId);
+  await expect.poll(() => page.locator('#cloudStatus').textContent()).toBe('Cloud synced');
+  const state=await page.evaluate(() => {
+    const stored=JSON.parse(localStorage.getItem('semStudioV1:account-A')||'{}');
+    const pairs=[
+      [data.episodes.find(x=>x.title==='Legacy episode ID test')?.id,stored.episodes?.find(x=>x.title==='Legacy episode ID test')?.id],
+      [data.plans.find(x=>x.title==='Legacy plan ID test')?.id,stored.plans?.find(x=>x.title==='Legacy plan ID test')?.id],
+      [data.media.find(x=>x.title==='Legacy media ID test')?.id,stored.media?.find(x=>x.title==='Legacy media ID test')?.id]
+    ];
+    return pairs;
+  });
+  expect(state).toHaveLength(3);
+  for (const [liveId,storedId] of state) {
+    expect(liveId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+    expect(storedId).toBe(liveId);
+  }
 });
