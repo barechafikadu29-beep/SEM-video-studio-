@@ -49,7 +49,7 @@ function fieldChanged(record, base, key) {
   return inRecord && !equal(record[key], base[key]);
 }
 
-function assignField(target, source, key) {
+function sameFieldValue(a, b, key) {\n  const aHas = owns(a, key);\n  const bHas = owns(b, key);\n  return aHas === bHas && (!aHas || equal(a[key], b[key]));\n}\n\nfunction assignField(target, source, key) {
   if (owns(source, key)) target[key] = normalizeJson(source[key]);
   else delete target[key];
 }
@@ -88,7 +88,7 @@ function analyzeThreeWayConflict({ base, local, remote, mergeableFields = [], id
     const lc = fieldChanged(local, base, key);
     const rc = fieldChanged(remote, base, key);
     if (!lc || !rc) continue;
-    if (equal(owns(local, key) ? local[key] : { __sem_absent__: true }, owns(remote, key) ? remote[key] : { __sem_absent__: true })) continue;
+    if (sameFieldValue(local, remote, key)) continue;
     if (identity.has(key)) conflicts.push({ field: key, reason: 'identity-field-changed' });
     else if (!allowed.has(key)) conflicts.push({ field: key, reason: 'field-not-allowlisted' });
     else conflicts.push({ field: key, reason: 'both-sides-changed-field' });
