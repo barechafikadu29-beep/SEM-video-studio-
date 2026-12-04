@@ -137,3 +137,14 @@ The project's Supabase security issue check reports one warning: **Leaked Passwo
 ## Latest exact-HEAD CI rerun (2026-12-04)
 
 On commit `e0ce9019eb417291cc6b572f2353ed3cc7597634`, all four relevant workflows completed successfully: disposable PostgreSQL 17 server contract [47336355794](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47336355794), outbox core [47336355829](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47336355829), session fence [47336355806](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47336355806), and IndexedDB unit plus Chromium/Firefox/WebKit browser tests [47336355857](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47336355857). These are isolated CI checks only; they do not validate production Supabase JWT/PostgREST behavior or authorize integration, migration, merge, or deployment.
+
+
+## Latest exact-HEAD verification: expanded legacy-ID regression (2026-12-04)
+
+On development HEAD `bfa9031459f1fd50bdd80e7c1fff49bc0348dc13`, all four isolated workflows passed:
+- IndexedDB unit and Chromium/Firefox/WebKit browser tests: [47375869912](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47375869912)
+- Outbox core: [47375870094](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47375870094)
+- Session fence: [47375869852](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47375869852)
+- Disposable PostgreSQL 17 contract and concurrency tests: [47375870011](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47375870011)
+
+The expanded browser regression inserts legacy IDs into each currently synced collection (episodes/scripts, content plans, media assets), awaits the save operation and sync completion, and compares live-memory UUIDs with the account-scoped localStorage UUIDs. This closes that specific mocked-browser regression test only. It does not close real Supabase JWT/PostgREST integration, production-equivalent privilege review, migration/backfill rehearsal, or single-writer cutover. The outbox remains disconnected and the PR remains Draft/unmerged.
