@@ -1,0 +1,42 @@
+name: Check SEM prototype dynamic click safety
+
+on:
+  push:
+    branches:
+      - sem-cloud-prototype-inline-handler-hardening-v2
+    paths:
+      - "test-online/SEM-Studio-Online/index.html"
+      - "test-online/SEM-Studio-Online/tests/**"
+      - "teacher-assistant-mvp/index.html"
+      - "teacher-assistant-mvp/tests/lesson-plan-id-security.browser.test.cjs"
+      - ".github/workflows/check-cloud-prototype-security.yml"
+  pull_request:
+    branches:
+      - sem-development
+      - sem-fix-template-json-ci-tests
+    paths:
+      - "test-online/SEM-Studio-Online/index.html"
+      - "test-online/SEM-Studio-Online/tests/**"
+      - "teacher-assistant-mvp/index.html"
+      - "teacher-assistant-mvp/tests/lesson-plan-id-security.browser.test.cjs"
+      - ".github/workflows/check-cloud-prototype-security.yml"
+
+jobs:
+  dynamic-click-security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned browser-test dependency
+        run: npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run static cloud-prototype security tests
+        run: node --test test-online/SEM-Studio-Online/tests/inline-handler-security.test.cjs
+      - name: Test malicious IDs in cloud-prototype controls
+        run: node --test test-online/SEM-Studio-Online/tests/inline-handler-security.browser.test.cjs
+      - name: Test malicious IDs in local lesson-planner controls
+        run: node --test teacher-assistant-mvp/tests/lesson-plan-id-security.browser.test.cjs
