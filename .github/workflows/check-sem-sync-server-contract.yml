@@ -46,3 +46,10 @@ jobs:
           PGPASSWORD: sem-test-only-password
         run: |
           psql --host localhost --username postgres --dbname sem_contract_test --set ON_ERROR_STOP=1 --file test-online/SEM-Studio-Online/server-contract/run-contract-tests.sql
+      - name: Run concurrent idempotency and CAS race tests
+        env:
+          PGPASSWORD: sem-test-only-password
+          PGHOST: localhost
+          PGUSER: postgres
+          PGDATABASE: sem_contract_test
+        run: bash test-online/SEM-Studio-Online/server-contract/run-concurrency-tests.sh
