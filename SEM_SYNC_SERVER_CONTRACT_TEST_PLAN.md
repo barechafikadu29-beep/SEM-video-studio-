@@ -74,6 +74,10 @@ All four tables have RLS enabled and a foreign key from `user_id` to `auth.users
 
 The current SEM Studio browser code still uses direct Supabase upserts for `sem_scripts`, `sem_content_plans`, and `sem_media_assets`; this proposed RPC is not present and `sem_approval_items` is not part of that current direct-sync batch. Do not infer that the outbox or RPC is integrated.
 
+## 3A.2 Cryptographic helper location (read-only inspection, 2026-12-04)
+
+The connected Supabase project already has `pgcrypto` installed in the `extensions` schema. The disposable prototype now calls the schema-qualified `extensions.digest(bytea,text)` helper, grants the non-login function owner only the required `USAGE` and `EXECUTE`, and verifies that client roles cannot access the extension schema or helper in the test environment. No extension was installed, moved, or modified in the live project.
+
 ## 3A.1 Exact column metadata and field constraints (read-only inspection, 2026-12-04)
 
 A second verbose metadata inspection confirmed the following column types, nullability, defaults and check constraints without changing the project:
@@ -132,7 +136,7 @@ This is a testable proposal only. It is not a migration, schema commitment, or p
 
 A test-only PostgreSQL 16 environment now runs in GitHub Actions using a temporary service container. The prototype SQL is in `test-online/SEM-Studio-Online/server-contract/disposable-contract.sql`; sequential assertions are in `run-contract-tests.sql`; concurrent race checks are in `run-concurrency-tests.sh`; workflow: [SEM disposable PostgreSQL sync contract](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47325830990).
 
-Run [47330904101](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47330904101) passed both stages on the current prototype:
+Run [47331318729](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47331318729) passed both stages on the current prototype:
 - Sequential checks: owner derived from simulated `auth.uid()`, forged `account_id`/`user_id` ignored for ownership, applied/replayed idempotency, same-key/different-payload rejection, stale-revision conflict, revision advance, tombstone creation, anti-resurrection, owner partition isolation, anonymous EXECUTE denial, private-schema and direct-table privilege isolation, owner-scoped RLS on all four disposable SEM table copies, legacy-row rejection until revision backfill and successful post-backfill update, non-login/non-superuser function owner verified not to bypass RLS, no direct client access to private receipts/revision metadata, no public-schema CREATE for the function owner, public wrapper verified as `SECURITY INVOKER`, private core verified as `SECURITY DEFINER` with empty `search_path`, strict non-negative integer revision validation, server-side 2 MiB payload ceiling, strict operation-envelope allowlist, and record-specific payload allowlists for all four SEM types with invalid field/type/date rejection.
 - Concurrent checks: duplicate requests for the same operation serialize to one `applied` and one `replayed` receipt; distinct operations racing with the same expected revision produce exactly one winner and one revision conflict.
 - The workflow is repeatable in an ephemeral PostgreSQL 16 service container and does not connect to Supabase.
