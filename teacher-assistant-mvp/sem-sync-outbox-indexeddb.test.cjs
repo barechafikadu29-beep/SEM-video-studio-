@@ -431,7 +431,7 @@ test('rejects when an IndexedDB transaction aborts after it starts', async t => 
 });
 
 
-test('surfaces quota-exceeded storage failures without losing the caller error', async t => {
+test('preserves a quota DOMException when an IndexedDB add throws synchronously', async t => {
   const dbName = 'sem-outbox-quota-' + (++dbCounter);
   const quotaIndexedDB = {
     open(name, version) {
@@ -523,4 +523,70 @@ test('closing a session preserves its pending queue without exposing it to the n
   assert.deepEqual(restored.map(row => row.operationId), ['account-A-pending']);
   assert.equal(restored[0].state, 'pending',
     'logging out must not silently delete or claim the previous account queue');
+});
+
+
+test('preserves the original quota error from an asynchronous IndexedDB add request', async t => {
+  const dbName = 'sem-outbox-request-quota-' + (++dbCounter);
+  const quotaError = new DOMException('simulated asynchronous quota exhaustion', 'QuotaExceededError');
+  let activeTransaction;
+  const quotaIndexedDB = {
+    open(name, version) {
+      const request = indexedDB.open(name, version);
+      return new Proxy(request, {
+        get(target, property) {
+          if (property === 'result') {
+            const database = target.result;
+            return new Proxy(database, {
+              get(dbTarget, dbProperty) {
+                if (dbProperty === 'transaction') {
+                  return (...args) => {
+                    activeTransaction = dbTarget.transaction(...args);
+                    return new Proxy(activeTransaction, {
+                      get(txTarget, txProperty) {
+                        if (txProperty === 'objectStore') {
+                          return storeName => {
+                            const store = txTarget.objectStore(storeName);
+                            return new Proxy(store, {
+                              get(storeTarget, storeProperty) {
+                                if (storeProperty === 'add') {
+                                  return () => {
+                                    const simulatedRequest = { error: quotaError, onerror: null };
+                                    queueMicrotask(() => {
+                                      if (typeof simulatedRequest.onerror === 'function') {
+                                        simulatedRequest.onerror({ target: simulatedRequest });
+                                      }
+                                      try { activeTransaction.abort(); } catch (_) {}
+                                    });
+                                    return simulatedRequest;
+                                  };
+                                }
+                                const value = Reflect.get(storeTarget, storeProperty, storeTarget);
+                                return typeof value === 'function' ? value.bind(storeTarget) : value;
+                              }
+                            });
+                          };
+                        }
+                        const value = Reflect.get(txTarget, txProperty, txTarget);
+                        return typeof value === 'function' ? value.bind(txTarget) : value;
+                      }
+                    });
+                  };
+                }
+                const value = Reflect.get(dbTarget, dbProperty, dbTarget);
+                return typeof value === 'function' ? value.bind(dbTarget) : value;
+              }
+            });
+          }
+          const value = Reflect.get(target, property, target);
+          return typeof value === 'function' ? value.bind(target) : value;
+        }
+      });
+    }
+  };
+  const outbox = createIndexedDbOutbox({ indexedDB: quotaIndexedDB, dbName });
+  t.after(() => outbox.close());
+  await assert.rejects(outbox.enqueue(op()), error =>
+    error === quotaError && error.name === 'QuotaExceededError',
+    'an asynchronous write-request error must reject enqueue with the original DOMException');
 });
