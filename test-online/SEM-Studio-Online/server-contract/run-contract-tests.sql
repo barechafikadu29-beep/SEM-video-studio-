@@ -337,6 +337,15 @@ BEGIN
      NOT has_table_privilege('sem_sync_owner','public.sem_scripts','DELETE') THEN
     RAISE EXCEPTION 'constrained function owner lacks intended table operations';
   END IF;
+  IF (SELECT count(*) FROM pg_catalog.pg_policies
+      WHERE schemaname='private' AND tablename IN ('sem_sync_record_state','sem_sync_operation_receipts')
+        AND policyname IN ('sem_sync_state_owner','sem_sync_receipts_owner')) <> 2 THEN
+    RAISE EXCEPTION 'private metadata owner-scoped RLS policies are missing';
+  END IF;
+  IF NOT (SELECT bool_and(relrowsecurity AND relforcerowsecurity) FROM pg_catalog.pg_class
+          WHERE oid IN ('private.sem_sync_record_state'::regclass,'private.sem_sync_operation_receipts'::regclass)) THEN
+    RAISE EXCEPTION 'private metadata tables must FORCE ROW LEVEL SECURITY';
+  END IF;
   IF has_table_privilege('authenticated','private.sem_sync_record_state','SELECT') OR
      has_table_privilege('authenticated','private.sem_sync_operation_receipts','SELECT') OR
      has_table_privilege('anon','private.sem_sync_record_state','SELECT') OR
