@@ -291,3 +291,38 @@ test('rejects payloads larger than the 2 MiB outbox limit', () => {
   const accepted = createOperation(op({ payload: { script_text: 'x'.repeat(2 * 1024 * 1024 - 64) } }));
   assert.equal(typeof accepted.payload.script_text, 'string');
 });
+
+
+test('lists corrupted cyclic IndexedDB payloads without recursion failure or mutable snapshots', async t => {
+  const env = setup();
+  t.after(() => env.outbox.close());
+  await env.outbox.enqueue(op());
+  await env.outbox.close();
+
+  const request = indexedDB.open(env.dbName, 1);
+  const database = await new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  await new Promise((resolve, reject) => {
+    const tx = database.transaction('operations', 'readwrite');
+    const store = tx.objectStore('operations');
+    const get = store.get(['teacher-A', 'op-1']);
+    get.onsuccess = () => {
+      const row = get.result;
+      row.payload.self = row.payload;
+      store.put(row);
+    };
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+  database.close();
+
+  const reopened = createIndexedDbOutbox({ indexedDB, dbName: env.dbName });
+  t.after(() => reopened.close());
+  const rows = await reopened.list('teacher-A');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].payload.self, rows[0].payload);
+  assert.equal(Object.isFrozen(rows[0].payload), true);
+});
