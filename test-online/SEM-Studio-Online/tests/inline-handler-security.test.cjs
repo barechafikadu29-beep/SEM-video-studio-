@@ -14,15 +14,15 @@ test('dynamic plan controls do not interpolate record IDs into inline JavaScript
   assert.ok(planLine, 'plan renderer exists');
   assert.doesNotMatch(planLine, /onclick\s*=/i);
   assert.match(planLine, /data-action="remove-plan"/);
-  assert.match(planLine, /data-id="'+safe\(p\.id\)+'"/);
+  assert.match(planLine, /data-id="'\+safe\(p\.id\)\+'"/);
 });
 
 test('dynamic approval controls use escaped data attributes, not inline handlers', () => {
   assert.ok(approvalLine, 'approval renderer exists');
   assert.doesNotMatch(approvalLine, /onclick\s*=/i);
   assert.match(approvalLine, /data-action="set-status"/);
-  assert.match(approvalLine, /data-status="Approved" data-id="'+safe\(e\.id\)+'"/);
-  assert.match(approvalLine, /data-status="Draft" data-id="'+safe\(e\.id\)+'"/);
+  assert.match(approvalLine, /data-status="Approved" data-id="'\+safe\(e\.id\)\+'"/);
+  assert.match(approvalLine, /data-status="Draft" data-id="'\+safe\(e\.id\)\+'"/);
 });
 
 test('delegated click handler dispatches only the supported actions and statuses', () => {
