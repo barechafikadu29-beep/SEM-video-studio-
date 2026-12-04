@@ -64,7 +64,10 @@ function createIndexedDbOutbox(options = {}) {
       };
       request.onsuccess = () => {
         const database = request.result;
-        database.onversionchange = () => database.close();
+        database.onversionchange = () => {
+          database.close();
+          dbPromise = null;
+        };
         resolve(database);
       };
       request.onerror = () => reject(request.error || new Error('Unable to open outbox database'));
