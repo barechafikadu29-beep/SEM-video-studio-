@@ -354,6 +354,30 @@ END;
 $other_record_mutations$;
 RESET ROLE;
 
+-- A stale offline upsert must not resurrect a record after its delete tombstone.
+SET ROLE authenticated;
+DO $anti_resurrection$
+DECLARE
+  v_result jsonb;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
+  BEGIN
+    v_result := public.sem_apply_sync_operation(jsonb_build_object(
+      'operation_id','aaaaaaaa-0000-4000-8000-000000000010',
+      'record_id','aaaaaaaa-0000-4000-8000-000000000011',
+      'record_type','sem_content_plans','operation_type','upsert',
+      'expected_revision',3,
+      'payload',jsonb_build_object('title','Stale offline edit after delete','notes','must never restore')
+    ));
+    RAISE EXCEPTION 'stale offline upsert unexpectedly resurrected a tombstoned record';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='stale offline upsert unexpectedly resurrected a tombstoned record' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%record is tombstoned%' THEN RAISE; END IF;
+  END;
+END;
+$anti_resurrection$;
+RESET ROLE;
+
 -- Anonymous must not have EXECUTE on the public RPC.
 SET ROLE anon;
 DO $anon$
