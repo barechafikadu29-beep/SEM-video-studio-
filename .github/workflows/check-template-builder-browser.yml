@@ -3,6 +3,7 @@ on:
   pull_request:
     branches:
       - sem-development
+      - sem-template-backup-validation
     paths:
       - "teacher-assistant-mvp/template-builder.html"
       - "teacher-assistant-mvp/tests/template-builder.browser.test.cjs"
