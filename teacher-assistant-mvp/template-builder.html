@@ -6,7 +6,7 @@
 <title>SEM | Bring Your Own Lesson-Plan Format</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#15263e;--line:#30445f;--txt:#eff5ff;--muted:#a9bad0;--gold:#f4bd50;--blue:#254467}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1220,#14243a);color:var(--txt);font:15px/1.5 system-ui,Segoe UI,Arial}.wrap{max-width:1050px;margin:auto;padding:22px}.brand{color:var(--gold);font-weight:900;letter-spacing:1px}.muted{color:var(--muted)}h1{font-size:clamp(24px,4vw,34px);margin:5px 0 14px}h2{font-size:19px;margin:0 0 12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}.notice{background:#332d1d;border:1px solid #6a5831;color:#f6dda4;padding:12px;border-radius:10px;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:12px;color:var(--muted);font-weight:700}.field input,.field textarea,.field select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#0b1728;color:white;font:inherit}.field textarea{min-height:100px}.full{grid-column:1/-1}.btn{border:0;border-radius:8px;padding:10px 14px;background:var(--gold);color:#172238;font-weight:800;cursor:pointer}.btn.alt{background:var(--blue);border:1px solid var(--line);color:white}.btn:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.item{border:1px solid var(--line);padding:12px;border-radius:9px;margin:10px 0}.item-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.pill{font-size:11px;background:#263b58;padding:3px 8px;border-radius:20px;color:#d9e7f8}.status{min-height:24px;color:#b9e8c5}.hidden{display:none!important}.field-card{display:grid;grid-template-columns:1.5fr 1fr auto;gap:8px;align-items:end}.field-card .field{margin:4px 0}.field-card input,.field-card select{min-width:0}.output{white-space:pre-wrap;background:#0b1728;border:1px solid var(--line);border-radius:8px;padding:14px;min-height:80px;max-height:260px;overflow:auto;overflow-wrap:anywhere}.footer{text-align:center;color:#7f91a8;font-size:11px;margin:25px}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1220,#14243a);color:var(--txt);font:15px/1.5 system-ui,Segoe UI,Arial}.wrap{max-width:1050px;margin:auto;padding:22px}.brand{color:var(--gold);font-weight:900;letter-spacing:1px}.muted{color:var(--muted)}h1{font-size:clamp(24px,4vw,34px);margin:5px 0 14px}h2{font-size:19px;margin:0 0 12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}.notice{background:#332d1d;border:1px solid #6a5831;color:#f6dda4;padding:12px;border-radius:10px;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:12px;color:var(--muted);font-weight:700}.field input,.field textarea,.field select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#0b1728;color:white;font:inherit}.field textarea{min-height:100px}.full{grid-column:1/-1}.btn{border:0;border-radius:8px;padding:10px 14px;background:var(--gold);color:#172238;font-weight:800;cursor:pointer}.btn.alt{background:var(--blue);border:1px solid var(--line);color:white}.btn:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.item{border:1px solid var(--line);padding:12px;border-radius:9px;margin:10px 0}.item-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.pill{font-size:11px;background:#263b58;padding:3px 8px;border-radius:20px;color:#d9e7f8}.status{min-height:24px;color:#b9e8c5}.hidden{display:none!important}.field-card{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:8px;align-items:end}.field-card .field{margin:4px 0}.field-card .field-hint{grid-column:1/-1}.field-card input,.field-card select{min-width:0}.output{white-space:pre-wrap;background:#0b1728;border:1px solid var(--line);border-radius:8px;padding:14px;min-height:80px;max-height:360px;overflow:auto;overflow-wrap:anywhere}.preview-doc{display:grid;gap:8px;white-space:normal}.preview-doc h3,.preview-doc h4{margin:5px 0;color:#f4bd50}.preview-doc p{margin:0}.preview-doc ul{margin:0;padding-left:22px}.preview-doc table{width:100%;border-collapse:collapse;font-size:13px}.preview-doc th,.preview-doc td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}.preview-doc th{background:#203653}.plan-entry-table{min-width:620px}.plan-entry-table input{min-width:110px}.footer{text-align:center;color:#7f91a8;font-size:11px;margin:25px}
 @media(max-width:700px){.wrap{padding:12px}.grid,.field-card{grid-template-columns:1fr}.card{padding:14px}}
 </style>
 </head>
@@ -29,11 +29,13 @@
 </section>
 <section class="card hidden" id="reviewCard">
 <h2>2. Review and correct the detected structure</h2>
-<p class="muted">Edit section names, choose field types, reorder sections, or add/remove fields. This preview is your confirmation step; SEM will use only the structure you approve.</p>
+<p class="muted">Edit section names, choose response types, add heading-only sections to organize your plan, reorder sections, or add/remove fields. This preview is your confirmation step; SEM will use only the structure you approve.</p>
 <div class="field"><label for="detectedTitle">Template title</label><input id="detectedTitle"></div>
-<div class="field"><label>Original file preview (temporary, not saved)</label><pre id="sourcePreview" class="output">No source file preview yet.</pre></div>
+<div class="field"><label>Extracted source-text preview (temporary, not saved)</label><p class="muted">Section detection is a suggestion, not a complete document conversion. Compare every detected section with your original format, add anything missing, and correct anything that is not a real section.</p><div id="sourcePreview" class="output preview-doc" aria-label="Temporary extracted source-text preview">No source file preview yet.</div></div>
+<div id="reviewSummary" class="status" role="status" aria-live="polite"></div>
 <div id="fieldList"></div>
-<div class="actions"><button class="btn alt" id="addFieldBtn" type="button">＋ Add section</button><button class="btn" id="confirmBtn" type="button">Confirm this structure</button></div>
+<div class="field"><label for="reviewedStructure"><input id="reviewedStructure" type="checkbox"> I have checked the template title and language, compared the detected sections with my original lesson-plan format, and reviewed the order, names, answer types and required fields.</label></div>
+<div class="actions"><button class="btn alt" id="addFieldBtn" type="button">＋ Add section</button><button class="btn" id="confirmBtn" type="button" disabled>Confirm this structure</button></div>
 </section>
 <section class="card hidden" id="builderCard">
 <h2>3. Complete your custom lesson plan</h2>
@@ -56,7 +58,10 @@ const $=id=>document.getElementById(id);
 const TEMPLATE_KEY='sem_template_builder_template_v1';
 const PLANS_KEY='sem_template_builder_plans_v1';
 let fields=[], template={}, currentValues={}, sourcePreviewText='';
-const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
+const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)','Section heading'];
+const defaultTableColumns=['Activity','Teacher activity','Learner activity','Assessment'];
+function normalizeTableColumns(value){return Array.isArray(value)?value.map(x=>safeText(x).trim().slice(0,80)).filter(Boolean).slice(0,9):[]}
+function normalizeTableRows(value,columnCount){return Array.isArray(value)?value.slice(0,100).map(row=>Array.from({length:columnCount},(_,i)=>safeText(Array.isArray(row)?row[i]:'').slice(0,500))):[]}
 function safeText(v){return String(v??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').slice(0,5000)}
 function setStatus(id,msg){$(id).textContent=msg}
 function parseCsv(text){
@@ -106,44 +111,149 @@ function parseTemplateJson(source){
   if(!label)throw new Error('Every section must have a non-empty label.');
   if(!allowedTypes.includes(f.type))throw new Error('Section '+(i+1)+' uses an unsupported answer type.');
   if(typeof f.required!=='boolean')throw new Error('Section '+(i+1)+' must explicitly define whether it is required.');
-  seen.add(id);return {id,label,type:f.type,required:f.required};
+  if(f.type==='Section heading'&&f.required)throw new Error('Section '+(i+1)+' is a heading and cannot require an answer.');
+  const level=f.level===undefined?0:f.level;if(!Number.isInteger(level)||level<0||level>5)throw new Error('Section '+(i+1)+' has an invalid outline level.');const tableColumns=normalizeTableColumns(f.tableColumns);if(f.type==='Table (repeatable rows)'&&(tableColumns.length<2||tableColumns.length>8||!Array.isArray(f.tableColumns)||f.tableColumns.length>8||new Set(tableColumns.map(x=>x.toLocaleLowerCase())).size!==tableColumns.length))throw new Error('Section '+(i+1)+' must define 2 to 8 unique table column headings.');seen.add(id);return {id,label,type:f.type,required:f.required,helpText:safeText(f.helpText||'').trim().slice(0,300),exampleText:safeText(f.exampleText||'').trim().slice(0,300),tableColumns,level};
  });
  const name=safeText(candidate.name||candidate.templateName||'Imported lesson-plan template').trim().slice(0,120);
  const language=safeText(candidate.language||'Other / multilingual').trim().slice(0,60);
  return {name:name||'Imported lesson-plan template',language:language||'Other / multilingual',version:Number.isSafeInteger(candidate.version)&&candidate.version>0?candidate.version:1,fields:restored};
 }
 function detect(text,ext){
- let labels=[];
+ const labels=[],levels=[];
+ const addLabel=(value,level=0)=>{
+  const label=safeText(value).trim().replace(/\s+/g,' ').slice(0,140);
+  if(label&&!labels.some(existing=>existing.toLocaleLowerCase()===label.toLocaleLowerCase())){labels.push(label);levels.push(Math.max(0,Math.min(5,Number(level)||0)))}
+ };
  if(ext==='csv'){
   const rows=parseCsv(text);if(!rows.length)throw new Error('The CSV file is empty.');
-  labels=rows[0].map(x=>x.trim()).filter(Boolean);
+  rows[0].forEach(label=>addLabel(label,0));
  }else{
-  const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-  for(const line of lines){
-   let m=line.match(/^#{1,6}\s+(.+)$/)||line.match(/^[-*•]\s+(.+)$/);
-   if(m)labels.push(m[1].trim());
-   else if(line.length<=120&&/[:：]$/.test(line))labels.push(line.replace(/[:：]$/,'').trim());
+  const source=String(text||'').replace(/^\uFEFF/,'');
+  const lines=source.split(/\r?\n/);
+  const multilingualHeading=/^(?:learning objectives?|lesson objectives?|lesson outcomes?|expected outcomes?|teaching methods?|learning activities|teaching aids?|assessment|evaluation|reflection|homework|assignment|date|grade|subject|topic|duration|materials|references|(?:week|weekly|day)\s+\d{1,2}|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:wiixata|kibxata|roobii|kamisa|jimaata|sanbata|dilbata)|(?:torban|guyyaa)\s+\d{1,2}|(?:ሳምንት|ቀን)\s*\d{1,2}|(?:ሰኞ|ማክሰኞ|ረቡዕ|ሐሙስ|ዓርብ|ቅዳሜ|እሁድ)|kaayyoo(?:ota)?(?:\s+barnootaa)?|kaayyoo barachuu|bu\x27aa barnootaa|mata duree|qophii barnootaa|meeshaalee barnootaa|gochaalee barattootaa|madaallii|xumura|hoji manaa|guyyaa|kutaa|barnoota|የትምህርቱ ዓላማ|የትምህርት ዓላማ|የትምህርት ዝግጅት|የትምህርት ውጤቶች|የመማር ተግባራት|የማስተማሪያ መርጃዎች|ግምገማ|ቀን|ክፍል|ትምህርት)(?:\s*[:：-].*)?$/i;
+  for(let i=0;i<lines.length;i++){
+   const line=lines[i].trim();if(!line)continue;
+   if(line.startsWith('|')&&line.endsWith('|')){
+    const tableRows=[];
+    while(i<lines.length&&lines[i].trim().startsWith('|')&&lines[i].trim().endsWith('|')){
+     const cells=lines[i].trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(cell=>cell.trim());
+     if(!cells.every(cell=>/^:?-{3,}:?$/.test(cell)))tableRows.push(cells);
+     i++;
+    }
+    i--;
+    if(tableRows.length)tableRows[0].forEach(label=>addLabel(label,0));
+    continue;
+   }
+   let match=line.match(/^#{1,6}\s+(.+)$/);
+   if(match){addLabel(match[1],line.match(/^#+/)[0].length-1);continue}
+   match=line.match(/^((?:\d+(?:\.\d+){1,5}|\d+[.)])|[IVXLCDM]{1,8}[.)]|[A-Z][.)])\s+(.+)$/i);
+   if(match){const token=match[1];const level=/^\d/.test(token)?(token.endsWith('.')?0:token.split('.').length-1):1;addLabel(token+' '+match[2],level);continue}
+   match=line.match(/^(.{2,120}?)[：:]\s*(?:.*)$/);
+   if(match){addLabel(match[1]);continue}
+   if(line.length<=100&&multilingualHeading.test(line)){addLabel(line);continue}
   }
-  if(!labels.length)labels=lines.filter(x=>x.length<=100).slice(0,20).map(x=>x.replace(/[:：]$/,''));
+  if(!labels.length){
+   lines.map(line=>line.trim()).filter(line=>line.length>=2&&line.length<=100).slice(0,20).forEach(addLabel);
+  }
  }
- labels=[...new Set(labels.map(safeText).filter(Boolean))].slice(0,60);
- if(!labels.length)throw new Error('No clear section labels were detected. Try a template with headings (for example, ## Objectives) or labels ending in a colon (Objectives:). You can also add sections manually.');
- return labels.map((label,i)=>({id:'f'+(i+1),label,type:'Long text',required:false}));
+ const bounded=labels.slice(0,60);
+ if(!bounded.length)throw new Error('No clear section labels were detected. Try numbered headings (1. Objectives or 1.1 Activities), Markdown headings, table column headings, or labels ending in a colon. You can also add sections manually.');
+ return bounded.map((label,i)=>({id:'f'+(i+1),label,type:'Long text',required:false,helpText:'',exampleText:'',level:levels[i]||0}));
+}
+function validateTemplateFields(candidateFields){
+ const issues=[];
+ if(!Array.isArray(candidateFields)||candidateFields.length<1)issues.push('Add at least one section before confirming.');
+ if(Array.isArray(candidateFields)&&candidateFields.length>60)issues.push('A template can contain no more than 60 sections.');
+ const labels=new Set();
+ (Array.isArray(candidateFields)?candidateFields:[]).forEach((field,index)=>{
+  const label=safeText(field&&field.label).trim();
+  if(!label)issues.push('Section '+(index+1)+' needs a label.');
+  else{
+   const key=label.toLocaleLowerCase();
+   if(labels.has(key))issues.push('The section label "'+label+'" is repeated. Give each section a distinct label.');
+   labels.add(key);
+  }
+  if(!field||!allowedTypes.includes(field.type))issues.push('Section '+(index+1)+' has an unsupported answer type.');
+  if(field&&safeText(field.helpText||'').length>300)issues.push('Section '+(index+1)+' guidance must be 300 characters or fewer.');
+  if(field&&safeText(field.exampleText||'').length>300)issues.push('Section '+(index+1)+' example response must be 300 characters or fewer.');
+  if(field&&field.type==='Section heading'&&field.required)issues.push('Section '+(index+1)+' is a heading and cannot require an answer.');
+   if(field&&field.type==='Table (repeatable rows)'){const columns=normalizeTableColumns(field.tableColumns);if(columns.length<2||columns.length>8)issues.push('Section '+(index+1)+' needs between 2 and 8 table column headings.');if(new Set(columns.map(x=>x.toLocaleLowerCase())).size!==columns.length)issues.push('Section '+(index+1)+' has duplicate table column headings.');}
+  if(field&&(!Number.isInteger(field.level??0)||(field.level??0)<0||(field.level??0)>5))issues.push('Section '+(index+1)+' must use an outline level from 0 to 5.');
+ });
+ return issues;
 }
 function renderFields(){
+ const focusKey=arguments[0]||null;
  const host=$('fieldList');host.replaceChildren();
  fields.forEach((f,i)=>{
-  const box=document.createElement('div');box.className='item field-card';
-  const name=document.createElement('div');name.className='field';const lab=document.createElement('label');lab.textContent='Section / field label';const input=document.createElement('input');input.value=f.label;input.maxLength=140;input.addEventListener('input',()=>f.label=input.value);name.append(lab,input);
-  const typ=document.createElement('div');typ.className='field';const tl=document.createElement('label');tl.textContent='Answer type';const select=document.createElement('select');allowedTypes.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;select.append(o)});select.value=f.type;select.addEventListener('change',()=>f.type=select.value);typ.append(tl,select);
-  const controls=document.createElement('div');controls.className='actions';const req=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=f.required;cb.addEventListener('change',()=>f.required=cb.checked);req.append(cb,document.createTextNode(' Required'));
-  const up=document.createElement('button');up.type='button';up.className='btn alt';up.textContent='↑';up.setAttribute('aria-label','Move section up');up.disabled=i===0;up.addEventListener('click',()=>{[fields[i-1],fields[i]]=[fields[i],fields[i-1]];renderFields()});
-  const down=document.createElement('button');down.type='button';down.className='btn alt';down.textContent='↓';down.setAttribute('aria-label','Move section down');down.disabled=i===fields.length-1;down.addEventListener('click',()=>{[fields[i+1],fields[i]]=[fields[i],fields[i+1]];renderFields()});
-  const del=document.createElement('button');del.type='button';del.className='btn alt';del.textContent='Remove';del.addEventListener('click',()=>{fields.splice(i,1);renderFields()});
-  controls.append(req,up,down,del);box.append(name,typ,controls);host.append(box);
+  const box=document.createElement('div');box.className='item field-card';box.style.marginInlineStart=(Math.max(0,Math.min(5,Number(f.level)||0))*14)+'px';
+  const name=document.createElement('div');name.className='field';const lab=document.createElement('label');const input=document.createElement('input');input.id='template-field-'+i;lab.htmlFor=input.id;lab.textContent='Section / field label';input.value=f.label;input.maxLength=140;input.addEventListener('input',()=>{f.label=input.value;invalidateStructureReview();updateReviewSummary();up.setAttribute('aria-label','Move '+safeText(f.label)+' up');down.setAttribute('aria-label','Move '+safeText(f.label)+' down');del.setAttribute('aria-label','Remove '+safeText(f.label))});name.append(lab,input);
+  const typ=document.createElement('div');typ.className='field';const tl=document.createElement('label');const select=document.createElement('select');select.id='template-field-type-'+i;select.dataset.focusKey=f.id+':type';tl.htmlFor=select.id;tl.textContent='Answer type';allowedTypes.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;select.append(o)});select.value=f.type;select.addEventListener('change',()=>{f.type=select.value;if(f.type==='Section heading')f.required=false;if(f.type==='Table (repeatable rows)'&&normalizeTableColumns(f.tableColumns).length<2)f.tableColumns=[...defaultTableColumns];renderFields(f.id+':type')});typ.append(tl,select);
+  const outline=document.createElement('div');outline.className='field';const outlineLabel=document.createElement('label');const outlineSelect=document.createElement('select');outlineSelect.id='template-field-level-'+i;outlineSelect.dataset.focusKey=f.id+':outline';outlineLabel.htmlFor=outlineSelect.id;outlineLabel.textContent='Outline level';for(let level=0;level<=5;level++){const option=document.createElement('option');option.value=String(level);option.textContent=level===0?'Main section':'Nested level '+level;outlineSelect.append(option)}outlineSelect.value=String(Math.max(0,Math.min(5,Number(f.level)||0)));outlineSelect.addEventListener('change',()=>{f.level=Number(outlineSelect.value);renderFields(f.id+':outline')});outline.append(outlineLabel,outlineSelect);
+  const hint=document.createElement('div');hint.className='field field-hint';const hintLabel=document.createElement('label');const hintInput=document.createElement('textarea');hintInput.id='template-field-help-'+i;hintInput.rows=2;hintInput.maxLength=300;hintLabel.htmlFor=hintInput.id;hintLabel.textContent=f.type==='Section heading'?'Heading description (optional)':'Teacher guidance / prompt (optional)';hintInput.value=f.helpText||'';hintInput.addEventListener('input',()=>{f.helpText=hintInput.value.slice(0,300);invalidateStructureReview()});hint.append(hintLabel,hintInput);
+  const example=document.createElement('div');example.className='field field-hint';example.hidden=f.type==='Section heading';const exampleLabel=document.createElement('label');const exampleInput=document.createElement('textarea');exampleInput.id='template-field-example-'+i;exampleInput.rows=2;exampleInput.maxLength=300;exampleLabel.htmlFor=exampleInput.id;exampleLabel.textContent='Example response (optional)';exampleInput.placeholder='A short example to help teachers or learners understand what belongs here';exampleInput.value=f.exampleText||'';exampleInput.addEventListener('input',()=>{f.exampleText=exampleInput.value.slice(0,300);invalidateStructureReview()});example.append(exampleLabel,exampleInput);
+  const columnsWrap=document.createElement('div');columnsWrap.className='field field-hint';columnsWrap.hidden=f.type!=='Table (repeatable rows)';const columnsLabel=document.createElement('label');const columnsInput=document.createElement('textarea');columnsInput.id='template-field-columns-'+i;columnsInput.rows=3;columnsInput.maxLength=700;columnsLabel.htmlFor=columnsInput.id;columnsLabel.textContent='Table column headings (one per line; 2–8)';columnsInput.value=normalizeTableColumns(f.tableColumns).join(String.fromCharCode(10));columnsInput.addEventListener('input',()=>{f.tableColumns=columnsInput.value.split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean).slice(0,9);invalidateStructureReview()});columnsWrap.append(columnsLabel,columnsInput);
+   const controls=document.createElement('div');controls.className='actions';const req=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.id='template-field-required-'+i;cb.checked=f.required;cb.disabled=f.type==='Section heading';cb.addEventListener('change',()=>{f.required=cb.checked;invalidateStructureReview();updateReviewSummary()});req.htmlFor=cb.id;if(f.type==='Section heading')req.append(cb,document.createTextNode(' No response required'));else req.append(cb,document.createTextNode(' Required'));
+  const up=document.createElement('button');up.type='button';up.className='btn alt';up.dataset.focusKey=f.id+':move-up';up.textContent='↑';up.setAttribute('aria-label','Move '+safeText(f.label)+' up');up.disabled=i===0;up.addEventListener('click',()=>{[fields[i-1],fields[i]]=[fields[i],fields[i-1]];renderFields(f.id+':move-up')});
+  const down=document.createElement('button');down.type='button';down.className='btn alt';down.dataset.focusKey=f.id+':move-down';down.textContent='↓';down.setAttribute('aria-label','Move '+safeText(f.label)+' down');down.disabled=i===fields.length-1;down.addEventListener('click',()=>{[fields[i+1],fields[i]]=[fields[i],fields[i+1]];renderFields(f.id+':move-down')});
+  const del=document.createElement('button');del.type='button';del.className='btn alt';del.dataset.focusKey=f.id+':remove';del.textContent='Remove';del.setAttribute('aria-label','Remove '+safeText(f.label));del.addEventListener('click',()=>{const next=fields[i+1]||fields[i-1];fields.splice(i,1);renderFields(next?next.id+':label':null);if(!next)$('addFieldBtn').focus()});
+  controls.append(req,up,down,del);box.append(name,typ,outline,hint,example,columnsWrap,controls);host.append(box);
  });
+ updateReviewSummary();
+ invalidateStructureReview();
+ if(focusKey){const target=Array.from(host.querySelectorAll('[data-focus-key]')).find(el=>el.dataset.focusKey===focusKey);if(target)target.focus();else if(focusKey.endsWith(':label')){const id=focusKey.slice(0,-6);const index=fields.findIndex(field=>field.id===id);if(index>=0)$('template-field-'+index).focus()}}
 }
-function startReview(name,lang,detected,sourceText=''){template={name:name||'My lesson-plan template',language:lang||'English',sourceFormat:'sample',version:1};fields=detected;sourcePreviewText=safeText(sourceText).slice(0,12000);$('sourcePreview').textContent=sourcePreviewText||'Sample format: no uploaded source file.'; $('detectedTitle').value=template.name;renderFields();$('reviewCard').classList.remove('hidden');$('builderCard').classList.add('hidden');setStatus('fileStatus','Structure detected. Please review every section before confirming.')}
+function updateReviewSummary(){
+ const answerCount=fields.filter(f=>f.type!=='Section heading').length;
+ const headingCount=fields.filter(f=>f.type==='Section heading').length;
+ const requiredCount=fields.filter(f=>f.type!=='Section heading'&&f.required).length;
+ const typeCounts=allowedTypes.map(type=>({type,count:fields.filter(f=>f.type===type).length})).filter(item=>item.count);
+ $('reviewSummary').textContent='Template: '+safeText($('detectedTitle').value).trim()+' • Language: '+safeText($('templateLanguage').value)+' • '+fields.length+' sections ('+answerCount+' response fields, '+headingCount+' headings) • '+requiredCount+' required • '+(answerCount-requiredCount)+' optional • '+(typeCounts.map(item=>item.type+': '+item.count).join(', ')||'No answer types selected')+'. Review and correct these details before confirming.';
+}
+function invalidateStructureReview(){ $('reviewedStructure').checked=false;$('confirmBtn').disabled=true; }
+function renderSourcePreview(sourceText,format){
+ const host=$('sourcePreview');host.replaceChildren();
+ const source=safeText(sourceText).slice(0,12000);
+ if(!source.trim()){host.textContent='No source file preview yet.';return}
+ if(format==='csv'){
+  let rows;try{rows=parseCsv(source)}catch(e){host.textContent='CSV preview unavailable: '+e.message;return}
+  const table=document.createElement('table'),thead=document.createElement('thead'),tbody=document.createElement('tbody');
+  rows.slice(0,41).forEach((row,i)=>{
+   const tr=document.createElement('tr');
+   row.slice(0,12).forEach(cell=>{const el=document.createElement(i===0?'th':'td');el.textContent=safeText(cell).slice(0,500);tr.append(el)});
+   (i===0?thead:tbody).append(tr);
+  });
+  if(rows.length>41){const note=document.createElement('p');note.textContent='Preview limited to the first 40 data rows.';host.append(note)}
+  table.append(thead,tbody);host.append(table);return;
+ }
+ const lines=source.replace(/^\uFEFF/,'').split(/\r?\n/);
+ let list=null;
+ const flushList=()=>{if(list){host.append(list);list=null}};
+ const pipeCells=line=>line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(cell=>cell.trim());
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i].trim();if(!line){flushList();continue}
+  if(line.startsWith('|')&&line.endsWith('|')){
+   flushList();const rows=[];
+   while(i<lines.length&&lines[i].trim().startsWith('|')&&lines[i].trim().endsWith('|')){
+    const cells=pipeCells(lines[i]);if(!cells.every(cell=>/^:?-{3,}:?$/.test(cell)))rows.push(cells);i++;
+   }
+   i--;
+   if(rows.length){const table=document.createElement('table'),thead=document.createElement('thead'),tbody=document.createElement('tbody');
+    rows.forEach((row,r)=>{const tr=document.createElement('tr');row.slice(0,12).forEach(cell=>{const el=document.createElement(r===0?'th':'td');el.textContent=cell.slice(0,500);tr.append(el)});(r===0?thead:tbody).append(tr)});
+    table.append(thead,tbody);host.append(table);
+   }
+   continue;
+  }
+  const heading=line.match(/^(#{1,4})\s+(.+)$/);
+  const bullet=line.match(/^[-*•]\s+(.+)$/);
+  if(heading){flushList();const h=document.createElement(heading[1].length<=2?'h3':'h4');h.textContent=heading[2];host.append(h)}
+  else if(bullet){if(!list){list=document.createElement('ul')}const li=document.createElement('li');li.textContent=bullet[1];list.append(li)}
+  else{flushList();const p=document.createElement('p');p.textContent=line;host.append(p)}
+ }
+ flushList();
+ if(!host.childNodes.length)host.textContent='The source file contains no previewable text.';
+}
+function startReview(name,lang,detected,sourceText='',sourceFormat='sample'){const reviewLanguage=safeText(lang||'English').trim().slice(0,60)||'English';if(!Array.from($('templateLanguage').options).some(option=>option.value===reviewLanguage)){const option=document.createElement('option');option.value=reviewLanguage;option.textContent=reviewLanguage;$('templateLanguage').append(option)}$('templateLanguage').value=reviewLanguage;template={name:name||'My lesson-plan template',language:reviewLanguage,sourceFormat,version:1};fields=detected;sourcePreviewText=safeText(sourceText).slice(0,12000);$('reviewedStructure').checked=false;$('confirmBtn').disabled=true;renderSourcePreview(sourcePreviewText,template.sourceFormat); $('detectedTitle').value=template.name;renderFields();$('reviewCard').classList.remove('hidden');$('builderCard').classList.add('hidden');setStatus('fileStatus','Structure detected. Please review every section before confirming.')}
 $('templateFile').addEventListener('change',()=>{$('analyzeBtn').disabled=!$('templateFile').files.length;setStatus('fileStatus','')});
 $('importTemplateBtn').addEventListener('click',async()=>{
  try{
@@ -152,7 +262,7 @@ $('importTemplateBtn').addEventListener('click',async()=>{
   if(file.size>256*1024)throw new Error('Template backup must be no larger than 256 KB.');
   const imported=parseTemplateJson(await file.text());
   $('templateName').value=imported.name;$('templateLanguage').value=imported.language;
-  startReview(imported.name,imported.language,imported.fields,JSON.stringify(imported,null,2));
+  startReview(imported.name,imported.language,imported.fields,JSON.stringify(imported,null,2),'sem-template-json');
   template.sourceFormat='sem-template-json';template.version=imported.version;
   setStatus('fileStatus','Template backup imported. Review every field and confirm before using it.');
  }catch(e){setStatus('fileStatus',e.message||'Could not import this template backup.')}
@@ -163,41 +273,90 @@ $('analyzeBtn').addEventListener('click',async()=>{
  if(file.size>1024*1024)throw new Error('This prototype accepts files up to 1 MB.');
  const ext=(file.name.split('.').pop()||'').toLowerCase();if(!['txt','md','csv'].includes(ext))throw new Error('This prototype currently supports only TXT, Markdown and CSV. DOCX, PDF, XLSX, PPTX, ODT and image OCR are planned, not yet available.');
  const text=await file.text();if(!text.trim())throw new Error('The selected file is empty.');
- const detected=detect(text,ext);startReview($('templateName').value||file.name.replace(/\.[^.]+$/,''),$('templateLanguage').value,detected,text);template.sourceFormat=ext;template.sourceFileName=file.name;
+ const detected=detect(text,ext);startReview($('templateName').value||file.name.replace(/\.[^.]+$/,''),$('templateLanguage').value,detected,text,ext);template.sourceFileName=file.name;
  }catch(e){setStatus('fileStatus',e.message||'Could not read this template.')}
 });
 $('sampleBtn').addEventListener('click',()=>{if(!$('permission').checked){setStatus('fileStatus','Confirm that you have permission to use the sample format.');return}
- $('templateName').value='Sample school lesson plan';startReview('Sample school lesson plan','English',['Date:','Grade and section:','Subject:','Unit and topic:','Learning outcomes:','Teaching and learning materials:','Lesson introduction:','Teacher activities:','Learner activities:','Assessment:','Reflection:'].map((label,i)=>({id:'f'+(i+1),label:label.replace(/:$/,''),type:'Long text',required:i<5})))});
-$('addFieldBtn').addEventListener('click',()=>{fields.push({id:'f'+(fields.length+1)+'-'+Date.now(),label:'New section',type:'Long text',required:false});renderFields()});
+ $('templateName').value='Sample school lesson plan';startReview('Sample school lesson plan',$('templateLanguage').value,['Date:','Grade and section:','Subject:','Unit and topic:','Learning outcomes:','Teaching and learning materials:','Lesson introduction:','Teacher activities:','Learner activities:','Assessment:','Reflection:'].map((label,i)=>({id:'f'+(i+1),label:label.replace(/:$/,''),type:'Long text',required:i<5,helpText:''})))});
+$('addFieldBtn').addEventListener('click',()=>{if(fields.length>=60){setStatus('fileStatus','A template can contain no more than 60 sections.');return}fields.push({id:'f'+(fields.length+1)+'-'+Date.now(),label:'New section',type:'Long text',required:false,helpText:'',exampleText:'',tableColumns:[],level:0});renderFields()});
+$('detectedTitle').addEventListener('input',()=>{invalidateStructureReview();updateReviewSummary()});
+$('templateLanguage').addEventListener('change',()=>{invalidateStructureReview();updateReviewSummary()});
+$('reviewedStructure').addEventListener('change',()=>{$('confirmBtn').disabled=!$('reviewedStructure').checked});
 $('confirmBtn').addEventListener('click',()=>{
- fields=fields.map((f,i)=>({...f,label:safeText(f.label).trim(),id:f.id||'f'+i})).filter(f=>f.label);
- if(!fields.length){setStatus('fileStatus','Add at least one section before confirming.');return}
+ if(!$('reviewedStructure').checked){setStatus('fileStatus','Please review the original format and all detected fields before confirming.');return}
+ fields=fields.map((f,i)=>({...f,label:safeText(f.label).trim(),id:f.id||'f'+i}));
+ const issues=validateTemplateFields(fields);
+ if(issues.length){setStatus('fileStatus','Please correct these template issues: '+issues.join(' '));return}
  template.name=safeText($('detectedTitle').value).trim()||'My lesson-plan template';template.language=$('templateLanguage').value;template.fields=fields;template.confirmedAt=new Date().toISOString();
  try{localStorage.setItem(TEMPLATE_KEY,JSON.stringify(template))}catch(e){setStatus('fileStatus','Could not save template structure in this browser.');return}
- sourcePreviewText='';$('sourcePreview').textContent='Source preview cleared after confirmation. The approved section structure is saved.';
- renderDynamicForm();$('builderCard').classList.remove('hidden');$('confirmedSummary').textContent=template.name+' • '+fields.length+' fields • '+template.language;setStatus('fileStatus','Template structure confirmed and saved in this browser.');$('builderCard').scrollIntoView({behavior:'smooth'});
+ sourcePreviewText='';$('sourcePreview').replaceChildren(document.createTextNode('Source preview cleared after confirmation. The approved section structure is saved.'));
+ renderDynamicForm();$('builderCard').classList.remove('hidden');$('confirmedSummary').textContent=template.name+' • '+fields.filter(f=>f.type!=='Section heading').length+' response fields, '+fields.filter(f=>f.type==='Section heading').length+' headings • '+template.language;setStatus('fileStatus','Template structure confirmed and saved in this browser.');$('builderCard').scrollIntoView({behavior:'smooth'});
 });
 function renderDynamicForm(initialValues={}){
- const form=$('dynamicForm');form.replaceChildren();currentValues={...initialValues};
- fields.forEach((f,i)=>{
-  const wrap=document.createElement('div');wrap.className='field';const label=document.createElement('label');label.textContent=f.label+(f.required?' *':'');label.htmlFor='answer-'+i;let input;
-  if(f.type==='Long text'){input=document.createElement('textarea')}
-  else if(f.type==='Checkbox'){input=document.createElement('input');input.type='checkbox'}
-  else{input=document.createElement('input');input.type=f.type==='Number'?'number':f.type==='Date'?'date':'text'}
-  input.id='answer-'+i;input.name=f.id;if(f.required)input.required=true;
-  if(f.type==='Checkbox')input.checked=Boolean(initialValues[f.id]);else input.value=initialValues[f.id]??'';
-  input.addEventListener('input',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});input.addEventListener('change',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});wrap.append(label,input);form.append(wrap);
- });
+  const form=$('dynamicForm');form.replaceChildren();currentValues={...initialValues};
+  fields.forEach((f,i)=>{
+   const wrap=document.createElement('div');wrap.className='field';wrap.style.marginInlineStart=(Math.max(0,Math.min(5,Number(f.level)||0))*14)+'px';
+   if(f.type==='Section heading'){
+    const heading=document.createElement('h'+Math.min(6,3+Math.max(0,Math.min(5,Number(f.level)||0))));heading.id='answer-heading-'+i;heading.textContent=f.label;wrap.append(heading);
+    if(f.helpText){const description=document.createElement('p');description.className='muted';description.textContent=f.helpText;wrap.append(description)}
+    form.append(wrap);return;
+   }
+   const label=document.createElement('label');label.id='answer-label-'+i;label.textContent=f.label+(f.required?' *':'');label.htmlFor='answer-'+i;wrap.append(label);
+   if(f.helpText){const hint=document.createElement('p');hint.className='muted';hint.textContent=f.helpText;wrap.append(hint)}
+   if(f.exampleText){const example=document.createElement('p');example.className='muted';example.textContent='Example response: '+f.exampleText;wrap.append(example)}
+   if(f.type==='Table (repeatable rows)'){
+    const columns=normalizeTableColumns(f.tableColumns),table=document.createElement('table'),thead=document.createElement('thead'),headRow=document.createElement('tr'),tbody=document.createElement('tbody');let nextRowNumber=0,addButton=null;
+    table.id='answer-'+i;table.setAttribute('aria-labelledby',label.id);table.style.width='100%';table.style.borderCollapse='collapse';
+    columns.forEach(column=>{const th=document.createElement('th');th.textContent=column;th.scope='col';th.style.border='1px solid var(--line)';th.style.padding='6px';headRow.append(th)});
+    const actionHead=document.createElement('th');actionHead.textContent='Row actions';actionHead.scope='col';headRow.append(actionHead);thead.append(headRow);tbody.id='table-body-'+i;table.append(thead,tbody);const tableScroll=document.createElement('div');tableScroll.style.overflowX='auto';tableScroll.append(table);wrap.append(tableScroll);
+    const addRow=(values=[],focusFirstCell=false)=>{
+     if(tbody.children.length>=100){setStatus('planStatus','A table can contain no more than 100 rows in this prototype.');return}
+     const rowNumber=++nextRowNumber,tr=document.createElement('tr');
+     columns.forEach((column,col)=>{
+      const td=document.createElement('td'),cell=document.createElement('input');cell.type='text';cell.maxLength=500;cell.value=safeText(values[col]||'');cell.dataset.column=String(col);cell.setAttribute('aria-label',column+' row '+rowNumber);cell.style.width='100%';td.style.border='1px solid var(--line)';td.style.padding='4px';td.append(cell);tr.append(td);
+     });
+     const actionCell=document.createElement('td'),remove=document.createElement('button');remove.type='button';remove.className='btn alt';remove.textContent='Remove';remove.setAttribute('aria-label','Remove row '+rowNumber+' from '+f.label);
+     remove.addEventListener('click',()=>{const rowIndex=Array.from(tbody.rows).indexOf(tr);tr.remove();currentValues[f.id]=Array.from(tbody.rows,row=>Array.from(row.querySelectorAll('input[data-column]')).map(el=>el.value));const focusRow=tbody.rows[Math.min(rowIndex,tbody.rows.length-1)];const focusCell=focusRow?.querySelector('input[data-column]');if(focusCell)focusCell.focus();else addButton?.focus()});
+     actionCell.append(remove);tr.append(actionCell);tbody.append(tr);if(focusFirstCell)tr.querySelector('input[data-column]')?.focus();
+     tr.querySelectorAll('input[data-column]').forEach(cell=>cell.addEventListener('input',()=>{currentValues[f.id]=Array.from(tbody.rows,row=>Array.from(row.querySelectorAll('input[data-column]')).map(el=>el.value))}));
+     currentValues[f.id]=Array.from(tbody.rows,row=>Array.from(row.querySelectorAll('input[data-column]')).map(el=>el.value));
+    };
+    const existing=normalizeTableRows(initialValues[f.id],columns.length);existing.forEach(row=>addRow(row));if(!existing.length)addRow();
+    addButton=document.createElement('button');addButton.type='button';addButton.className='btn alt';addButton.textContent='＋ Add row';addButton.addEventListener('click',()=>addRow([],true));wrap.append(addButton);
+   }else{
+    let input;if(f.type==='Long text'){input=document.createElement('textarea')}else if(f.type==='Checkbox'){input=document.createElement('input');input.type='checkbox'}else{input=document.createElement('input');input.type=f.type==='Number'?'number':f.type==='Date'?'date':'text'}
+    input.id='answer-'+i;input.name=f.id;if(f.required)input.required=true;if(f.type==='Checkbox')input.checked=Boolean(initialValues[f.id]);else input.value=initialValues[f.id]??'';
+    input.addEventListener('input',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});input.addEventListener('change',()=>{currentValues[f.id]=f.type==='Checkbox'?input.checked:input.value});wrap.append(input);
+   }
+   form.append(wrap);
+  });
 }
-function collectValues(){const out={};fields.forEach((f,i)=>{const el=$('answer-'+i);out[f.id]=f.type==='Checkbox'?el.checked:el.value});return out}
+function collectValues(){
+ const out={};
+ fields.forEach((f,i)=>{
+  if(f.type==='Section heading')return;
+  if(f.type==='Table (repeatable rows)'){const body=$('table-body-'+i);out[f.id]=Array.from(body.rows,row=>Array.from(row.querySelectorAll('input[data-column]')).map(el=>el.value))}
+  else{const el=$('answer-'+i);out[f.id]=f.type==='Checkbox'?el.checked:el.value}
+ });
+ return out;
+}
+function requiredTablesValid(){
+ for(let i=0;i<fields.length;i++){
+  const f=fields[i];if(f.required&&f.type==='Table (repeatable rows)'){
+   const body=$('table-body-'+i),hasValue=Array.from(body.rows).some(row=>Array.from(row.querySelectorAll('input[data-column]')).some(el=>el.value.trim()));
+   if(!hasValue){setStatus('planStatus','Please complete at least one cell in required table section: '+f.label+'.');return false}
+  }
+ }
+ return true;
+}
 function getPlans(){try{const x=JSON.parse(localStorage.getItem(PLANS_KEY)||'[]');return Array.isArray(x)?x:[]}catch(e){return []}}
 $('savePlanBtn').addEventListener('click',()=>{
- if(!$('dynamicForm').reportValidity())return;
+ if(!$('dynamicForm').reportValidity()||!requiredTablesValid())return;
  const plan={id:'plan-'+Date.now(),templateName:template.name,templateVersion:template.version||1,language:template.language,fields:fields.map(f=>({...f})),values:collectValues(),savedAt:new Date().toISOString()};
  try{const plans=getPlans();plans.unshift(plan);if(plans.length>100)plans.length=100;localStorage.setItem(PLANS_KEY,JSON.stringify(plans));setStatus('planStatus','Plan saved in this browser.');renderSaved()}catch(e){setStatus('planStatus','Could not save. Browser storage may be full. Export your work or remove old local data.')}
 });
 $('exportTemplateBtn').addEventListener('click',()=>{
- const backup={format:'SEM-template',version:1,name:template.name,language:template.language,fields:fields.map(f=>({id:f.id,label:f.label,type:f.type,required:Boolean(f.required)})),exportedAt:new Date().toISOString()};
+ const backup={format:'SEM-template',version:1,name:template.name,language:template.language,fields:fields.map(f=>({id:f.id,label:f.label,type:f.type,required:f.type==='Section heading'?false:Boolean(f.required),helpText:safeText(f.helpText||'').trim().slice(0,300),exampleText:safeText(f.exampleText||'').trim().slice(0,300),tableColumns:normalizeTableColumns(f.tableColumns),level:Number.isInteger(f.level)&&f.level>=0&&f.level<=5?f.level:0})),exportedAt:new Date().toISOString()};
  const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='SEM-template-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $('exportPlanBtn').addEventListener('click',()=>{
@@ -207,12 +366,12 @@ $('exportPlanBtn').addEventListener('click',()=>{
 $('printBtn').addEventListener('click',()=>window.print());
 function openSavedPlan(plan){
  if(!plan||!Array.isArray(plan.fields)){setStatus('planStatus','This saved plan cannot be opened because its structure is invalid.');return}
- const restored=plan.fields.map((f,i)=>({id:safeText(f.id||'field-'+i).slice(0,100),label:safeText(f.label).trim().slice(0,140),type:allowedTypes.includes(f.type)?f.type:'Long text',required:Boolean(f.required)})).filter(f=>f.id&&f.label);
+ const restored=plan.fields.map((f,i)=>({id:safeText(f.id||'field-'+i).slice(0,100),label:safeText(f.label).trim().slice(0,140),type:allowedTypes.includes(f.type)?(f.type==='Table (repeatable rows)'&&(normalizeTableColumns(f.tableColumns).length<2||normalizeTableColumns(f.tableColumns).length>8||new Set(normalizeTableColumns(f.tableColumns).map(x=>x.toLocaleLowerCase())).size!==normalizeTableColumns(f.tableColumns).length)?'Long text':f.type):'Long text',required:f.type==='Section heading'?false:Boolean(f.required),helpText:safeText(f.helpText||'').trim().slice(0,300),exampleText:safeText(f.exampleText||'').trim().slice(0,300),tableColumns:normalizeTableColumns(f.tableColumns).slice(0,8),level:Number.isInteger(f.level)&&f.level>=0&&f.level<=5?f.level:0})).filter(f=>f.id&&f.label);
  if(!restored.length){setStatus('planStatus','This saved plan has no usable sections.');return}
  fields=restored;
  template={name:safeText(plan.templateName||'Restored lesson plan').slice(0,120),language:safeText(plan.language||'Other / multilingual'),version:Number(plan.templateVersion)||1,sourceFormat:'saved-plan'};
  renderDynamicForm(plan.values&&typeof plan.values==='object'?plan.values:{});
- $('confirmedSummary').textContent=template.name+' • '+fields.length+' fields • '+template.language+' • reopened saved plan';
+ $('confirmedSummary').textContent=template.name+' • '+fields.filter(f=>f.type!=='Section heading').length+' response fields, '+fields.filter(f=>f.type==='Section heading').length+' headings • '+template.language+' • reopened saved plan';
  $('builderCard').classList.remove('hidden');setStatus('planStatus','Saved plan opened. You can edit it and save a new copy.');
  $('builderCard').scrollIntoView({behavior:'smooth'});
 }
@@ -233,7 +392,7 @@ function restoreSavedTemplate(){
    seen.add(id);
    const label=safeText(f.label).trim().slice(0,140);
    if(!label)return null;
-   return {id,label,type:allowedTypes.includes(f.type)?f.type:'Long text',required:f.required===true};
+   return {id,label,type:allowedTypes.includes(f.type)?(f.type==='Table (repeatable rows)'&&(normalizeTableColumns(f.tableColumns).length<2||normalizeTableColumns(f.tableColumns).length>8||new Set(normalizeTableColumns(f.tableColumns).map(x=>x.toLocaleLowerCase())).size!==normalizeTableColumns(f.tableColumns).length)?'Long text':f.type):'Long text',required:f.type==='Section heading'?false:f.required===true,helpText:safeText(f.helpText||'').trim().slice(0,300),exampleText:safeText(f.exampleText||'').trim().slice(0,300),tableColumns:normalizeTableColumns(f.tableColumns).slice(0,8),level:Number.isInteger(f.level)&&f.level>=0&&f.level<=5?f.level:0};
   }).filter(Boolean);
   if(!restored.length)return;
   fields=restored;
@@ -245,7 +404,7 @@ function restoreSavedTemplate(){
    fields
   };
   renderDynamicForm();
-  $('confirmedSummary').textContent=template.name+' • '+fields.length+' fields • '+template.language+' • restored saved template';
+  $('confirmedSummary').textContent=template.name+' • '+fields.filter(f=>f.type!=='Section heading').length+' response fields, '+fields.filter(f=>f.type==='Section heading').length+' headings • '+template.language+' • restored saved template';
   $('builderCard').classList.remove('hidden');
   setStatus('planStatus','Your saved template was restored from this browser. Your source file is not stored.');
  }catch(e){
