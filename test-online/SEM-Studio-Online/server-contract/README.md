@@ -19,6 +19,7 @@ The CI proof currently checks:
 - stale expected revisions fail without committing a receipt;
 - fixed table-specific writes update the four disposable SEM table copies under owner-scoped RLS;
 - legacy rows without revision state are blocked until an explicit simulated revision backfill;
+- both private revision and receipt tables have forced owner-scoped RLS, including for their table owner;
 - deletes retain a tombstone and prevent stale resurrection;
 - two owners can use the same record ID without sharing records;
 - anonymous users cannot execute the RPC;
