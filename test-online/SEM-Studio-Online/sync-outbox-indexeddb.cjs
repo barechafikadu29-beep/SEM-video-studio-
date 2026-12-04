@@ -7,6 +7,12 @@ const { createOperation } = require('./sync-outbox-core.cjs');
 const DEFAULT_DB_NAME = 'sem-sync-outbox';
 const DB_VERSION = 1;
 const STORE_NAME = 'operations';
+const VALID_RECORD_TYPES = new Set([
+  'sem_scripts',
+  'sem_content_plans',
+  'sem_media_assets',
+  'sem_approval_items'
+]);
 
 function freezeSnapshot(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -29,6 +35,7 @@ function operationFingerprint(operation) {
     operationId: operation.operationId,
     accountId: operation.accountId,
     recordId: operation.recordId,
+    recordType: operation.recordType,
     type: operation.type,
     expectedRevision: operation.expectedRevision,
     payload: operation.payload
@@ -108,12 +115,17 @@ function createIndexedDbOutbox(options = {}) {
   return Object.freeze({
     async enqueue(input) {
       const normalized = createOperation(input);
+      const recordType = typeof input.recordType === 'string' ? input.recordType.trim() : '';
+      if (!VALID_RECORD_TYPES.has(recordType)) {
+        throw new TypeError('recordType must be one of the supported SEM record types');
+      }
       const createdAt = normalized.createdAt || now();
       if (typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt))) {
         throw new TypeError('createdAt and now() must be valid date strings');
       }
       const candidate = {
         ...normalized,
+        recordType,
         createdAt,
         state: 'pending',
         attempts: 0,
@@ -212,7 +224,8 @@ function createIndexedDbOutbox(options = {}) {
           if (!Number.isFinite(leaseExpiry) || !Number.isFinite(currentTime) || leaseExpiry <= currentTime) {
             setResult({ acknowledged: false, reason: 'lease-expired' }); return;
           }
-          if (result.accountId !== item.accountId || result.recordId !== item.recordId) {
+          if (result.accountId !== item.accountId || result.recordId !== item.recordId ||
+              result.recordType !== item.recordType) {
             setResult({ acknowledged: false, reason: 'scope-mismatch' }); return;
           }
           if (!Number.isSafeInteger(result.revision) || result.revision <= item.expectedRevision) {
