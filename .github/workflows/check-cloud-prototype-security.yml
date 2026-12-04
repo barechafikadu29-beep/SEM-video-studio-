@@ -19,11 +19,18 @@ on:
 
 jobs:
   inline-handler-security:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
-      - name: Run dynamic-handler security regression tests
+          node-version: 22
+      - name: Install pinned browser-test dependency
+        run: npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run static click-handler security tests
         run: node --test test-online/SEM-Studio-Online/tests/inline-handler-security.test.cjs
+      - name: Run malicious-ID browser regression
+        run: node --test test-online/SEM-Studio-Online/tests/inline-handler-security.browser.test.cjs
