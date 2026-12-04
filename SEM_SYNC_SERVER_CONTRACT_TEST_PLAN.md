@@ -57,6 +57,23 @@ The client removes an outbox row only after validating the complete response sco
 
 Before coding, inspect the actual four table schemas and confirm whether revision, deletion/tombstone, and receipt fields/tables already exist. This plan does not assert that they currently exist.
 
+## 3A. Verified current schema baseline (read-only inspection, 2026-12-04)
+
+A read-only schema inspection of the linked `sem-studio` project confirmed the following current state:
+
+| Table | Current key/data shape | Revision / tombstone support |
+|---|---|---|
+| `sem_scripts` | UUID primary key; `user_id`; title/category/language/format/script_text/status; created_at/updated_at | No revision or deletion marker |
+| `sem_content_plans` | UUID primary key; `user_id`; title/platform/language/planned_date/status/notes; created_at | No revision or deletion marker |
+| `sem_media_assets` | UUID primary key; `user_id`; title/media_type/language/file_url/notes; created_at | No revision or deletion marker |
+| `sem_approval_items` | UUID primary key; `user_id`; title/content_type/language/status/scheduled_for/notes; created_at | No revision or deletion marker |
+
+All four tables have RLS enabled and a foreign key from `user_id` to `auth.users(id)`. This inspection was read-only. It did not alter schema, grants, policies, rows, or functions.
+
+**Design consequence:** the proposed CAS/replay/tombstone contract cannot be implemented safely by assuming the existing tables already carry a revision. A reviewed design must add durable revision state and tombstone semantics (either explicit per-row columns plus a deletion ledger, or a separate owner-scoped record-state table), as well as an idempotency receipt table. The choice must be tested for concurrency, retention, restore semantics, and foreign-key behavior before any migration is drafted.
+
+The current SEM Studio browser code still uses direct Supabase upserts for `sem_scripts`, `sem_content_plans`, and `sem_media_assets`; this proposed RPC is not present and `sem_approval_items` is not part of that current direct-sync batch. Do not infer that the outbox or RPC is integrated.
+
 ## 4. Disposable-database test matrix
 
 | Area | Test | Expected result |
