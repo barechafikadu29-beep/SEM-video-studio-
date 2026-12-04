@@ -11,6 +11,7 @@ on:
     paths:
       - 'test-online/SEM-Studio-Online/sync-outbox-indexeddb.cjs'
       - 'teacher-assistant-mvp/sem-sync-outbox-indexeddb.test.cjs'
+      - 'browser-tests/**'
       - '.github/workflows/check-indexeddb-outbox.yml'
 jobs:
   test:
