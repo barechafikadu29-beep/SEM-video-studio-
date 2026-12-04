@@ -122,7 +122,7 @@ BEGIN
     'operation_id','aaaaaaaa-0000-4000-8000-000000000001',
     'record_id','aaaaaaaa-0000-4000-8000-000000000011',
     'record_type','sem_content_plans','operation_type','upsert','expected_revision',0,
-    'payload',jsonb_build_object('title','Weekly plan','platform','YouTube','language','English','planned_date','2026-12-05','status','draft','notes','test')
+    'payload',jsonb_build_object('title','Weekly plan','platform',null,'language','English','planned_date','2026-12-05','status','draft','notes','test')
   ));
   IF (v_result->>'revision')::int <> 1 THEN RAISE EXCEPTION 'content plan payload validation failed'; END IF;
 
@@ -138,7 +138,7 @@ BEGIN
     'operation_id','aaaaaaaa-0000-4000-8000-000000000003',
     'record_id','aaaaaaaa-0000-4000-8000-000000000013',
     'record_type','sem_approval_items','operation_type','upsert','expected_revision',0,
-    'payload',jsonb_build_object('title','Review lesson','content_type','video','language','English','status','pending','scheduled_for','2026-12-05T10:00:00Z','notes','synthetic')
+    'payload',jsonb_build_object('title','Review lesson','content_type',null,'language','English','status','Needs review','scheduled_for','2026-12-05T10:00:00Z','notes','synthetic')
   ));
   IF (v_result->>'revision')::int <> 1 THEN RAISE EXCEPTION 'approval item payload validation failed'; END IF;
 
@@ -192,6 +192,45 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM='expected media field type rejection' THEN RAISE; END IF;
     IF SQLERRM NOT LIKE '%must be a string%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.sem_apply_sync_operation(jsonb_build_object(
+      'operation_id','bbbbbbbb-0000-4000-8000-000000000005',
+      'record_id','bbbbbbbb-0000-4000-8000-000000000015',
+      'record_type','sem_scripts','operation_type','upsert','expected_revision',0,
+      'payload',jsonb_build_object('title','Bad status','status','Published')
+    ));
+    RAISE EXCEPTION 'expected sem_scripts status rejection';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='expected sem_scripts status rejection' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%invalid sem_scripts status%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.sem_apply_sync_operation(jsonb_build_object(
+      'operation_id','bbbbbbbb-0000-4000-8000-000000000006',
+      'record_id','bbbbbbbb-0000-4000-8000-000000000016',
+      'record_type','sem_approval_items','operation_type','upsert','expected_revision',0,
+      'payload',jsonb_build_object('title','Bad approval status','status','Published')
+    ));
+    RAISE EXCEPTION 'expected sem_approval_items status rejection';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='expected sem_approval_items status rejection' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%invalid sem_approval_items status%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.sem_apply_sync_operation(jsonb_build_object(
+      'operation_id','bbbbbbbb-0000-4000-8000-000000000007',
+      'record_id','bbbbbbbb-0000-4000-8000-000000000017',
+      'record_type','sem_media_assets','operation_type','upsert','expected_revision',0,
+      'payload',jsonb_build_object('title','Bad null','notes',null)
+    ));
+    RAISE EXCEPTION 'expected non-null notes rejection';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='expected non-null notes rejection' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%cannot be null%' THEN RAISE; END IF;
   END;
 
   BEGIN
