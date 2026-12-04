@@ -96,6 +96,24 @@ test('serializes operations per record and blocks later work behind a blocked op
   ]);
 });
 
+test('does not silently rebase a later same-record operation after acknowledgement', async t => {
+  const env = setup();
+  t.after(() => env.outbox.close());
+  await env.outbox.enqueue(op());
+  await env.outbox.enqueue(op({ operationId: 'op-2', payload: { title: 'Second edit' } }));
+  const first = (await env.outbox.claimNext('teacher-A')).operation;
+  const accepted = await env.outbox.acknowledge('teacher-A', first.operationId, first.leaseToken, {
+    operationId: first.operationId, accountId: first.accountId,
+    recordId: first.recordId, recordType: first.recordType,
+    revision: 4, outcome: 'applied', deleted: false
+  });
+  assert.equal(accepted.acknowledged, true);
+  const second = (await env.outbox.claimNext('teacher-A')).operation;
+  assert.equal(second.operationId, 'op-2');
+  assert.equal(second.expectedRevision, 3,
+    'the queue preserves the original revision so server CAS can reject stale work');
+});
+
 test('expired in-flight lease is recovered after restart and old lease cannot acknowledge', async t => {
   const env = setup();
   t.after(() => env.outbox.close());
