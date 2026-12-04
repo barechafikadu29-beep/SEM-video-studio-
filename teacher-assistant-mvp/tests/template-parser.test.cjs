@@ -318,7 +318,7 @@ test('requires explicit teacher review before template approval and invalidates 
   assert.match(html,/\$\('reviewedStructure'\)\.addEventListener\('change',\(\)=>\{\$\('confirmBtn'\)\.disabled=!\$\('reviewedStructure'\)\.checked\}\)/);
   assert.match(html,/function invalidateStructureReview\(\)\{\s*\$\('reviewedStructure'\)\.checked=false;\$\('confirmBtn'\)\.disabled=true;/);
   assert.match(html,/f\.label=input\.value;invalidateStructureReview\(\);updateReviewSummary\(\)/);
-  assert.match(html,/f\.type=select\.value;if\(f\.type==='Table \(repeatable rows\)'/);
+  assert.match(html,/f\.type=select\.value;if\(f\.type==='Section heading'\)f\.required=false;if\(f\.type==='Table \(repeatable rows\)'/);
   assert.match(html,/f\.required=cb\.checked;invalidateStructureReview\(\);updateReviewSummary\(\)/);
   assert.match(html,/Please review the original format and all detected fields before confirming/);
   assert.match(html,/sections • .* required • .* optional/);
@@ -481,7 +481,7 @@ test('teacher guidance is editable during review, bounded, exported and rendered
   assert.match(html,/f\.helpText=hintInput\.value\.slice\(0,300\)/);
   assert.match(html,/hint\.textContent=f\.helpText/);
   assert.match(html,/helpText:safeText\(f\.helpText\|\|''\)\.trim\(\)\.slice\(0,300\)/);
-  assert.match(html,/fields:fields\.map\(f=>\(\{id:f\.id,label:f\.label,type:f\.type,required:Boolean\(f\.required\),helpText:/);
+  assert.match(html,/fields:fields\.map\(f=>\(\{id:f\.id,label:f\.label,type:f\.type,required:f\.type==='Section heading'\?false:Boolean\(f\.required\),helpText:/);
 });
 
 
@@ -580,7 +580,7 @@ test('supports heading-only sections without requiring or collecting an answer',
   const parse=vm.runInNewContext(html.slice(safeStart,safeEnd)+`
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)','Section heading'];
     const normalizeTableColumns=value=>Array.isArray(value)?value.map(x=>String(x??'').trim().slice(0,80)).filter(Boolean).slice(0,9):[];
-    `+html.slice(start,end)+'\\nparseTemplateJson;');
+    `+html.slice(start,end)+'\nparseTemplateJson;');
   const imported=parse(JSON.stringify({fields:[
     {id:'part-a',label:'Part A: Preparation',type:'Section heading',required:false,level:0},
     {id:'objective',label:'Learning objective',type:'Long text',required:true,level:1}
