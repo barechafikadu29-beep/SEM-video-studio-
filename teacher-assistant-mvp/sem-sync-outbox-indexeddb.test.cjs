@@ -344,3 +344,28 @@ test('client clock jumps can cause early or delayed lease recovery; server idemp
   assert.notEqual(recovered.leaseToken, first.leaseToken,
     'a forward clock jump can cause an early local retry with a fresh fencing token');
 });
+
+
+test('fails visibly and can retry after IndexedDB open failure', async t => {
+  let opens = 0;
+  const dbName = 'sem-outbox-open-retry-' + (++dbCounter);
+  const flakyIndexedDB = {
+    open() {
+      opens += 1;
+      if (opens === 1) {
+        const request = {};
+        queueMicrotask(() => {
+          request.error = new Error('simulated storage unavailable');
+          request.onerror();
+        });
+        return request;
+      }
+      return indexedDB.open(dbName, 1);
+    }
+  };
+  const outbox = createIndexedDbOutbox({ indexedDB: flakyIndexedDB, dbName });
+  t.after(() => outbox.close());
+  await assert.rejects(outbox.list('teacher-A'), /simulated storage unavailable/);
+  assert.deepEqual(await outbox.list('teacher-A'), []);
+  assert.equal(opens, 2);
+});
