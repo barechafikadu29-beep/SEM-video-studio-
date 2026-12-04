@@ -97,7 +97,7 @@ BEGIN
     PERFORM public.sem_apply_sync_operation(jsonb_build_object(
       'operation_id','99999999-9999-4999-8999-999999999992',
       'record_id',v_record,'record_type','sem_scripts','operation_type','upsert',
-      'expected_revision',0,'payload',jsonb_build_object('body',repeat('x',2097153))
+      'expected_revision',0,'payload',jsonb_build_object('title',repeat('x',2097153))
     ));
     RAISE EXCEPTION 'expected oversized payload rejection';
   EXCEPTION WHEN OTHERS THEN
