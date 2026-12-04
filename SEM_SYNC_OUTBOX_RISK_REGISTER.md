@@ -27,6 +27,10 @@ GitHub Actions run #63 on commit `e1c0591d1d2dc2fcffae315406ca6017559784c2` comp
 - **16/16 unit tests passed**, including forward/backward client-clock jump behavior.
 - **12/12 real-browser tests passed** across Chromium, Firefox and WebKit.
 
+GitHub Actions run #66 on commit `33f90a82e26747a94982aba9e81781067043e4b6` completed successfully:
+- **17/17 unit tests passed**, including simulated IndexedDB open failure followed by successful retry.
+- **12/12 real-browser tests passed** across Chromium, Firefox and WebKit.
+
 A green run establishes only the behavior exercised by those tests. It does not prove production security, server transaction correctness, or resilience to every storage failure.
 
 ## Risks and required controls
@@ -62,7 +66,7 @@ A green run establishes only the behavior exercised by those tests. It does not 
 
 1. Disposable PostgreSQL/Supabase integration tests prove atomic compare-and-swap, unique idempotency receipts, replay behavior, tombstones, ownership enforcement and concurrent duplicate handling.
 2. RLS, table grants and default function privileges are independently reviewed; test authenticated cross-account and anonymous access. Explicitly revoke unnecessary table privileges and unintended function EXECUTE grants. Never rely on RLS alone to protect TRUNCATE or privileged paths.
-3. Browser suite passes on Chromium, Firefox and WebKit, including upgrade/blocked DB, reload, close/reopen and stale worker (passed in run #57); clock-skew behavior is covered by a fake-clock test (run #63 passed 16/16 unit tests); malformed-record handling beyond cyclic payloads and broader storage-failure injection remain required before release.
+3. Browser suite passes on Chromium, Firefox and WebKit, including upgrade/blocked DB, reload, close/reopen and stale worker (passed in run #57); clock-skew behavior is covered by a fake-clock test (run #63 passed 16/16 unit tests); malformed-record handling beyond cyclic payloads, quota exhaustion, transaction aborts and eviction remain required before release. IndexedDB open failure/retry is covered by run #66 (17/17 unit tests).
 4. Logout/account-switch behavior and unsynced-data recovery are specified and tested.
 5. A documented rollback plan and observability for stuck, retried, blocked and permanently rejected operations exist.
 6. Human review explicitly approves the integration plan. No automatic merge or deployment.
