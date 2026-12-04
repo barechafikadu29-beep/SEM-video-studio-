@@ -484,3 +484,43 @@ test('surfaces quota-exceeded storage failures without losing the caller error',
     error && error.name === 'QuotaExceededError' && /quota reached/.test(error.message),
     'quota exhaustion must reject enqueue with the original storage error');
 });
+
+
+test('closing a session preserves its pending queue without exposing it to the next account', async t => {
+  const env = setup();
+  await env.outbox.enqueue(op({ operationId: 'account-A-pending' }));
+  await env.outbox.close();
+
+  const accountB = createIndexedDbOutbox({
+    indexedDB,
+    dbName: env.dbName,
+    now: () => '2026-12-04T06:00:00.000Z',
+    createLeaseToken: () => 'account-B-lease'
+  });
+  t.after(() => accountB.close());
+  await accountB.enqueue(op({
+    accountId: 'teacher-B',
+    operationId: 'account-B-pending',
+    recordId: 'script-B',
+    payload: { title: 'Account B private draft' }
+  }));
+
+  assert.deepEqual(await accountB.list('teacher-B').then(rows => rows.map(row => row.operationId)),
+    ['account-B-pending']);
+  assert.deepEqual(await accountB.list('teacher-A'), [],
+    'account B must not see account A pending work');
+  assert.equal((await accountB.claimNext('teacher-B')).operation.accountId, 'teacher-B');
+
+  await accountB.close();
+  const accountA = createIndexedDbOutbox({
+    indexedDB,
+    dbName: env.dbName,
+    now: () => '2026-12-04T06:00:00.000Z',
+    createLeaseToken: () => 'account-A-lease'
+  });
+  t.after(() => accountA.close());
+  const restored = await accountA.list('teacher-A');
+  assert.deepEqual(restored.map(row => row.operationId), ['account-A-pending']);
+  assert.equal(restored[0].state, 'pending',
+    'logging out must not silently delete or claim the previous account queue');
+});
