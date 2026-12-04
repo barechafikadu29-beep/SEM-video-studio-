@@ -106,6 +106,21 @@ CREATE TABLE private.sem_sync_operation_receipts (
 );
 ALTER TABLE private.sem_sync_record_state OWNER TO sem_sync_owner;
 ALTER TABLE private.sem_sync_operation_receipts OWNER TO sem_sync_owner;
+
+-- Force owner-scoped RLS even for the non-login table/function owner.
+ALTER TABLE private.sem_sync_record_state ENABLE ROW LEVEL SECURITY;
+ALTER TABLE private.sem_sync_record_state FORCE ROW LEVEL SECURITY;
+CREATE POLICY sem_sync_state_owner ON private.sem_sync_record_state
+  FOR ALL TO sem_sync_owner
+  USING ((SELECT auth.uid()) = user_id)
+  WITH CHECK ((SELECT auth.uid()) = user_id);
+
+ALTER TABLE private.sem_sync_operation_receipts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE private.sem_sync_operation_receipts FORCE ROW LEVEL SECURITY;
+CREATE POLICY sem_sync_receipts_owner ON private.sem_sync_operation_receipts
+  FOR ALL TO sem_sync_owner
+  USING ((SELECT auth.uid()) = user_id)
+  WITH CHECK ((SELECT auth.uid()) = user_id);
 GRANT USAGE ON SCHEMA private TO sem_sync_owner;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA private TO sem_sync_owner;
 
