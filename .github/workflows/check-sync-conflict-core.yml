@@ -7,6 +7,7 @@ on:
     paths:
       - "test-online/SEM-Studio-Online/sync-conflict-core.cjs"
       - "teacher-assistant-mvp/sem-sync-conflict-core.test.cjs"
+      - "docs/SEM-SYNC-CONFLICT-CORE-PROTOTYPE.md"
       - ".github/workflows/check-sync-conflict-core.yml"
   pull_request:
     branches:
