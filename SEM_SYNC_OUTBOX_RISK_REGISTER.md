@@ -19,7 +19,9 @@ GitHub Actions run #57 on commit `9ff137b7ab13c4f62542d3cf0f7277a67c301cfa` comp
 - **12/12 real-browser Playwright tests passed**: the four existing scenarios ran successfully in each of Chromium, Firefox and WebKit.
 - Browser installation and browser-only bundle build passed.
 
-A follow-up run #60 is testing a new regression case for cyclic/corrupted IndexedDB payloads and safe immutable snapshots; its result is not yet confirmed.
+GitHub Actions run #60 on commit `a83f3d8714074ab07d9a4fa54c7e05b336d16bea` completed successfully:
+- **15/15 unit tests passed**, including a new regression test for cyclic/corrupted IndexedDB payloads and safe immutable snapshots.
+- **12/12 real-browser tests passed** across Chromium, Firefox and WebKit.
 
 A green run establishes only the behavior exercised by those tests. It does not prove production security, server transaction correctness, or resilience to every storage failure.
 
@@ -50,13 +52,13 @@ A green run establishes only the behavior exercised by those tests. It does not 
 - The Playwright workflow now runs Chromium, Firefox and WebKit. Run #57 passed all 12 browser scenarios (four scenarios per engine). Quota/eviction, private-mode and broader storage-failure behavior remain unverified.
 - A 2 MiB serialized upsert payload ceiling is enforced in the pure core. Server-side limits are still required; this ceiling is not a substitute for schema validation.
 - IndexedDB `blocked` is a non-terminal upgrade notification. The adapter waits for the request to complete and exposes an optional notification callback; the corrected blocked-upgrade regression passed in Chromium, Firefox and WebKit in run #57.
-- Snapshot freezing and canonical fingerprinting now include cycle detection to prevent corrupted cyclic records from causing unbounded recursion. The dedicated regression test is in run #60 and remains pending verification.
+- Snapshot freezing and canonical fingerprinting now include cycle detection to prevent corrupted cyclic records from causing unbounded recursion. The dedicated cyclic-payload regression test passed in run #60 (15/15 unit tests; 12/12 browser tests across three engines).
 
 ## Release gates (must all pass before live integration)
 
 1. Disposable PostgreSQL/Supabase integration tests prove atomic compare-and-swap, unique idempotency receipts, replay behavior, tombstones, ownership enforcement and concurrent duplicate handling.
 2. RLS, table grants and default function privileges are independently reviewed; test authenticated cross-account and anonymous access. Explicitly revoke unnecessary table privileges and unintended function EXECUTE grants. Never rely on RLS alone to protect TRUNCATE or privileged paths.
-3. Browser suite passes on Chromium, Firefox and WebKit, including upgrade/blocked DB, reload, close/reopen and stale worker (passed in run #57); add and pass clock-skew, malformed-record and storage-failure injection before release.
+3. Browser suite passes on Chromium, Firefox and WebKit, including upgrade/blocked DB, reload, close/reopen and stale worker (passed in run #57); clock-skew behavior is covered by a new fake-clock test in run #63 (verification pending at this review); malformed-record handling beyond cyclic payloads and storage-failure injection remain required before release.
 4. Logout/account-switch behavior and unsynced-data recovery are specified and tested.
 5. A documented rollback plan and observability for stuck, retried, blocked and permanently rejected operations exist.
 6. Human review explicitly approves the integration plan. No automatic merge or deployment.
