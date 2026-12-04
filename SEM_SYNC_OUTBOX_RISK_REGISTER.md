@@ -192,3 +192,8 @@ The app's remote-first `loadCloud()` merge keeps the remote row whenever a match
 ## IndexedDB delete persistence and account partition regression (2026-12-04)
 
 Added a focused adapter regression that enqueues a content-plan delete with a nonzero expected revision, closes the IndexedDB connection, reopens it, and verifies the operation remains a delete with its original account, record ID, expected revision and null payload. The test then claims the delete after restart and verifies a second account's delete with the same operation ID remains in that account's partition and can only be claimed under that account. This verifies local persistence and account partitioning in the fake-IndexedDB adapter; it does not establish actual server deletion, tombstone retention, or production authorization. Latest test commit: `602a3c8c555a30c0e1a7e1b9e6f10bf910842d6c`; exact-HEAD CI must pass before treating the test as verified.
+
+
+## Conflict-resolution design recorded (2026-12-04)
+
+The companion design proposal is now committed as [SEM_SYNC_CONFLICT_RESOLUTION_DESIGN.md](SEM_SYNC_CONFLICT_RESOLUTION_DESIGN.md). It specifies durable per-record base/local/remote state, immutable revision-bound operations, three-way conflict detection, explicit user resolution for same-field and delete-vs-edit conflicts, tombstone lifecycle, backup normalization, and browser/disposable-server acceptance tests. This is a design specification only: none of these conflict-resolution behaviors should be assumed implemented in the application. In particular, the current remote-first merge still has the same-ID overwrite risk described above. The outbox remains disconnected, PR #30 remains Draft/unmerged, and production changes remain prohibited without explicit approval.
