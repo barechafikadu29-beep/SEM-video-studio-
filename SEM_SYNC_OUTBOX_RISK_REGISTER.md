@@ -187,3 +187,8 @@ Review of the disposable PostgreSQL upsert mapping identified an important data-
 ## Same-record local/cloud conflict risk (2026-12-04)
 
 The app's remote-first `loadCloud()` merge keeps the remote row whenever a matching ID exists and only adds local rows whose IDs are absent remotely. A local edit to an existing record that failed to upload can therefore be overwritten by the older cloud version on reload/re-authentication. Existing reload tests use a new local ID and empty mock cloud; they do not test this same-ID case. Before integration, introduce durable per-record dirty/operation state and a server revision baseline, then merge by operation/revision and surface genuine concurrent-edit conflicts. Do not blindly prefer either side. Add browser tests for same-ID failed edits, reload, reconnect, concurrent remote edits and account switching.
+
+
+## IndexedDB delete persistence and account partition regression (2026-12-04)
+
+Added a focused adapter regression that enqueues a content-plan delete with a nonzero expected revision, closes the IndexedDB connection, reopens it, and verifies the operation remains a delete with its original account, record ID, expected revision and null payload. The test then claims the delete after restart and verifies a second account's delete with the same operation ID remains in that account's partition and can only be claimed under that account. This verifies local persistence and account partitioning in the fake-IndexedDB adapter; it does not establish actual server deletion, tombstone retention, or production authorization. Latest test commit: `602a3c8c555a30c0e1a7e1b9e6f10bf910842d6c`; exact-HEAD CI must pass before treating the test as verified.
