@@ -1,0 +1,26 @@
+name: Check SEM durable IndexedDB outbox
+on:
+  pull_request:
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-outbox-indexeddb.cjs'
+      - 'teacher-assistant-mvp/sem-sync-outbox-indexeddb.test.cjs'
+      - '.github/workflows/check-indexeddb-outbox.yml'
+  push:
+    branches: [sem-indexeddb-outbox-adapter]
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-outbox-indexeddb.cjs'
+      - 'teacher-assistant-mvp/sem-sync-outbox-indexeddb.test.cjs'
+      - '.github/workflows/check-indexeddb-outbox.yml'
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install isolated IndexedDB test implementation
+        run: npm install --no-save --package-lock=false fake-indexeddb@6.2.4
+      - name: Test durable outbox behavior
+        run: node --test teacher-assistant-mvp/sem-sync-outbox-indexeddb.test.cjs
