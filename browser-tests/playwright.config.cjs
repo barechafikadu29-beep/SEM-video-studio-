@@ -6,7 +6,7 @@ module.exports = defineConfig({
   timeout: 15000,
   use: { browserName: 'chromium', headless: true },
   webServer: {
-    command: 'node browser-tests/server.cjs',
+    command: 'node server.cjs',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: !process.env.CI,
     timeout: 10000
