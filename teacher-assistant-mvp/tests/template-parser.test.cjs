@@ -135,15 +135,15 @@ test('ignores malformed or oversized saved template structures', () => {
 
 test('imports a valid SEM template JSON backup with bounded, normalized fields', () => {
   const start = html.indexOf('function parseTemplateJson(source){');
-  const end = html.indexOf('\\nfunction detect(text,ext){', start);
+  const end = html.indexOf('\nfunction detect(text,ext){', start);
   assert.ok(start >= 0 && end > start, 'template JSON parser must exist in the builder');
   const safeStart = html.indexOf('function safeText(v){');
-  const safeEnd = html.indexOf('\\nfunction setStatus', safeStart);
+  const safeEnd = html.indexOf('\nfunction setStatus', safeStart);
   const safeSource = html.slice(safeStart, safeEnd);
   const parserSource = html.slice(start, end);
   const parseTemplateJson = vm.runInNewContext(safeSource + `
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
-    ` + parserSource + '\\nparseTemplateJson;');
+    ` + parserSource + '\nparseTemplateJson;');
   const result = parseTemplateJson(JSON.stringify({
     name: 'My school template',
     language: 'Afaan Oromoo',
@@ -162,14 +162,14 @@ test('imports a valid SEM template JSON backup with bounded, normalized fields',
 
 test('rejects malformed, oversized, duplicate-ID and unsupported template JSON', () => {
   const start = html.indexOf('function parseTemplateJson(source){');
-  const end = html.indexOf('\\nfunction detect(text,ext){', start);
+  const end = html.indexOf('\nfunction detect(text,ext){', start);
   const safeStart = html.indexOf('function safeText(v){');
-  const safeEnd = html.indexOf('\\nfunction setStatus', safeStart);
+  const safeEnd = html.indexOf('\nfunction setStatus', safeStart);
   const safeSource = html.slice(safeStart, safeEnd);
   const parserSource = html.slice(start, end);
   const parseTemplateJson = vm.runInNewContext(safeSource + `
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
-    ` + parserSource + '\\nparseTemplateJson;');
+    ` + parserSource + '\nparseTemplateJson;');
   assert.throws(() => parseTemplateJson('{broken'), /not valid JSON/);
   assert.throws(() => parseTemplateJson('x'.repeat(256*1024+1)), /no larger than 256 KB/);
   assert.throws(() => parseTemplateJson(JSON.stringify({fields:[
