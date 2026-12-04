@@ -68,3 +68,16 @@
 - No merge or deployment is authorized by these tests.
 
 **Current decision:** keep PR #30 Draft and unmerged. Continue app lifecycle testing and server-contract validation before any production integration.
+
+
+## 6. Legacy-ID reconciliation regression (2026-12-04)
+
+The development app normalizes legacy IDs in the live workspace before constructing the immutable cloud-sync snapshot. The Playwright regression now inserts legacy IDs into all three collections currently included in the direct sync path (episodes/scripts, content plans, and media assets), awaits the actual save promise and cloud-sync completion, then verifies each live-memory UUID matches its account-scoped localStorage UUID.
+
+Verified on HEAD `bfa9031459f1fd50bdd80e7c1fff49bc0348dc13`:
+- IndexedDB unit and Chromium/Firefox/WebKit browser tests: [47375869912](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47375869912)
+- Outbox core: [47375870094](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47375870094)
+- Session fence: [47375869852](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47375869852)
+- Disposable PostgreSQL 17 contract/concurrency tests: [47375870011](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47375870011)
+
+This is mocked-Supabase browser-test evidence only. It does not establish real Supabase JWT/PostgREST integration, production schema migration/backfill, or readiness to connect the IndexedDB outbox.
