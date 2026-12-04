@@ -151,6 +151,9 @@ BEGIN
   IF has_schema_privilege('sem_sync_owner','public','CREATE') THEN
     RAISE EXCEPTION 'function owner retained CREATE on public schema';
   END IF;
+  IF has_function_privilege('anon','public.digest(bytea,text)','EXECUTE') OR has_function_privilege('authenticated','public.digest(bytea,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'client roles can execute internal fingerprint helper';
+  END IF;
   IF has_function_privilege('anon','public.sem_apply_sync_operation(jsonb)','EXECUTE') THEN
     RAISE EXCEPTION 'anon retained RPC EXECUTE';
   END IF;
