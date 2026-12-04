@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 
 async function openApp(page, query='') {
   await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
-    route.fulfill({ status:200, contentType:'text/javascript', body:"(function(){\n  let session={user:{id:'account-A'}};\n  const reads=[],upserts=[],deletes=[];\n  let holdReads=new URLSearchParams(location.search).has('holdReads');\n  let holdUpserts=false,holdDeletes=false;\n  window.__mock={\n    reads,upserts,deletes,signOutCalls:0,\n    resolveReads(rowsByTable){for(const item of reads.splice(0))item.resolve({data:rowsByTable[item.table]||[],error:null});},\n    rejectReads(message){for(const item of reads.splice(0))item.resolve({data:null,error:{message}});},\n    releaseUpserts(){for(const item of upserts.splice(0))item.resolve({error:null});},\n    failUpserts(message){for(const item of upserts.splice(0))item.resolve({error:{message}});},\n    releaseDeletes(){for(const item of deletes.splice(0))item.resolve({error:null});},\n    setHoldUpserts(value){holdUpserts=value;},\n    setHoldDeletes(value){holdDeletes=value;},\n    setHoldReads(value){holdReads=value;},\n    setSession(userId){session=userId?{user:{id:userId}}:null;}\n  };\n  window.supabase={createClient(){return {\n    auth:{\n      async getSession(){return {data:{session}};},\n      async signOut(){window.__mock.signOutCalls++;session=null;return {error:null};},\n      async signInWithPassword(){session={user:{id:'account-B'}};return {data:{session},error:null};},\n      async signUp(){session={user:{id:'account-B'}};return {data:{session},error:null};}\n    },\n    from(table){return {\n      select(){return this;},order(){return this;},\n      then(resolve,reject){const promise=new Promise(done=>{if(holdReads)reads.push({table,resolve:done});else done({data:[],error:null});});return promise.then(resolve,reject);},\n      upsert(rows){if(holdUpserts)return new Promise(resolve=>upserts.push({table,rows,resolve}));return Promise.resolve({error:null});},\n      delete(){const filters=[];const builder={eq(column,value){filters.push([column,value]);return builder;},then(resolve,reject){const promise=new Promise(done=>{if(holdDeletes)deletes.push({table,filters,resolve:done});else done({error:null});});return promise.then(resolve,reject);}};return builder;}\n    };}\n  };}};\n})();" })
+    route.fulfill({ status:200, contentType:'text/javascript', body:"(function(){\n  let session={user:{id:'account-A'}};\n  const reads=[],upserts=[],deletes=[];\n  let holdReads=new URLSearchParams(location.search).has('holdReads');\n  let holdUpserts=false,holdDeletes=false;\n  window.__mock={\n    reads,upserts,deletes,signOutCalls:0,\n    resolveReads(rowsByTable){for(const item of reads.splice(0))item.resolve({data:rowsByTable[item.table]||[],error:null});},\n    rejectReads(message){for(const item of reads.splice(0))item.resolve({data:null,error:{message}});},\n    releaseUpserts(){for(const item of upserts.splice(0))item.resolve({error:null});},\n    failUpserts(message){for(const item of upserts.splice(0))item.resolve({error:{message}});},\n    releaseDeletes(){for(const item of deletes.splice(0))item.resolve({error:null});},\n    setHoldUpserts(value){holdUpserts=value;},\n    setHoldDeletes(value){holdDeletes=value;},\n    setHoldReads(value){holdReads=value;},\n    setSession(userId){session=userId?{user:{id:userId}}:null;},\n    emitAuth(event){if(window.__authCallback)window.__authCallback(event,session);}\n  };\n  window.supabase={createClient(){return {\n    auth:{\n      authCallback:null,\n      onAuthStateChange(callback){window.__authCallback=callback;return {data:{subscription:{unsubscribe(){}}}};},\n      async getSession(){return {data:{session}};},\n      async signOut(){window.__mock.signOutCalls++;session=null;return {error:null};},\n      async signInWithPassword(){session={user:{id:'account-B'}};return {data:{session},error:null};},\n      async signUp(){session={user:{id:'account-B'}};return {data:{session},error:null};}\n    },\n    from(table){return {\n      select(){return this;},order(){return this;},\n      then(resolve,reject){const promise=new Promise(done=>{if(holdReads)reads.push({table,resolve:done});else done({data:[],error:null});});return promise.then(resolve,reject);},\n      upsert(rows){if(holdUpserts)return new Promise(resolve=>upserts.push({table,rows,resolve}));return Promise.resolve({error:null});},\n      delete(){const filters=[];const builder={eq(column,value){filters.push([column,value]);return builder;},then(resolve,reject){const promise=new Promise(done=>{if(holdDeletes)deletes.push({table,filters,resolve:done});else done({error:null});});return promise.then(resolve,reject);}};return builder;}\n    };}\n  };}};\n})();" })
   );
   await page.goto('http://127.0.0.1:4173/sem-studio.html'+query);
 }
@@ -261,4 +261,29 @@ test('A-to-B-to-A round trip restores each account workspace without mixing data
   expect(state.aStorage||'').not.toContain('ACCOUNT-B-ROUNDTRIP-MARKER');
   expect(state.bStorage||'').toContain('ACCOUNT-B-ROUNDTRIP-MARKER');
   expect(state.bStorage||'').not.toContain('ACCOUNT-A-ROUNDTRIP-MARKER');
+});
+
+test('external Supabase account change drains the old session and activates the new workspace', async ({ page }) => {
+  await openApp(page);
+  await page.waitForFunction(() => document.querySelector('#cloudStatus').textContent==='Cloud synced');
+  await page.evaluate(() => {
+    data.episodes.push({id:'external-a',title:'EXTERNAL-ACCOUNT-A-MARKER',category:'Education',language:'English',format:'9:16',status:'Draft',body:'A local record'});
+    localStorage.setItem(activeStorageKey,JSON.stringify(data));
+    window.__mock.setSession('account-B');
+    window.__mock.emitAuth('SIGNED_IN');
+  });
+  await expect.poll(() => page.evaluate(() => currentUser && currentUser.id)).toBe('account-B');
+  await page.waitForFunction(() => activeStorageKey==='semStudioV1:account-B' && !window.syncBusy);
+  const state=await page.evaluate(() => ({
+    user:currentUser.id,
+    activeKey:activeStorageKey,
+    aStorage:localStorage.getItem('semStudioV1:account-A'),
+    bStorage:localStorage.getItem('semStudioV1:account-B'),
+    hasA:data.episodes.some(x=>x.title==='EXTERNAL-ACCOUNT-A-MARKER')
+  }));
+  expect(state.user).toBe('account-B');
+  expect(state.activeKey).toBe('semStudioV1:account-B');
+  expect(state.aStorage||'').toContain('EXTERNAL-ACCOUNT-A-MARKER');
+  expect(state.bStorage||'').not.toContain('EXTERNAL-ACCOUNT-A-MARKER');
+  expect(state.hasA).toBeFalsy();
 });
