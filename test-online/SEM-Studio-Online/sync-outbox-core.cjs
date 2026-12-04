@@ -3,6 +3,38 @@
 // Pure queue helpers. This module has no browser, network, or Supabase dependency.
 const VALID_TYPES = new Set(['upsert', 'delete']);
 function validRevision(value) { return Number.isSafeInteger(value) && value >= 0; }
+function cloneJson(value, path = 'payload', seen = new WeakSet(), depth = 0) {
+  if (depth > 100) throw new TypeError(path + ' exceeds maximum nesting depth');
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value !== 'object') throw new TypeError(path + ' must contain only JSON values');
+  if (seen.has(value)) throw new TypeError(path + ' must not contain circular references');
+  seen.add(value);
+  let copy;
+  if (Array.isArray(value)) {
+    if (Reflect.ownKeys(value).some(key => key !== 'length' && (!/^(0|[1-9]\\d*)$/.test(String(key)) || Number(key) >= value.length))) throw new TypeError(path + ' arrays must not contain extra properties');
+    copy = [];
+    for (let i = 0; i < value.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(value, i)) throw new TypeError(path + ' arrays must not contain empty slots');
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(i));
+      if (!descriptor || !('value' in descriptor) || !descriptor.enumerable) throw new TypeError(path + ' arrays must contain plain data values');
+      copy.push(cloneJson(descriptor.value, path + '[' + i + ']', seen, depth + 1));
+    }
+  } else {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) throw new TypeError(path + ' objects must be plain JSON objects');
+    if (Reflect.ownKeys(value).some(key => typeof key !== 'string')) throw new TypeError(path + ' must not contain symbol keys');
+    copy = {};
+    for (const key of Object.keys(value).sort()) {
+      if (key === '__proto__') throw new TypeError(path + ' must not contain unsafe property names');
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !('value' in descriptor) || !descriptor.enumerable) throw new TypeError(path + ' must contain plain data properties');
+      copy[key] = cloneJson(descriptor.value, path + '.' + key, seen, depth + 1);
+    }
+  }
+  seen.delete(value);
+  return copy;
+}
 function deepFreeze(value, seen = new WeakSet()) {
   if (!value || typeof value !== 'object' || seen.has(value)) return value;
   seen.add(value);
@@ -16,7 +48,7 @@ function createOperation(input) {
   if (!validRevision(input.expectedRevision)) throw new TypeError('expectedRevision must be a non-negative safe integer');
   if (input.type === 'upsert' && (!input.payload || typeof input.payload !== 'object' || Array.isArray(input.payload))) throw new TypeError('upsert payload must be an object');
   if (input.type === 'delete' && input.payload !== undefined && input.payload !== null) throw new TypeError('delete payload must be empty');
-  const payload = input.type === 'upsert' ? structuredClone(input.payload) : null;
+  const payload = input.type === 'upsert' ? cloneJson(input.payload) : null;
   return deepFreeze({ operationId: input.operationId.trim(), accountId: input.accountId.trim(), recordId: input.recordId.trim(), type: input.type, expectedRevision: input.expectedRevision, payload, state: 'pending', attempts: 0, createdAt: input.createdAt || null, lastError: null });
 }
 function enqueue(queue, operation) {
