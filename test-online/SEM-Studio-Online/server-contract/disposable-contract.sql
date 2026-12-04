@@ -81,6 +81,8 @@ BEGIN
      jsonb_typeof(p_operation->'operation_type') IS DISTINCT FROM 'string' THEN
     RAISE EXCEPTION 'record_type and operation_type must be strings';
   END IF;
+  v_operation := (p_operation->>'operation_id')::uuid;
+  v_record := (p_operation->>'record_id')::uuid;
   IF jsonb_typeof(p_operation->'expected_revision') IS DISTINCT FROM 'number' THEN
     RAISE EXCEPTION 'expected_revision must be a non-negative integer';
   END IF;
