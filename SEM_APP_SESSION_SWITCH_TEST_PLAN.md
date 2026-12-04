@@ -13,6 +13,8 @@
 - Sign-in/session restoration pauses and drains the prior account before activating a different verified user.
 - Cloud plan deletion is also tracked by the fence and includes an explicit `user_id` filter.
 - Cloud-load error reporting is bound to the originating session token so a stale Account A error cannot replace Account B's UI status.
+- External Supabase `SIGNED_IN` and `SIGNED_OUT` events are observed; session transitions are serialized separately from cloud loading so a pending old-account read does not block a new account transition.
+- Offline edits are retained in account-scoped localStorage; sync is skipped while `navigator.onLine` is false and retried on the browser's `online` event. A coalesced retry flag preserves a save requested while another sync is in flight.
 - Local workspace keys remain account-scoped (`semStudioV1:<user-id>`).
 - The IndexedDB outbox remains **disconnected** from the app's current direct Supabase sync path.
 - The fence is a client workflow safeguard, not authorization. Supabase RLS and server-side ownership checks remain authoritative. It cannot cancel an HTTP request already dispatched; the app drains tracked work before changing sessions.
@@ -24,7 +26,7 @@
   - sign-out waiting for an in-flight upsert before changing the auth session;
   - the existing IndexedDB browser tests.
 - The session-fence unit workflow passed 5/5 tests in [run 47311108031](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47311108031).
-- Additional tests now cover account A-to-B activation, sign-out during a pending cloud delete, and stale Account A errors. An initial run exposed two test-harness/assertion defects; those were corrected. The expanded cross-browser run [47313811930](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47313811930) completed successfully with **39/39 Playwright tests passed** across Chromium, Firefox and WebKit. This includes nine app lifecycle scenarios per browser, plus the IndexedDB browser scenarios. The run also passed **23/23 IndexedDB unit tests**. Session-fence unit tests passed **5/5** in [run 47313812017](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47313812017), and the outbox-core workflow passed **14/14** in [run 47313812277](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47313812277).
+- Additional tests now cover account A-to-B activation, sign-out during a pending cloud delete, and stale Account A errors. An initial run exposed two test-harness/assertion defects; those were corrected. The expanded cross-browser run [47313811930](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47313811930) completed successfully with **39/39 Playwright tests passed** across Chromium, Firefox and WebKit. This includes nine app lifecycle scenarios per browser, plus the IndexedDB browser scenarios. Later auth-listener work exposed a regression in the older account-switch tests: serializing the entire `startAuth()` promise also serialized the old account's cloud load, blocking a new session transition. That implementation was replaced with a transition-only queue; the corrected flow and additional external-auth/offline tests are awaiting run [47319468694](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47319468694). The run also passed **23/23 IndexedDB unit tests**. Session-fence unit tests passed **5/5** in [run 47313812017](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47313812017), and the outbox-core workflow passed **14/14** in [run 47313812277](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47313812277).
 
 ## 3. Remaining integration test matrix
 
@@ -40,9 +42,10 @@
 | Failed request during drain preserves A's local unsynced workspace | Passed in run 47313811930 (Chromium, Firefox, WebKit) |
 | Double sign-out during pending work issues one Supabase sign-out | Passed in run 47313811930 (Chromium, Firefox, WebKit) |
 | Sign-in while sign-out pending | Not yet tested |
-| External auth/session change | Not yet implemented/tested; app currently has no auth-state-change listener |
-| Browser reload during transition | Not yet tested |
-| Offline transition | Not yet tested |
+| External Supabase SIGNED_IN account change | Implemented; browser CI pending |
+| External Supabase SIGNED_OUT | Implemented; browser CI pending |
+| Browser reload during pending upload | Test added; browser CI pending |
+| Offline edit then reconnect and sync | Test added; browser CI pending |
 | Sign-out during cloud plan delete | Passed in run 47312955561 (Chromium, Firefox, WebKit) |
 | Stale Account A load error cannot overwrite B UI | Passed in run 47312955561 (Chromium, Firefox, WebKit) |
 
