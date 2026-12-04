@@ -37,6 +37,17 @@ This provides per-user row ownership for the current prototype. It is not the fu
 
 No triggers were found on these four tables.
 
+
+### Read-only role simulation
+
+Two read-only transactions were run against the four tables:
+
+- Under the `anon` database role, all four table counts returned zero.
+- Under the `authenticated` role with a synthetic, non-existent user UUID, all four table counts returned zero.
+
+Both transactions were rolled back. This confirms the current policies deny row visibility to an unauthenticated role and to an authenticated identity that owns none of the existing rows. It does not replace an end-to-end test using two real disposable Auth users through the Data API, and it does not certify every write or delete path.
+
+
 ## 4. Indexes
 
 The database had these application indexes:
