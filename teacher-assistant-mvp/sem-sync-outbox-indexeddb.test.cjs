@@ -92,7 +92,7 @@ test('expired in-flight lease is recovered after restart and old lease cannot ac
   });
   t.after(() => reopened.close());
   const expired = await reopened.acknowledge('teacher-A', 'op-1', first.leaseToken, {
-    accountId: 'teacher-A', recordId: 'script-1', recordType: 'sem_scripts', revision: 4
+    operationId: 'op-1', accountId: 'teacher-A', recordId: 'script-1', recordType: 'sem_scripts', revision: 4, outcome: 'applied', deleted: false
   });
   assert.deepEqual(expired, { acknowledged: false, reason: 'lease-expired' });
   const expiredFailure = await reopened.fail('teacher-A', 'op-1', first.leaseToken, 'late response');
@@ -101,11 +101,11 @@ test('expired in-flight lease is recovered after restart and old lease cannot ac
   assert.equal(recovered.attempts, 2);
   assert.equal(recovered.leaseToken, 'recovered-lease');
   const stale = await reopened.acknowledge('teacher-A', 'op-1', first.leaseToken, {
-    accountId: 'teacher-A', recordId: 'script-1', recordType: 'sem_scripts', revision: 4
+    operationId: 'op-1', accountId: 'teacher-A', recordId: 'script-1', recordType: 'sem_scripts', revision: 4, outcome: 'applied', deleted: false
   });
   assert.deepEqual(stale, { acknowledged: false, reason: 'lease-mismatch' });
   const accepted = await reopened.acknowledge('teacher-A', 'op-1', recovered.leaseToken, {
-    accountId: 'teacher-A', recordId: 'script-1', recordType: 'sem_scripts', revision: 4
+    operationId: 'op-1', accountId: 'teacher-A', recordId: 'script-1', recordType: 'sem_scripts', revision: 4, outcome: 'applied', deleted: false
   });
   assert.equal(accepted.acknowledged, true);
   assert.equal((await reopened.list('teacher-A')).length, 0);
@@ -134,20 +134,20 @@ test('acknowledgement requires matching scope and a strictly newer server revisi
   await env.outbox.enqueue(op());
   const claimed = (await env.outbox.claimNext('teacher-A')).operation;
   const wrongOwner = await env.outbox.acknowledge('teacher-A', 'op-1', claimed.leaseToken, {
-    accountId: 'teacher-B', recordId: 'script-1', recordType: 'sem_scripts', revision: 4
+    operationId: 'op-1', accountId: 'teacher-B', recordId: 'script-1', recordType: 'sem_scripts', revision: 4, outcome: 'applied', deleted: false
   });
   assert.deepEqual(wrongOwner, { acknowledged: false, reason: 'scope-mismatch' });
   const wrongRecord = await env.outbox.acknowledge('teacher-A', 'op-1', claimed.leaseToken, {
-    accountId: 'teacher-A', recordId: 'other-script', recordType: 'sem_scripts', revision: 4
+    operationId: 'op-1', accountId: 'teacher-A', recordId: 'other-script', recordType: 'sem_scripts', revision: 4, outcome: 'applied', deleted: false
   });
   assert.deepEqual(wrongRecord, { acknowledged: false, reason: 'scope-mismatch' });
   const staleRevision = await env.outbox.acknowledge('teacher-A', 'op-1', claimed.leaseToken, {
-    accountId: 'teacher-A', recordId: 'script-1', recordType: 'sem_scripts', revision: 3
+    operationId: 'op-1', accountId: 'teacher-A', recordId: 'script-1', recordType: 'sem_scripts', revision: 3, outcome: 'applied', deleted: false
   });
   assert.deepEqual(staleRevision, { acknowledged: false, reason: 'revision-not-advanced' });
   assert.equal((await env.outbox.list('teacher-A')).length, 1);
   const accepted = await env.outbox.acknowledge('teacher-A', 'op-1', claimed.leaseToken, {
-    accountId: 'teacher-A', recordId: 'script-1', recordType: 'sem_scripts', revision: 4
+    operationId: 'op-1', accountId: 'teacher-A', recordId: 'script-1', recordType: 'sem_scripts', revision: 4, outcome: 'applied', deleted: false
   });
   assert.equal(accepted.acknowledged, true);
   assert.equal((await env.outbox.list('teacher-A')).length, 0);
@@ -192,4 +192,30 @@ test('idempotency fingerprint includes the SEM record type', async t => {
     env.outbox.enqueue(op({ recordType: 'sem_content_plans' })),
     /idempotency key/
   );
+});
+
+test('acknowledgement rejects missing operation identity and unknown outcomes without deleting work', async t => {
+  const env = setup();
+  t.after(() => env.outbox.close());
+  await env.outbox.enqueue(op());
+  const claimed = (await env.outbox.claimNext('teacher-A')).operation;
+  const base = {
+    operationId: 'op-1', accountId: 'teacher-A', recordId: 'script-1',
+    recordType: 'sem_scripts', revision: 4, outcome: 'applied', deleted: false
+  };
+  const missingId = { ...base };
+  delete missingId.operationId;
+  assert.deepEqual(
+    await env.outbox.acknowledge('teacher-A', 'op-1', claimed.leaseToken, missingId),
+    { acknowledged: false, reason: 'scope-mismatch' }
+  );
+  assert.deepEqual(
+    await env.outbox.acknowledge('teacher-A', 'op-1', claimed.leaseToken, { ...base, outcome: 'unknown' }),
+    { acknowledged: false, reason: 'invalid-outcome' }
+  );
+  assert.deepEqual(
+    await env.outbox.acknowledge('teacher-A', 'op-1', claimed.leaseToken, { ...base, deleted: true }),
+    { acknowledged: false, reason: 'result-type-mismatch' }
+  );
+  assert.equal((await env.outbox.list('teacher-A')).length, 1);
 });
