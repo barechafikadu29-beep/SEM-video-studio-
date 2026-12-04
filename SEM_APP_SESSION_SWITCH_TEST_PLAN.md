@@ -32,10 +32,10 @@
 |---|---|
 | Sign-out during upsert | Passed in run 47311108032 |
 | Delayed A cloud read during sign-out | Passed in run 47311108032 |
-| Switch A to B during upsert | Not yet tested |
+| Switch A to B during upsert | Added; run 47313409668 pending |
 | A-to-B activation after delayed A reads | Passed in run 47312955561 (Chromium, Firefox, WebKit) |
 | Delayed A upsert completion cannot update B UI | Partially covered by sign-out/upsert test; B-specific case remains |
-| Save while transition drains | Not yet tested |
+| Save while transition drains | Added; run 47313409668 pending |
 | B workspace activation and return to A | Partially covered; full round-trip not yet tested |
 | Failed request during drain | Not yet tested |
 | Double sign-out | Not yet tested |
