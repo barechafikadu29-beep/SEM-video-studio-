@@ -53,6 +53,7 @@ async function syncCurrentData(){
  if(!currentUser)return;
  if(!navigator.onLine){setCloud('Offline — saved on this device');return}
  if(syncBusy){syncRequested=true;return}
+ syncRequested=false;
  let token;try{token=sessionFence.capture()}catch(e){return}
  const user=currentUser,storageKey=activeStorageKey;
  const snapshot=JSON.parse(JSON.stringify(data));
