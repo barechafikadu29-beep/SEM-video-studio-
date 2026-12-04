@@ -58,7 +58,7 @@ const $=id=>document.getElementById(id);
 const TEMPLATE_KEY='sem_template_builder_template_v1';
 const PLANS_KEY='sem_template_builder_plans_v1';
 let fields=[], template={}, currentValues={}, sourcePreviewText='';
-const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)'];
+const allowedTypes=['Long text','Short text','Number','Date','Checkbox','Table (repeatable rows)','Section heading'];
 const defaultTableColumns=['Activity','Teacher activity','Learner activity','Assessment'];
 function normalizeTableColumns(value){return Array.isArray(value)?value.map(x=>safeText(x).trim().slice(0,80)).filter(Boolean).slice(0,9):[]}
 function normalizeTableRows(value,columnCount){return Array.isArray(value)?value.slice(0,100).map(row=>Array.from({length:columnCount},(_,i)=>safeText(Array.isArray(row)?row[i]:'').slice(0,500))):[]}
@@ -111,6 +111,7 @@ function parseTemplateJson(source){
   if(!label)throw new Error('Every section must have a non-empty label.');
   if(!allowedTypes.includes(f.type))throw new Error('Section '+(i+1)+' uses an unsupported answer type.');
   if(typeof f.required!=='boolean')throw new Error('Section '+(i+1)+' must explicitly define whether it is required.');
+  if(f.type==='Section heading'&&f.required)throw new Error('Section '+(i+1)+' is a heading and cannot require an answer.');
   const level=f.level===undefined?0:f.level;if(!Number.isInteger(level)||level<0||level>5)throw new Error('Section '+(i+1)+' has an invalid outline level.');const tableColumns=normalizeTableColumns(f.tableColumns);if(f.type==='Table (repeatable rows)'&&(tableColumns.length<2||tableColumns.length>8||!Array.isArray(f.tableColumns)||f.tableColumns.length>8||new Set(tableColumns.map(x=>x.toLocaleLowerCase())).size!==tableColumns.length))throw new Error('Section '+(i+1)+' must define 2 to 8 unique table column headings.');seen.add(id);return {id,label,type:f.type,required:f.required,helpText:safeText(f.helpText||'').trim().slice(0,300),exampleText:safeText(f.exampleText||'').trim().slice(0,300),tableColumns,level};
  });
  const name=safeText(candidate.name||candidate.templateName||'Imported lesson-plan template').trim().slice(0,120);
@@ -175,6 +176,7 @@ function validateTemplateFields(candidateFields){
   if(!field||!allowedTypes.includes(field.type))issues.push('Section '+(index+1)+' has an unsupported answer type.');
   if(field&&safeText(field.helpText||'').length>300)issues.push('Section '+(index+1)+' guidance must be 300 characters or fewer.');
   if(field&&safeText(field.exampleText||'').length>300)issues.push('Section '+(index+1)+' example response must be 300 characters or fewer.');
+  if(field&&field.type==='Section heading'&&field.required)issues.push('Section '+(index+1)+' is a heading and cannot require an answer.');
    if(field&&field.type==='Table (repeatable rows)'){const columns=normalizeTableColumns(field.tableColumns);if(columns.length<2||columns.length>8)issues.push('Section '+(index+1)+' needs between 2 and 8 table column headings.');if(new Set(columns.map(x=>x.toLocaleLowerCase())).size!==columns.length)issues.push('Section '+(index+1)+' has duplicate table column headings.');}
   if(field&&(!Number.isInteger(field.level??0)||(field.level??0)<0||(field.level??0)>5))issues.push('Section '+(index+1)+' must use an outline level from 0 to 5.');
  });
@@ -186,12 +188,12 @@ function renderFields(){
  fields.forEach((f,i)=>{
   const box=document.createElement('div');box.className='item field-card';box.style.marginInlineStart=(Math.max(0,Math.min(5,Number(f.level)||0))*14)+'px';
   const name=document.createElement('div');name.className='field';const lab=document.createElement('label');const input=document.createElement('input');input.id='template-field-'+i;lab.htmlFor=input.id;lab.textContent='Section / field label';input.value=f.label;input.maxLength=140;input.addEventListener('input',()=>{f.label=input.value;invalidateStructureReview();updateReviewSummary();up.setAttribute('aria-label','Move '+safeText(f.label)+' up');down.setAttribute('aria-label','Move '+safeText(f.label)+' down');del.setAttribute('aria-label','Remove '+safeText(f.label))});name.append(lab,input);
-  const typ=document.createElement('div');typ.className='field';const tl=document.createElement('label');const select=document.createElement('select');select.id='template-field-type-'+i;select.dataset.focusKey=f.id+':type';tl.htmlFor=select.id;tl.textContent='Answer type';allowedTypes.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;select.append(o)});select.value=f.type;select.addEventListener('change',()=>{f.type=select.value;if(f.type==='Table (repeatable rows)'&&normalizeTableColumns(f.tableColumns).length<2)f.tableColumns=[...defaultTableColumns];renderFields(f.id+':type')});typ.append(tl,select);
+  const typ=document.createElement('div');typ.className='field';const tl=document.createElement('label');const select=document.createElement('select');select.id='template-field-type-'+i;select.dataset.focusKey=f.id+':type';tl.htmlFor=select.id;tl.textContent='Answer type';allowedTypes.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;select.append(o)});select.value=f.type;select.addEventListener('change',()=>{f.type=select.value;if(f.type==='Section heading')f.required=false;if(f.type==='Table (repeatable rows)'&&normalizeTableColumns(f.tableColumns).length<2)f.tableColumns=[...defaultTableColumns];renderFields(f.id+':type')});typ.append(tl,select);
   const outline=document.createElement('div');outline.className='field';const outlineLabel=document.createElement('label');const outlineSelect=document.createElement('select');outlineSelect.id='template-field-level-'+i;outlineSelect.dataset.focusKey=f.id+':outline';outlineLabel.htmlFor=outlineSelect.id;outlineLabel.textContent='Outline level';for(let level=0;level<=5;level++){const option=document.createElement('option');option.value=String(level);option.textContent=level===0?'Main section':'Nested level '+level;outlineSelect.append(option)}outlineSelect.value=String(Math.max(0,Math.min(5,Number(f.level)||0)));outlineSelect.addEventListener('change',()=>{f.level=Number(outlineSelect.value);renderFields(f.id+':outline')});outline.append(outlineLabel,outlineSelect);
-  const hint=document.createElement('div');hint.className='field field-hint';const hintLabel=document.createElement('label');const hintInput=document.createElement('textarea');hintInput.id='template-field-help-'+i;hintInput.rows=2;hintInput.maxLength=300;hintLabel.htmlFor=hintInput.id;hintLabel.textContent='Teacher guidance / prompt (optional)';hintInput.value=f.helpText||'';hintInput.addEventListener('input',()=>{f.helpText=hintInput.value.slice(0,300);invalidateStructureReview()});hint.append(hintLabel,hintInput);
-  const example=document.createElement('div');example.className='field field-hint';const exampleLabel=document.createElement('label');const exampleInput=document.createElement('textarea');exampleInput.id='template-field-example-'+i;exampleInput.rows=2;exampleInput.maxLength=300;exampleLabel.htmlFor=exampleInput.id;exampleLabel.textContent='Example response (optional)';exampleInput.placeholder='A short example to help teachers or learners understand what belongs here';exampleInput.value=f.exampleText||'';exampleInput.addEventListener('input',()=>{f.exampleText=exampleInput.value.slice(0,300);invalidateStructureReview()});example.append(exampleLabel,exampleInput);
+  const hint=document.createElement('div');hint.className='field field-hint';const hintLabel=document.createElement('label');const hintInput=document.createElement('textarea');hintInput.id='template-field-help-'+i;hintInput.rows=2;hintInput.maxLength=300;hintLabel.htmlFor=hintInput.id;hintLabel.textContent=f.type==='Section heading'?'Heading description (optional)':'Teacher guidance / prompt (optional)';hintInput.value=f.helpText||'';hintInput.addEventListener('input',()=>{f.helpText=hintInput.value.slice(0,300);invalidateStructureReview()});hint.append(hintLabel,hintInput);
+  const example=document.createElement('div');example.className='field field-hint';example.hidden=f.type==='Section heading';const exampleLabel=document.createElement('label');const exampleInput=document.createElement('textarea');exampleInput.id='template-field-example-'+i;exampleInput.rows=2;exampleInput.maxLength=300;exampleLabel.htmlFor=exampleInput.id;exampleLabel.textContent='Example response (optional)';exampleInput.placeholder='A short example to help teachers or learners understand what belongs here';exampleInput.value=f.exampleText||'';exampleInput.addEventListener('input',()=>{f.exampleText=exampleInput.value.slice(0,300);invalidateStructureReview()});example.append(exampleLabel,exampleInput);
   const columnsWrap=document.createElement('div');columnsWrap.className='field field-hint';columnsWrap.hidden=f.type!=='Table (repeatable rows)';const columnsLabel=document.createElement('label');const columnsInput=document.createElement('textarea');columnsInput.id='template-field-columns-'+i;columnsInput.rows=3;columnsInput.maxLength=700;columnsLabel.htmlFor=columnsInput.id;columnsLabel.textContent='Table column headings (one per line; 2–8)';columnsInput.value=normalizeTableColumns(f.tableColumns).join(String.fromCharCode(10));columnsInput.addEventListener('input',()=>{f.tableColumns=columnsInput.value.split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean).slice(0,9);invalidateStructureReview()});columnsWrap.append(columnsLabel,columnsInput);
-   const controls=document.createElement('div');controls.className='actions';const req=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.id='template-field-required-'+i;cb.checked=f.required;cb.addEventListener('change',()=>{f.required=cb.checked;invalidateStructureReview();updateReviewSummary()});req.htmlFor=cb.id;req.append(cb,document.createTextNode(' Required'));
+   const controls=document.createElement('div');controls.className='actions';const req=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.id='template-field-required-'+i;cb.checked=f.required;cb.disabled=f.type==='Section heading';if(f.type==='Section heading')req.append(document.createTextNode('No response required'));else req.append(cb,document.createTextNode(' Required'));cb.addEventListener('change',()=>{f.required=cb.checked;invalidateStructureReview();updateReviewSummary()});req.htmlFor=cb.id;if(f.type!=='Section heading')req.append(cb,document.createTextNode(' Required'));
   const up=document.createElement('button');up.type='button';up.className='btn alt';up.dataset.focusKey=f.id+':move-up';up.textContent='↑';up.setAttribute('aria-label','Move '+safeText(f.label)+' up');up.disabled=i===0;up.addEventListener('click',()=>{[fields[i-1],fields[i]]=[fields[i],fields[i-1]];renderFields(f.id+':move-up')});
   const down=document.createElement('button');down.type='button';down.className='btn alt';down.dataset.focusKey=f.id+':move-down';down.textContent='↓';down.setAttribute('aria-label','Move '+safeText(f.label)+' down');down.disabled=i===fields.length-1;down.addEventListener('click',()=>{[fields[i+1],fields[i]]=[fields[i],fields[i+1]];renderFields(f.id+':move-down')});
   const del=document.createElement('button');del.type='button';del.className='btn alt';del.dataset.focusKey=f.id+':remove';del.textContent='Remove';del.setAttribute('aria-label','Remove '+safeText(f.label));del.addEventListener('click',()=>{const next=fields[i+1]||fields[i-1];fields.splice(i,1);renderFields(next?next.id+':label':null);if(!next)$('addFieldBtn').focus()});
@@ -202,9 +204,11 @@ function renderFields(){
  if(focusKey){const target=Array.from(host.querySelectorAll('[data-focus-key]')).find(el=>el.dataset.focusKey===focusKey);if(target)target.focus();else if(focusKey.endsWith(':label')){const id=focusKey.slice(0,-6);const index=fields.findIndex(field=>field.id===id);if(index>=0)$('template-field-'+index).focus()}}
 }
 function updateReviewSummary(){
- const requiredCount=fields.filter(f=>f.required).length;
+ const answerCount=fields.filter(f=>f.type!=='Section heading').length;
+ const headingCount=fields.filter(f=>f.type==='Section heading').length;
+ const requiredCount=fields.filter(f=>f.type!=='Section heading'&&f.required).length;
  const typeCounts=allowedTypes.map(type=>({type,count:fields.filter(f=>f.type===type).length})).filter(item=>item.count);
- $('reviewSummary').textContent='Template: '+safeText($('detectedTitle').value).trim()+' • Language: '+safeText($('templateLanguage').value)+' • '+fields.length+' sections • '+requiredCount+' required • '+(fields.length-requiredCount)+' optional • '+(typeCounts.map(item=>item.type+': '+item.count).join(', ')||'No answer types selected')+'. Review and correct these details before confirming.';
+ $('reviewSummary').textContent='Template: '+safeText($('detectedTitle').value).trim()+' • Language: '+safeText($('templateLanguage').value)+' • '+fields.length+' sections ('+answerCount+' response fields, '+headingCount+' headings) • '+requiredCount+' required • '+(answerCount-requiredCount)+' optional • '+(typeCounts.map(item=>item.type+': '+item.count).join(', ')||'No answer types selected')+'. Review and correct these details before confirming.';
 }
 function invalidateStructureReview(){ $('reviewedStructure').checked=false;$('confirmBtn').disabled=true; }
 function renderSourcePreview(sourceText,format){
@@ -292,6 +296,11 @@ function renderDynamicForm(initialValues={}){
   const form=$('dynamicForm');form.replaceChildren();currentValues={...initialValues};
   fields.forEach((f,i)=>{
    const wrap=document.createElement('div');wrap.className='field';wrap.style.marginInlineStart=(Math.max(0,Math.min(5,Number(f.level)||0))*14)+'px';
+   if(f.type==='Section heading'){
+    const heading=document.createElement('h'+Math.min(6,3+Math.max(0,Math.min(5,Number(f.level)||0))));heading.id='answer-heading-'+i;heading.textContent=f.label;wrap.append(heading);
+    if(f.helpText){const description=document.createElement('p');description.className='muted';description.textContent=f.helpText;wrap.append(description)}
+    form.append(wrap);return;
+   }
    const label=document.createElement('label');label.id='answer-label-'+i;label.textContent=f.label+(f.required?' *':'');label.htmlFor='answer-'+i;wrap.append(label);
    if(f.helpText){const hint=document.createElement('p');hint.className='muted';hint.textContent=f.helpText;wrap.append(hint)}
    if(f.exampleText){const example=document.createElement('p');example.className='muted';example.textContent='Example response: '+f.exampleText;wrap.append(example)}
@@ -325,6 +334,7 @@ function renderDynamicForm(initialValues={}){
 function collectValues(){
  const out={};
  fields.forEach((f,i)=>{
+  if(f.type==='Section heading')return;
   if(f.type==='Table (repeatable rows)'){const body=$('table-body-'+i);out[f.id]=Array.from(body.rows,row=>Array.from(row.querySelectorAll('input[data-column]')).map(el=>el.value))}
   else{const el=$('answer-'+i);out[f.id]=f.type==='Checkbox'?el.checked:el.value}
  });
@@ -346,7 +356,7 @@ $('savePlanBtn').addEventListener('click',()=>{
  try{const plans=getPlans();plans.unshift(plan);if(plans.length>100)plans.length=100;localStorage.setItem(PLANS_KEY,JSON.stringify(plans));setStatus('planStatus','Plan saved in this browser.');renderSaved()}catch(e){setStatus('planStatus','Could not save. Browser storage may be full. Export your work or remove old local data.')}
 });
 $('exportTemplateBtn').addEventListener('click',()=>{
- const backup={format:'SEM-template',version:1,name:template.name,language:template.language,fields:fields.map(f=>({id:f.id,label:f.label,type:f.type,required:Boolean(f.required),helpText:safeText(f.helpText||'').trim().slice(0,300),exampleText:safeText(f.exampleText||'').trim().slice(0,300),tableColumns:normalizeTableColumns(f.tableColumns),level:Number.isInteger(f.level)&&f.level>=0&&f.level<=5?f.level:0})),exportedAt:new Date().toISOString()};
+ const backup={format:'SEM-template',version:1,name:template.name,language:template.language,fields:fields.map(f=>({id:f.id,label:f.label,type:f.type,required:f.type==='Section heading'?false:Boolean(f.required),helpText:safeText(f.helpText||'').trim().slice(0,300),exampleText:safeText(f.exampleText||'').trim().slice(0,300),tableColumns:normalizeTableColumns(f.tableColumns),level:Number.isInteger(f.level)&&f.level>=0&&f.level<=5?f.level:0})),exportedAt:new Date().toISOString()};
  const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='SEM-template-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $('exportPlanBtn').addEventListener('click',()=>{
@@ -356,7 +366,7 @@ $('exportPlanBtn').addEventListener('click',()=>{
 $('printBtn').addEventListener('click',()=>window.print());
 function openSavedPlan(plan){
  if(!plan||!Array.isArray(plan.fields)){setStatus('planStatus','This saved plan cannot be opened because its structure is invalid.');return}
- const restored=plan.fields.map((f,i)=>({id:safeText(f.id||'field-'+i).slice(0,100),label:safeText(f.label).trim().slice(0,140),type:allowedTypes.includes(f.type)?(f.type==='Table (repeatable rows)'&&(normalizeTableColumns(f.tableColumns).length<2||normalizeTableColumns(f.tableColumns).length>8||new Set(normalizeTableColumns(f.tableColumns).map(x=>x.toLocaleLowerCase())).size!==normalizeTableColumns(f.tableColumns).length)?'Long text':f.type):'Long text',required:Boolean(f.required),helpText:safeText(f.helpText||'').trim().slice(0,300),exampleText:safeText(f.exampleText||'').trim().slice(0,300),tableColumns:normalizeTableColumns(f.tableColumns).slice(0,8),level:Number.isInteger(f.level)&&f.level>=0&&f.level<=5?f.level:0})).filter(f=>f.id&&f.label);
+ const restored=plan.fields.map((f,i)=>({id:safeText(f.id||'field-'+i).slice(0,100),label:safeText(f.label).trim().slice(0,140),type:allowedTypes.includes(f.type)?(f.type==='Table (repeatable rows)'&&(normalizeTableColumns(f.tableColumns).length<2||normalizeTableColumns(f.tableColumns).length>8||new Set(normalizeTableColumns(f.tableColumns).map(x=>x.toLocaleLowerCase())).size!==normalizeTableColumns(f.tableColumns).length)?'Long text':f.type):'Long text',required:f.type==='Section heading'?false:Boolean(f.required),helpText:safeText(f.helpText||'').trim().slice(0,300),exampleText:safeText(f.exampleText||'').trim().slice(0,300),tableColumns:normalizeTableColumns(f.tableColumns).slice(0,8),level:Number.isInteger(f.level)&&f.level>=0&&f.level<=5?f.level:0})).filter(f=>f.id&&f.label);
  if(!restored.length){setStatus('planStatus','This saved plan has no usable sections.');return}
  fields=restored;
  template={name:safeText(plan.templateName||'Restored lesson plan').slice(0,120),language:safeText(plan.language||'Other / multilingual'),version:Number(plan.templateVersion)||1,sourceFormat:'saved-plan'};
@@ -382,7 +392,7 @@ function restoreSavedTemplate(){
    seen.add(id);
    const label=safeText(f.label).trim().slice(0,140);
    if(!label)return null;
-   return {id,label,type:allowedTypes.includes(f.type)?(f.type==='Table (repeatable rows)'&&(normalizeTableColumns(f.tableColumns).length<2||normalizeTableColumns(f.tableColumns).length>8||new Set(normalizeTableColumns(f.tableColumns).map(x=>x.toLocaleLowerCase())).size!==normalizeTableColumns(f.tableColumns).length)?'Long text':f.type):'Long text',required:f.required===true,helpText:safeText(f.helpText||'').trim().slice(0,300),exampleText:safeText(f.exampleText||'').trim().slice(0,300),tableColumns:normalizeTableColumns(f.tableColumns).slice(0,8),level:Number.isInteger(f.level)&&f.level>=0&&f.level<=5?f.level:0};
+   return {id,label,type:allowedTypes.includes(f.type)?(f.type==='Table (repeatable rows)'&&(normalizeTableColumns(f.tableColumns).length<2||normalizeTableColumns(f.tableColumns).length>8||new Set(normalizeTableColumns(f.tableColumns).map(x=>x.toLocaleLowerCase())).size!==normalizeTableColumns(f.tableColumns).length)?'Long text':f.type):'Long text',required:f.type==='Section heading'?false:f.required===true,helpText:safeText(f.helpText||'').trim().slice(0,300),exampleText:safeText(f.exampleText||'').trim().slice(0,300),tableColumns:normalizeTableColumns(f.tableColumns).slice(0,8),level:Number.isInteger(f.level)&&f.level>=0&&f.level<=5?f.level:0};
   }).filter(Boolean);
   if(!restored.length)return;
   fields=restored;
