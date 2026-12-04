@@ -50,6 +50,8 @@ function createIndexedDbOutbox(options = {}) {
   const indexedDB = options.indexedDB || globalThis.indexedDB;
   if (!indexedDB || typeof indexedDB.open !== 'function') throw new Error('IndexedDB is not available');
   const dbName = options.dbName || DEFAULT_DB_NAME;
+  const dbVersion = options.dbVersion === undefined ? DB_VERSION : options.dbVersion;
+  if (!Number.isSafeInteger(dbVersion) || dbVersion < 1) throw new TypeError('dbVersion must be a positive safe integer');
   const now = options.now || (() => new Date().toISOString());
   const leaseMs = options.leaseMs === undefined ? 60000 : options.leaseMs;
   const createLeaseToken = options.createLeaseToken || (() => {
@@ -70,7 +72,7 @@ function createIndexedDbOutbox(options = {}) {
   function open() {
     if (dbPromise) return dbPromise;
     dbPromise = new Promise((resolve, reject) => {
-      const request = indexedDB.open(dbName, DB_VERSION);
+      const request = indexedDB.open(dbName, dbVersion);
       request.onupgradeneeded = () => {
         const database = request.result;
         if (!database.objectStoreNames.contains(STORE_NAME)) {
@@ -88,7 +90,11 @@ function createIndexedDbOutbox(options = {}) {
         resolve(database);
       };
       request.onerror = () => reject(request.error || new Error('Unable to open outbox database'));
-      request.onblocked = () => reject(new Error('Outbox database upgrade is blocked by another open tab'));
+      // `blocked` is a notification, not a terminal failure. Keep the open
+      // request pending; it may succeed after older tabs close their handles.
+      request.onblocked = event => {
+        if (typeof options.onBlocked === 'function') options.onBlocked(event);
+      };
     }).catch(error => {
       dbPromise = null;
       throw error;
