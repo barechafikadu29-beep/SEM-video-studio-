@@ -1,0 +1,121 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { indexedDB } = require('fake-indexeddb');
+const { createIndexedDbOutbox } = require('../test-online/SEM-Studio-Online/sync-outbox-indexeddb.cjs');
+
+let dbCounter = 0;
+function setup(options = {}) {
+  let clock = Date.parse('2026-12-04T06:00:00.000Z');
+  let leaseCounter = 0;
+  const outbox = createIndexedDbOutbox({
+    indexedDB,
+    dbName: 'sem-outbox-test-' + (++dbCounter),
+    now: () => new Date(clock).toISOString(),
+    leaseMs: 1000,
+    createLeaseToken: () => 'lease-' + (++leaseCounter),
+    ...options
+  });
+  return { outbox, advance(ms) { clock += ms; }, get leaseCount() { return leaseCounter; } };
+}
+const op = (overrides = {}) => ({
+  operationId: 'op-1',
+  accountId: 'teacher-A',
+  recordId: 'script-1',
+  type: 'upsert',
+  expectedRevision: 3,
+  payload: { title: 'Phonics lesson', parts: [{ text: 'sound /m/' }] },
+  ...overrides
+});
+
+test('persists immutable queued work across close and reopen', async t => {
+  const env = setup();
+  t.after(() => env.outbox.close());
+  await env.outbox.enqueue(op());
+  await env.outbox.close();
+  const reopened = createIndexedDbOutbox({ indexedDB, dbName: 'sem-outbox-test-1' });
+  t.after(() => reopened.close());
+  const rows = await reopened.list('teacher-A');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].payload.parts[0].text, 'sound /m/');
+  assert.equal(Object.isFrozen(rows[0].payload.parts[0]), true);
+  assert.throws(() => { rows[0].payload.parts[0].text = 'tampered'; }, TypeError);
+});
+
+test('isolates records by account even when operation IDs are equal', async t => {
+  const env = setup();
+  t.after(() => env.outbox.close());
+  await env.outbox.enqueue(op());
+  await env.outbox.enqueue(op({ accountId: 'teacher-B', payload: { title: 'Other account' } }));
+  assert.equal((await env.outbox.list('teacher-A')).length, 1);
+  assert.equal((await env.outbox.list('teacher-B')).length, 1);
+  assert.equal((await env.outbox.claimNext('teacher-B')).operation.accountId, 'teacher-B');
+  assert.equal((await env.outbox.claimNext('teacher-A')).operation.accountId, 'teacher-A');
+});
+
+test('enqueue is idempotent for identical content and rejects key reuse with changed content', async t => {
+  const env = setup();
+  t.after(() => env.outbox.close());
+  assert.equal((await env.outbox.enqueue(op())).inserted, true);
+  assert.equal((await env.outbox.enqueue(op())).inserted, false);
+  await assert.rejects(env.outbox.enqueue(op({ payload: { title: 'Changed' } })), /idempotency key/);
+  assert.equal((await env.outbox.list('teacher-A')).length, 1);
+});
+
+test('concurrent claims cannot lease the same operation twice', async t => {
+  const env = setup();
+  t.after(() => env.outbox.close());
+  await env.outbox.enqueue(op());
+  const [first, second] = await Promise.all([
+    env.outbox.claimNext('teacher-A'),
+    env.outbox.claimNext('teacher-A')
+  ]);
+  assert.equal([first, second].filter(x => x.operation).length, 1);
+  assert.equal([first, second].filter(x => !x.operation).length, 1);
+});
+
+test('expired in-flight lease is recovered after restart and old lease cannot acknowledge', async t => {
+  const env = setup();
+  t.after(() => env.outbox.close());
+  await env.outbox.enqueue(op());
+  const first = (await env.outbox.claimNext('teacher-A')).operation;
+  await env.outbox.close();
+  env.advance(1500);
+  const reopened = createIndexedDbOutbox({
+    indexedDB,
+    dbName: 'sem-outbox-test-5',
+    now: () => new Date(Date.parse('2026-12-04T06:00:00.000Z') + 1500).toISOString(),
+    leaseMs: 1000,
+    createLeaseToken: () => 'recovered-lease'
+  });
+  t.after(() => reopened.close());
+  const recovered = (await reopened.claimNext('teacher-A')).operation;
+  assert.equal(recovered.attempts, 2);
+  assert.equal(recovered.leaseToken, 'recovered-lease');
+  const stale = await reopened.acknowledge('teacher-A', 'op-1', first.leaseToken, {
+    accountId: 'teacher-A', recordId: 'script-1', revision: 4
+  });
+  assert.deepEqual(stale, { acknowledged: false, reason: 'lease-mismatch' });
+  const accepted = await reopened.acknowledge('teacher-A', 'op-1', recovered.leaseToken, {
+    accountId: 'teacher-A', recordId: 'script-1', revision: 4
+  });
+  assert.equal(accepted.acknowledged, true);
+  assert.equal((await reopened.list('teacher-A')).length, 0);
+});
+
+test('retry and blocked outcomes are durable and only retry can be claimed', async t => {
+  const env = setup();
+  t.after(() => env.outbox.close());
+  await env.outbox.enqueue(op());
+  await env.outbox.enqueue(op({ operationId: 'op-2', recordId: 'script-2' }));
+  const first = (await env.outbox.claimNext('teacher-A')).operation;
+  const retry = await env.outbox.fail('teacher-A', first.operationId, first.leaseToken, 'offline');
+  assert.equal(retry.operation.state, 'retry');
+  const second = (await env.outbox.claimNext('teacher-A')).operation;
+  const blocked = await env.outbox.fail('teacher-A', second.operationId, second.leaseToken, 'permission denied', { blocked: true });
+  assert.equal(blocked.operation.state, 'blocked');
+  const next = (await env.outbox.claimNext('teacher-A')).operation;
+  assert.equal(next.operationId, 'op-1');
+  assert.equal(next.expectedRevision, 3);
+  assert.equal(next.attempts, 2);
+});
