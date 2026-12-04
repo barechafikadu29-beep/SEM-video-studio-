@@ -64,6 +64,7 @@ AS $validate$
 DECLARE
   v_key text;
   v_allowed text[];
+  v_nullable text[];
   v_value jsonb;
 BEGIN
   IF p_payload IS NULL OR jsonb_typeof(p_payload) IS DISTINCT FROM 'object' THEN
@@ -72,12 +73,16 @@ BEGIN
   CASE p_record_type
     WHEN 'sem_scripts' THEN
       v_allowed := ARRAY['title','category','language','format','script_text','status'];
+      v_nullable := ARRAY['category'];
     WHEN 'sem_content_plans' THEN
       v_allowed := ARRAY['title','platform','language','planned_date','status','notes'];
+      v_nullable := ARRAY['platform','language','planned_date'];
     WHEN 'sem_media_assets' THEN
       v_allowed := ARRAY['title','media_type','language','file_url','notes'];
+      v_nullable := ARRAY['media_type','language','file_url'];
     WHEN 'sem_approval_items' THEN
       v_allowed := ARRAY['title','content_type','language','status','scheduled_for','notes'];
+      v_nullable := ARRAY['content_type','language','scheduled_for'];
     ELSE
       RAISE EXCEPTION 'unsupported record_type';
   END CASE;
@@ -87,8 +92,14 @@ BEGIN
       RAISE EXCEPTION 'unsupported field "%" for record type "%"',v_key,p_record_type;
     END IF;
     v_value := p_payload->v_key;
+    IF jsonb_typeof(v_value) = 'null' THEN
+      IF NOT (v_key = ANY(v_nullable)) THEN
+        RAISE EXCEPTION 'field "%" cannot be null',v_key;
+      END IF;
+      CONTINUE;
+    END IF;
     IF jsonb_typeof(v_value) IS DISTINCT FROM 'string' THEN
-      RAISE EXCEPTION 'field "%" must be a string',v_key;
+      RAISE EXCEPTION 'field "%" must be a string or an allowed null',v_key;
     END IF;
   END LOOP;
 
@@ -96,10 +107,20 @@ BEGIN
     RAISE EXCEPTION 'title is required and must be non-empty';
   END IF;
 
-  IF p_record_type='sem_content_plans' AND p_payload ? 'planned_date' THEN
+  IF p_record_type='sem_scripts' AND p_payload ? 'status' AND
+     p_payload->>'status' NOT IN ('Draft','Needs review','Approved') THEN
+    RAISE EXCEPTION 'invalid sem_scripts status';
+  END IF;
+  IF p_record_type='sem_approval_items' AND p_payload ? 'status' AND
+     p_payload->>'status' NOT IN ('Needs review','Approved','Changes requested') THEN
+    RAISE EXCEPTION 'invalid sem_approval_items status';
+  END IF;
+  IF p_record_type='sem_content_plans' AND p_payload ? 'planned_date' AND
+     jsonb_typeof(p_payload->'planned_date') <> 'null' THEN
     PERFORM (p_payload->>'planned_date')::date;
   END IF;
-  IF p_record_type='sem_approval_items' AND p_payload ? 'scheduled_for' THEN
+  IF p_record_type='sem_approval_items' AND p_payload ? 'scheduled_for' AND
+     jsonb_typeof(p_payload->'scheduled_for') <> 'null' THEN
     PERFORM (p_payload->>'scheduled_for')::timestamptz;
   END IF;
 END;
