@@ -12,7 +12,7 @@ function cloneJson(value, path = 'payload', seen = new WeakSet(), depth = 0) {
   seen.add(value);
   let copy;
   if (Array.isArray(value)) {
-    if (Reflect.ownKeys(value).some(key => key !== 'length' && (!/^(0|[1-9]\\d*)$/.test(String(key)) || Number(key) >= value.length))) throw new TypeError(path + ' arrays must not contain extra properties');
+    if (Reflect.ownKeys(value).some(key => key !== 'length' && (!/^(0|[1-9]\d*)$/.test(String(key)) || Number(key) >= value.length))) throw new TypeError(path + ' arrays must not contain extra properties');
     copy = [];
     for (let i = 0; i < value.length; i++) {
       if (!Object.prototype.hasOwnProperty.call(value, i)) throw new TypeError(path + ' arrays must not contain empty slots');
@@ -23,9 +23,12 @@ function cloneJson(value, path = 'payload', seen = new WeakSet(), depth = 0) {
   } else {
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) throw new TypeError(path + ' objects must be plain JSON objects');
-    if (Reflect.ownKeys(value).some(key => typeof key !== 'string')) throw new TypeError(path + ' must not contain symbol keys');
+    const ownKeys = Reflect.ownKeys(value);
+    if (ownKeys.some(key => typeof key !== 'string')) throw new TypeError(path + ' must not contain symbol keys');
+    const keys = Object.keys(value);
+    if (ownKeys.length !== keys.length) throw new TypeError(path + ' must not contain non-enumerable properties');
     copy = {};
-    for (const key of Object.keys(value).sort()) {
+    for (const key of keys.sort()) {
       if (key === '__proto__') throw new TypeError(path + ' must not contain unsafe property names');
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
       if (!descriptor || !('value' in descriptor) || !descriptor.enumerable) throw new TypeError(path + ' must contain plain data properties');
