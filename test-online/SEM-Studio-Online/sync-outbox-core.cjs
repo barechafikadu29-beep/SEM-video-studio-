@@ -49,6 +49,7 @@ function createOperation(input) {
   for (const key of ['operationId', 'accountId', 'recordId']) if (typeof input[key] !== 'string' || !input[key].trim()) throw new TypeError(key + ' is required');
   if (!VALID_TYPES.has(input.type)) throw new TypeError('type must be upsert or delete');
   if (!validRevision(input.expectedRevision)) throw new TypeError('expectedRevision must be a non-negative safe integer');
+  if (input.createdAt != null && typeof input.createdAt !== 'string') throw new TypeError('createdAt must be a string or null');
   if (input.type === 'upsert' && (!input.payload || typeof input.payload !== 'object' || Array.isArray(input.payload))) throw new TypeError('upsert payload must be an object');
   if (input.type === 'delete' && input.payload !== undefined && input.payload !== null) throw new TypeError('delete payload must be empty');
   const payload = input.type === 'upsert' ? cloneJson(input.payload) : null;
