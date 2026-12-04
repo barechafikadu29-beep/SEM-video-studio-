@@ -86,14 +86,14 @@ A green run establishes only the behavior exercised by those tests. It does not 
 - Run #90 passed 20 unit tests and failed 1/21. The quota-style synchronous write-failure test passed after the adapter began catching the thrown error and aborting the transaction. The remaining failure was an over-strong account test: it expected the storage adapter itself to prevent a caller from querying another account's partition. The adapter intentionally accepts an `accountId` parameter and is **not an authentication boundary**.
 - That incorrect assertion was removed in commit `3dd2d8e6e36f2f9da93a6c8b466605a581fc4817`. The corrected test now checks that Account B's normal scoped list/claim sees only B's rows, while Account A's pending operation remains intact and is available again when A's partition is reopened. This is a storage partition/recovery test, not a test of a real login flow or authorization.
 - An additional asynchronous request-error injection test was added in commit `f030c5936232889aae825851f3cbce5224525835` to check that the original quota DOMException survives the request error and transaction abort path. This is simulated failure injection, not a physical browser quota exhaustion test.
-- Run #94 includes the corrected account assertion and both write-failure tests. At the time of this note, its browser installation step is still running; unit and browser results are not yet verified.
+- Run #94 completed successfully with 22/22 unit tests and 12/12 real-browser tests across Chromium, Firefox and WebKit. It covered the corrected account-partition assertion and simulated synchronous/asynchronous quota-style write failures.
 - No live Supabase schema, grants, policies, data, or production sync code were changed.
 
 ## Release gates (must all pass before live integration)
 
 1. Disposable PostgreSQL/Supabase integration tests prove atomic compare-and-swap, unique idempotency receipts, replay behavior, tombstones, ownership enforcement and concurrent duplicate handling.
 2. RLS, table grants and default function privileges are independently reviewed; test authenticated cross-account and anonymous access. Explicitly revoke unnecessary table privileges and unintended function EXECUTE grants. Never rely on RLS alone to protect TRUNCATE or privileged paths.
-3. Browser suite passes on Chromium, Firefox and WebKit, including upgrade/blocked DB, reload, close/reopen and stale worker (passed in run #57); clock-skew behavior is covered by a fake-clock test (run #63 passed 16/16 unit tests); malformed-record handling beyond cyclic payloads, quota exhaustion, transaction aborts and eviction remain required before release. IndexedDB open failure/retry is covered by run #66 (17/17 unit tests).
+3. Browser suite passes on Chromium, Firefox and WebKit, including upgrade/blocked DB, reload, close/reopen and stale worker (passed in run #57); clock-skew behavior is covered by a fake-clock test (run #63 passed 16/16 unit tests); malformed-record handling beyond cyclic payloads, quota exhaustion and eviction remain required before release. Transaction aborts are covered by run #79; broader physical storage-failure behavior remains unverified. IndexedDB open failure/retry is covered by run #66 (17/17 unit tests).
 4. Logout/account-switch behavior and unsynced-data recovery are specified and tested.
 5. A documented rollback plan and observability for stuck, retried, blocked and permanently rejected operations exist.
 6. Human review explicitly approves the integration plan. No automatic merge or deployment.
@@ -101,3 +101,10 @@ A green run establishes only the behavior exercised by those tests. It does not 
 ## Current decision
 
 **Keep isolated. Do not merge or connect this prototype to the live sync loop yet.** Continue with failure-injection and cross-browser tests, then server contract tests in a disposable environment. The existing live project's table-grant review is also a release gate; do not apply permission changes without a separately reviewed migration and rollback.
+
+## Session-switch fencing prototype evidence (2026-12-04)
+
+- Added `test-online/SEM-Studio-Online/sync-session-fence.cjs`, a small, isolated lifecycle primitive. It issues user/generation-bound tokens, invalidates old tokens immediately on pause, rejects new work while paused, drains tracked in-flight tasks, and prevents activating a different user while prior tracked work remains pending.
+- Added five deterministic Node tests covering token/user binding, immediate invalidation, drain behavior, blocking account activation until drain, suppression of callbacks fenced before task start, and inactive-session rejection.
+- GitHub Actions run [#1](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47309816497) passed **5/5 tests**.
+- This is a testable primitive only. It is **not yet integrated** into the current SEM Studio sign-in, sign-out, or direct Supabase sync flow. It does not cancel HTTP requests already sent to the server, establish authentication, or prove server-side account isolation. The application-level race tests and server-side ownership checks remain release gates.
