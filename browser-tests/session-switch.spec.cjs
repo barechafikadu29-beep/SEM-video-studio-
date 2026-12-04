@@ -119,7 +119,7 @@ test('stale account A cloud-read errors cannot overwrite account B status', asyn
   expect(state.cloud).not.toContain('ACCOUNT-A-STALE-ERROR');
 });
 
-test('account B cannot activate while an account A upsert is still pending', async ({ page }) => {
+test('account B waits for A upsert drain and stale A failure cannot alter B UI', async ({ page }) => {
   await openApp(page);
   await page.waitForFunction(() => document.querySelector('#cloudStatus').textContent==='Cloud synced');
   await page.evaluate(() => {
@@ -137,19 +137,23 @@ test('account B cannot activate while an account A upsert is still pending', asy
   await page.waitForFunction(() => !sessionFence.isCurrent(window.oldSessionToken));
   expect(await page.evaluate(() => currentUser && currentUser.id)).toBe('account-A');
   expect(await page.evaluate(() => window.__mock.upserts.length)).toBe(1);
-  await page.evaluate(() => window.__mock.releaseUpserts());
+  await page.evaluate(() => window.__mock.failUpserts('ACCOUNT-A-LATE-UPLOAD-ERROR'));
   await expect.poll(() => page.evaluate(() => currentUser && currentUser.id)).toBe('account-B');
   await page.waitForFunction(() => activeStorageKey==='semStudioV1:account-B' && !window.syncBusy);
   const state=await page.evaluate(() => ({
     user:currentUser.id,
     aStorage:localStorage.getItem('semStudioV1:account-A'),
     bStorage:localStorage.getItem('semStudioV1:account-B'),
-    hasA:data.episodes.some(x=>x.title==='ACCOUNT-A-PENDING-UPsert')
+    hasA:data.episodes.some(x=>x.title==='ACCOUNT-A-PENDING-UPsert'),
+    authMessage:document.getElementById('authMessage').textContent,
+    cloudStatus:document.getElementById('cloudStatus').textContent
   }));
   expect(state.user).toBe('account-B');
   expect(state.aStorage||'').toContain('ACCOUNT-A-PENDING-UPsert');
   expect(state.bStorage||'').not.toContain('ACCOUNT-A-PENDING-UPsert');
   expect(state.hasA).toBeFalsy();
+  expect(state.authMessage).not.toContain('ACCOUNT-A-LATE-UPLOAD-ERROR');
+  expect(state.cloudStatus).not.toContain('ACCOUNT-A-LATE-UPLOAD-ERROR');
 });
 
 test('local edits made while sign-out drains stay under account A without starting another request', async ({ page }) => {
