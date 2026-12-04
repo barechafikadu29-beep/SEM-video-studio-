@@ -325,3 +325,24 @@ test('reload after a pending upload restores the same account local workspace', 
   expect(after.key).toBe('semStudioV1:account-A');
   expect(after.marker).toBeTruthy();
 });
+
+test('external Supabase sign-out clears the active account without deleting its local workspace', async ({ page }) => {
+  await openApp(page);
+  await page.waitForFunction(() => document.querySelector('#cloudStatus').textContent==='Cloud synced');
+  await page.evaluate(() => {
+    data.episodes.push({id:'external-signout-a',title:'EXTERNAL-SIGNOUT-LOCAL-A',category:'Education',language:'English',format:'9:16',status:'Draft',body:'Keep on device'});
+    localStorage.setItem(activeStorageKey,JSON.stringify(data));
+    window.__mock.setSession(null);
+    window.__mock.emitAuth('SIGNED_OUT');
+  });
+  await expect.poll(() => page.evaluate(() => currentUser)).toBeNull();
+  await page.waitForFunction(() => document.getElementById('authGate').style.display==='flex');
+  const state=await page.evaluate(() => ({
+    key:activeStorageKey,
+    accountA:localStorage.getItem('semStudioV1:account-A'),
+    signOutVisible:document.getElementById('signOutBtn').style.display
+  }));
+  expect(state.key).toBe('semStudioV1');
+  expect(state.accountA||'').toContain('EXTERNAL-SIGNOUT-LOCAL-A');
+  expect(state.signOutVisible).toBe('none');
+});
