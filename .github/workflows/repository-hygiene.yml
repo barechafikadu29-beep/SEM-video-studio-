@@ -1,0 +1,26 @@
+name: Repository hygiene
+
+on:
+  pull_request:
+  push:
+    branches: [main, mvp-foundation-2026-12-03]
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Check required project documents
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s README.md
+          test -s docs/MVP_REQUIREMENTS.md
+          test -s docs/IMPLEMENTATION_ROADMAP.md
+          test -s docs/QA_RELEASE_CHECKLIST.md
+          test -s docs/PRIVACY_AND_SECURITY.md
+          echo "Required SEM project documents are present."
