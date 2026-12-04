@@ -103,6 +103,10 @@ Implemented and verified in the development branch:
 - DOCX ZIP preflight, bounded in-memory part reader, XML guard candidate, section/relationship extraction pilot, header/footer block inspection and normalized-model merge helper.
 - DOCX security/format tests and restricted CI container checks.
 
+In progress on the teacher-template feature branch (not yet released):
+
+- Heading-only structural sections: a teacher can add a semantic section heading with an outline level, without creating a response input. Headings cannot be required and are excluded from collected answer values. The type is preserved in template backups and saved-plan structures. Chromium coverage passed on the first feature commit; the parser suite's outdated summary expectation has been corrected and requires a fresh CI confirmation.
+
 Not implemented or enabled:
 
 - DOCX upload in the browser or production worker.
