@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 
 async function openApp(page, query='') {
   await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
-    route.fulfill({ status:200, contentType:'text/javascript', body:"(function(){\n  let session={user:{id:'account-A'}};\n  const reads=[],upserts=[],deletes=[];\n  let holdReads=new URLSearchParams(location.search).has('holdReads');\n  let holdUpserts=false,holdDeletes=false;\n  window.__mock={\n    reads,upserts,deletes,signOutCalls:0,selectCalls:0,\n    resolveReads(rowsByTable){for(const item of reads.splice(0))item.resolve({data:rowsByTable[item.table]||[],error:null});},\n    rejectReads(message){for(const item of reads.splice(0))item.resolve({data:null,error:{message}});},\n    releaseUpserts(){for(const item of upserts.splice(0))item.resolve({error:null});},\n    failUpserts(message){for(const item of upserts.splice(0))item.resolve({error:{message}});},\n    releaseDeletes(){for(const item of deletes.splice(0))item.resolve({error:null});},\n    setHoldUpserts(value){holdUpserts=value;},\n    setHoldDeletes(value){holdDeletes=value;},\n    setHoldReads(value){holdReads=value;},\n    setSession(userId){session=userId?{user:{id:userId}}:null;},\n    emitAuth(event){if(window.__authCallback)window.__authCallback(event,session);}\n  };\n  window.supabase={createClient(){return {\n    auth:{\n      authCallback:null,\n      onAuthStateChange(callback){window.__authCallback=callback;return {data:{subscription:{unsubscribe(){}}}};},\n      async getSession(){return {data:{session}};},\n      async signOut(){window.__mock.signOutCalls++;session=null;return {error:null};},\n      async signInWithPassword(){session={user:{id:'account-B'}};return {data:{session},error:null};},\n      async signUp(){session={user:{id:'account-B'}};return {data:{session},error:null};}\n    },\n    from(table){return {\n      select(){window.__mock.selectCalls++;return this;},order(){return this;},\n      then(resolve,reject){const promise=new Promise(done=>{if(holdReads)reads.push({table,resolve:done});else done({data:[],error:null});});return promise.then(resolve,reject);},\n      upsert(rows){if(holdUpserts)return new Promise(resolve=>upserts.push({table,rows,resolve}));return Promise.resolve({error:null});},\n      delete(){const filters=[];const builder={eq(column,value){filters.push([column,value]);return builder;},then(resolve,reject){const promise=new Promise(done=>{if(holdDeletes)deletes.push({table,filters,resolve:done});else done({error:null});});return promise.then(resolve,reject);}};return builder;}\n    };}\n  };}};\n})();" })
+    route.fulfill({ status:200, contentType:'text/javascript', body:"(function(){\n  let session={user:{id:'account-A'}};\n  const reads=[],upserts=[],deletes=[];\n  let holdReads=new URLSearchParams(location.search).has('holdReads');\n  let holdUpserts=false,holdDeletes=false;\n  window.__mock={\n    reads,upserts,deletes,signOutCalls:0,selectCalls:0,upsertCalls:0,\n    resolveReads(rowsByTable){for(const item of reads.splice(0))item.resolve({data:rowsByTable[item.table]||[],error:null});},\n    rejectReads(message){for(const item of reads.splice(0))item.resolve({data:null,error:{message}});},\n    releaseUpserts(){for(const item of upserts.splice(0))item.resolve({error:null});},\n    failUpserts(message){for(const item of upserts.splice(0))item.resolve({error:{message}});},\n    releaseDeletes(){for(const item of deletes.splice(0))item.resolve({error:null});},\n    setHoldUpserts(value){holdUpserts=value;},\n    setHoldDeletes(value){holdDeletes=value;},\n    setHoldReads(value){holdReads=value;},\n    setSession(userId){session=userId?{user:{id:userId}}:null;},\n    emitAuth(event){if(window.__authCallback)window.__authCallback(event,session);}\n  };\n  window.supabase={createClient(){return {\n    auth:{\n      authCallback:null,\n      onAuthStateChange(callback){window.__authCallback=callback;return {data:{subscription:{unsubscribe(){}}}};},\n      async getSession(){return {data:{session}};},\n      async signOut(){window.__mock.signOutCalls++;session=null;return {error:null};},\n      async signInWithPassword(){session={user:{id:'account-B'}};return {data:{session},error:null};},\n      async signUp(){session={user:{id:'account-B'}};return {data:{session},error:null};}\n    },\n    from(table){return {\n      select(){window.__mock.selectCalls++;return this;},order(){return this;},\n      then(resolve,reject){const promise=new Promise(done=>{if(holdReads)reads.push({table,resolve:done});else done({data:[],error:null});});return promise.then(resolve,reject);},\n      upsert(rows){window.__mock.upsertCalls++;if(holdUpserts)return new Promise(resolve=>upserts.push({table,rows,resolve}));return Promise.resolve({error:null});},\n      delete(){const filters=[];const builder={eq(column,value){filters.push([column,value]);return builder;},then(resolve,reject){const promise=new Promise(done=>{if(holdDeletes)deletes.push({table,filters,resolve:done});else done({error:null});});return promise.then(resolve,reject);}};return builder;}\n    };}\n  };}};\n})();" })
   );
   await page.goto('http://127.0.0.1:4173/sem-studio.html'+query);
 }
@@ -345,4 +345,24 @@ test('external Supabase sign-out clears the active account without deleting its 
   expect(state.key).toBe('semStudioV1');
   expect(state.accountA||'').toContain('EXTERNAL-SIGNOUT-LOCAL-A');
   expect(state.signOutVisible).toBe('none');
+});
+
+test('offline edits stay local and sync after the browser returns online', async ({ page, context }) => {
+  await openApp(page);
+  await page.waitForFunction(() => document.querySelector('#cloudStatus').textContent==='Cloud synced');
+  await context.setOffline(true);
+  await page.evaluate(() => {
+    data.episodes.push({id:'offline-recovery-a',title:'OFFLINE-RECOVERY-MARKER',category:'Education',language:'English',format:'9:16',status:'Draft',body:'Saved without a connection'});
+    window.offlineSavePromise=save();
+  });
+  await expect.poll(() => page.locator('#cloudStatus').textContent()).toContain('Offline');
+  const offline=await page.evaluate(() => ({
+    calls:window.__mock.upsertCalls,
+    stored:localStorage.getItem('semStudioV1:account-A')
+  }));
+  expect(offline.calls).toBe(0);
+  expect(offline.stored||'').toContain('OFFLINE-RECOVERY-MARKER');
+  await context.setOffline(false);
+  await expect.poll(() => page.locator('#cloudStatus').textContent()).toBe('Cloud synced');
+  await expect.poll(() => page.evaluate(() => window.__mock.upsertCalls)).toBe(3);
 });
