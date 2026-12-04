@@ -67,9 +67,13 @@ Supabase reported one applied migration:
 - Version: `20261130084254`
 - Name: `create_sem_studio_core_tables`
 
-The inspected `sem-development` repository branch did not contain a `supabase/` directory or a matching migration file. The live schema therefore has no matching migration source in that branch at this snapshot.
+The inspected `sem-development` repository branch did not contain a `supabase/` directory or a matching migration file. The exact SQL statement was recovered read-only from the applied migration-history row and restored on this review branch at:
 
-Before any schema evolution, capture and review the existing remote schema as a versioned migration, reconcile it with the live migration history, and verify a clean rebuild in a disposable environment. Do not push a guessed or reconstructed migration over the live project.
+`supabase/migrations/20261130084254_create_sem_studio_core_tables.sql`
+
+The restored file was compared with the recorded `statements[0]` value: the SQL content matches exactly after trimming the single leading newline stored by the migration runner. This is source-control recovery only; the migration was not reapplied and the live database was not changed.
+
+Before any future schema evolution, verify the restored migration against a clean disposable database and reconcile the repository's migration history with the remote history. Do not push a guessed or reconstructed migration over the live project.
 
 ## 6. Grants and exposed API context
 
