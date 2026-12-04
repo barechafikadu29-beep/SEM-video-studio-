@@ -4,16 +4,20 @@ on:
   push:
     branches:
       - sem-legacy-workspace-import-consent
+      - sem-cloud-sync-coalescing-fix
     paths:
       - "test-online/SEM-Studio-Online/index.html"
       - "teacher-assistant-mvp/sem-studio-account-storage-isolation.test.cjs"
+      - "teacher-assistant-mvp/sem-studio-sync-coalescing.test.cjs"
       - ".github/workflows/check-legacy-workspace-consent.yml"
   pull_request:
     branches:
       - sem-sync-merge-characterization-clean
+      - sem-legacy-workspace-import-consent
     paths:
       - "test-online/SEM-Studio-Online/index.html"
       - "teacher-assistant-mvp/sem-studio-account-storage-isolation.test.cjs"
+      - "teacher-assistant-mvp/sem-studio-sync-coalescing.test.cjs"
       - ".github/workflows/check-legacy-workspace-consent.yml"
 
 jobs:
@@ -27,3 +31,5 @@ jobs:
           node-version: 22
       - name: Test account-scoped legacy workspace migration
         run: node --test teacher-assistant-mvp/sem-studio-account-storage-isolation.test.cjs
+      - name: Test cloud sync coalescing and account switching
+        run: node --test teacher-assistant-mvp/sem-studio-sync-coalescing.test.cjs
