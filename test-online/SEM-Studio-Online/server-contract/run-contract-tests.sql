@@ -364,6 +364,11 @@ BEGIN
      NOT (SELECT proconfig @> ARRAY['search_path=""']::text[] FROM pg_catalog.pg_proc WHERE oid='private.sem_apply_sync_operation(jsonb)'::regprocedure) THEN
     RAISE EXCEPTION 'RPC search_path must be pinned to empty';
   END IF;
+  IF NOT has_schema_privilege('sem_sync_owner','extensions','USAGE') OR
+     has_schema_privilege('authenticated','extensions','USAGE') OR
+     has_schema_privilege('anon','extensions','USAGE') THEN
+    RAISE EXCEPTION 'extension schema usage is not restricted to the function owner';
+  END IF;
   IF has_function_privilege('anon','extensions.digest(bytea,text)','EXECUTE') OR has_function_privilege('authenticated','extensions.digest(bytea,text)','EXECUTE') THEN
     RAISE EXCEPTION 'client roles can execute internal fingerprint helper';
   END IF;
