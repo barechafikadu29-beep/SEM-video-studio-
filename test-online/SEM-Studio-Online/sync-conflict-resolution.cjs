@@ -79,6 +79,11 @@ function analyzeThreeWayConflict({ base, local, remote, mergeableFields = [], id
   const localChangedFields = keys.filter(key => fieldChanged(local, base, key));
   const remoteChangedFields = keys.filter(key => fieldChanged(remote, base, key));
 
+  const identityChanges = [...new Set([...localChangedFields, ...remoteChangedFields])].filter(key => identity.has(key));
+  if (identityChanges.length) {
+    return { status: 'conflict', localChangedFields, remoteChangedFields, conflicts: identityChanges.map(field => ({ field, reason: 'identity-field-changed' })) };
+  }
+
   if (!localChangedFields.length && !remoteChangedFields.length) {
     return { status: 'unchanged', localChangedFields, remoteChangedFields };
   }
