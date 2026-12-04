@@ -119,7 +119,7 @@ This is a testable proposal only. It is not a migration, schema commitment, or p
 
 A test-only PostgreSQL 16 environment now runs in GitHub Actions using a temporary service container. The prototype SQL is in `test-online/SEM-Studio-Online/server-contract/disposable-contract.sql`; sequential assertions are in `run-contract-tests.sql`; concurrent race checks are in `run-concurrency-tests.sh`; workflow: [SEM disposable PostgreSQL sync contract](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47325830990).
 
-Run [47326793623](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47326793623) passed both stages on the current prototype:
+Run [47327223570](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47327223570) passed both stages on the current prototype:
 - Sequential checks: owner derived from simulated `auth.uid()`, forged `account_id`/`user_id` ignored for ownership, applied/replayed idempotency, same-key/different-payload rejection, stale-revision conflict, revision advance, tombstone creation, anti-resurrection, owner partition isolation, anonymous EXECUTE denial, private-schema and direct-table privilege isolation, no public-schema CREATE for the function owner, strict non-negative integer revision validation, and server-side 2 MiB payload ceiling.
 - Concurrent checks: duplicate requests for the same operation serialize to one `applied` and one `replayed` receipt; distinct operations racing with the same expected revision produce exactly one winner and one revision conflict.
 - The workflow is repeatable in an ephemeral PostgreSQL 16 service container and does not connect to Supabase.
