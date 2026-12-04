@@ -36,6 +36,12 @@ GitHub Actions run #71 on commit `c17119c6e45edd0cc22408501feed4d578306961` comp
 - **12/12 real-browser tests passed** across Chromium, Firefox and WebKit.
 - The transaction-startup test uses a simulated `database.transaction()` exception. It does not yet test a real transaction abort after creation; quota exhaustion and storage eviction also remain unverified.
 
+GitHub Actions run #79 on commit `f0e103718860de823f1c9244539bd1dee1626442` completed successfully:
+- **19/19 unit tests passed**, including a regression test confirming that an IndexedDB transaction abort after startup rejects the caller.
+- **12/12 real-browser Playwright tests passed** across Chromium, Firefox and WebKit.
+- Browser installation, browser-only bundle build, unit tests and all browser tests passed.
+- The abort test asserts prompt rejection with an Error; it does not yet validate preservation of the browser's exact DOMException name/message. Quota exhaustion, actual storage eviction/private mode and malformed-record cases beyond current coverage remain unverified.
+
 A green run establishes only the behavior exercised by those tests. It does not prove production security, server transaction correctness, or resilience to every storage failure.
 
 ## Risks and required controls
