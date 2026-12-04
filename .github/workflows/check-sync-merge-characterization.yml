@@ -1,0 +1,29 @@
+name: Check SEM sync merge characterization
+
+on:
+  push:
+    branches:
+      - sem-sync-merge-characterization-tests
+    paths:
+      - "test-online/SEM-Studio-Online/index.html"
+      - "teacher-assistant-mvp/tests/sem-studio-sync-merge-characterization.test.cjs"
+      - ".github/workflows/check-sync-merge-characterization.yml"
+  pull_request:
+    branches:
+      - sem-development
+    paths:
+      - "test-online/SEM-Studio-Online/index.html"
+      - "teacher-assistant-mvp/tests/sem-studio-sync-merge-characterization.test.cjs"
+      - ".github/workflows/check-sync-merge-characterization.yml"
+
+jobs:
+  characterize-sync-merge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Characterize current sync merge behavior
+        run: node --test teacher-assistant-mvp/tests/sem-studio-sync-merge-characterization.test.cjs
