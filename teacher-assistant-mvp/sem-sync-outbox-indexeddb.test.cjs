@@ -219,3 +219,64 @@ test('acknowledgement rejects missing operation identity and unknown outcomes wi
   );
   assert.equal((await env.outbox.list('teacher-A')).length, 1);
 });
+
+test('fails closed when cryptographically secure randomness is unavailable', async t => {
+  const env = setup({ crypto: null, createLeaseToken: undefined });
+  t.after(() => env.outbox.close());
+  await env.outbox.enqueue(op());
+  await assert.rejects(
+    env.outbox.claimNext('teacher-A'),
+    /Cryptographically secure randomness is required/
+  );
+  const rows = await env.outbox.list('teacher-A');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].state, 'pending');
+});
+
+test('recovers corrupt in-flight lease metadata with a fresh token and diagnostic', async t => {
+  const env = setup();
+  t.after(() => env.outbox.close());
+  await env.outbox.enqueue(op());
+  const first = (await env.outbox.claimNext('teacher-A')).operation;
+  await env.outbox.close();
+
+  const openRequest = indexedDB.open(env.dbName, 1);
+  const database = await new Promise((resolve, reject) => {
+    openRequest.onsuccess = () => resolve(openRequest.result);
+    openRequest.onerror = () => reject(openRequest.error);
+  });
+  await new Promise((resolve, reject) => {
+    const tx = database.transaction('operations', 'readwrite');
+    const store = tx.objectStore('operations');
+    const get = store.get(['teacher-A', 'op-1']);
+    get.onsuccess = () => {
+      const row = get.result;
+      row.leaseUntil = 'not-a-date';
+      row.leaseToken = null;
+      store.put(row);
+    };
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+  database.close();
+
+  const recoveredOutbox = createIndexedDbOutbox({
+    indexedDB,
+    dbName: env.dbName,
+    now: () => '2026-12-04T06:00:00.000Z',
+    leaseMs: 1000,
+    createLeaseToken: () => 'fresh-recovery-token'
+  });
+  t.after(() => recoveredOutbox.close());
+  const recovered = (await recoveredOutbox.claimNext('teacher-A')).operation;
+  assert.equal(recovered.attempts, 2);
+  assert.equal(recovered.leaseToken, 'fresh-recovery-token');
+  assert.equal(recovered.leaseRecoveryReason, 'corrupt-lease-metadata');
+  assert.match(recovered.lastError, /corrupt-lease-metadata/);
+  const lateAck = await recoveredOutbox.acknowledge('teacher-A', 'op-1', first.leaseToken, {
+    operationId: 'op-1', accountId: 'teacher-A', recordId: 'script-1',
+    recordType: 'sem_scripts', revision: 4, outcome: 'applied', deleted: false
+  });
+  assert.deepEqual(lateAck, { acknowledged: false, reason: 'lease-mismatch' });
+});
