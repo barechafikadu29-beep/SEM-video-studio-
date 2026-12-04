@@ -366,3 +366,26 @@ test('offline edits stay local and sync after the browser returns online', async
   await expect.poll(() => page.locator('#cloudStatus').textContent()).toBe('Cloud synced');
   await expect.poll(() => page.evaluate(() => window.__mock.upsertCalls)).toBe(3);
 });
+
+test('a second edit made during an active sync is coalesced into a follow-up upload', async ({ page }) => {
+  await openApp(page);
+  await page.waitForFunction(() => document.querySelector('#cloudStatus').textContent==='Cloud synced');
+  await page.evaluate(() => {
+    window.__mock.setHoldUpserts(true);
+    data.episodes.push({id:'coalesce-first',title:'COALESCE-FIRST-MARKER',category:'Education',language:'English',format:'9:16',status:'Draft',body:'First write'});
+    window.firstSync=save();
+  });
+  await page.waitForFunction(() => window.__mock.upserts.length===1);
+  await page.evaluate(() => {
+    data.episodes.push({id:'coalesce-second',title:'COALESCE-SECOND-MARKER',category:'Education',language:'English',format:'9:16',status:'Draft',body:'Second write'});
+    window.secondSync=save();
+  });
+  expect(await page.evaluate(() => window.__mock.upserts.length)).toBe(1);
+  await page.evaluate(() => window.__mock.releaseUpserts());
+  await page.waitForFunction(() => window.__mock.upserts.length===1);
+  const followUp=await page.evaluate(() => window.__mock.upserts[0].rows.map(x=>x.title));
+  expect(followUp).toContain('COALESCE-FIRST-MARKER');
+  expect(followUp).toContain('COALESCE-SECOND-MARKER');
+  await page.evaluate(() => window.__mock.releaseUpserts());
+  await expect.poll(() => page.locator('#cloudStatus').textContent()).toBe('Cloud synced');
+});
