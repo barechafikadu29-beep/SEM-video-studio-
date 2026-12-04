@@ -54,9 +54,15 @@ function createIndexedDbOutbox(options = {}) {
   const leaseMs = options.leaseMs === undefined ? 60000 : options.leaseMs;
   const createLeaseToken = options.createLeaseToken || (() => {
     const cryptoObject = globalThis.crypto;
-    return cryptoObject && typeof cryptoObject.randomUUID === 'function'
-      ? cryptoObject.randomUUID()
-      : 'lease-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+    if (cryptoObject && typeof cryptoObject.randomUUID === 'function') {
+      return cryptoObject.randomUUID();
+    }
+    if (cryptoObject && typeof cryptoObject.getRandomValues === 'function') {
+      const bytes = new Uint8Array(32);
+      cryptoObject.getRandomValues(bytes);
+      return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+    throw new Error('Cryptographically secure randomness is required to create a lease token');
   });
   if (!Number.isFinite(leaseMs) || leaseMs < 1000) throw new TypeError('leaseMs must be at least 1000 milliseconds');
 
@@ -175,8 +181,20 @@ function createIndexedDbOutbox(options = {}) {
         const request = store.index('byAccount').getAll(accountId);
         request.onsuccess = () => {
           const candidate = request.result
+            .map(row => {
+              if (row.state !== 'in-flight') return row;
+              const expiry = Date.parse(row.leaseUntil);
+              const tokenValid = typeof row.leaseToken === 'string' && row.leaseToken.trim().length > 0;
+              if (!Number.isFinite(expiry) || !tokenValid) {
+                return { ...row, _leaseRecoveryReason: 'corrupt-lease-metadata' };
+              }
+              if (expiry <= nowMs) {
+                return { ...row, _leaseRecoveryReason: 'expired-lease' };
+              }
+              return row;
+            })
             .filter(row => row.state === 'pending' || row.state === 'retry' ||
-              (row.state === 'in-flight' && Number.isFinite(Date.parse(row.leaseUntil)) && Date.parse(row.leaseUntil) <= nowMs))
+              (row.state === 'in-flight' && Boolean(row._leaseRecoveryReason)))
             .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)) ||
               a.operationId.localeCompare(b.operationId))[0];
           if (!candidate) {
@@ -188,14 +206,20 @@ function createIndexedDbOutbox(options = {}) {
             fail(new Error('lease token must be a new, non-empty string'));
             return;
           }
+          const recoveryReason = candidate._leaseRecoveryReason || null;
           const claimed = {
             ...candidate,
+            _leaseRecoveryReason: undefined,
             state: 'in-flight',
             attempts: candidate.attempts + 1,
-            lastError: null,
+            lastError: recoveryReason
+              ? ('Lease recovery: ' + recoveryReason).slice(0, 500)
+              : null,
+            leaseRecoveryReason: recoveryReason,
             leaseToken,
             leaseUntil: new Date(nowMs + leaseMs).toISOString()
           };
+          delete claimed._leaseRecoveryReason;
           store.put(claimed);
           setResult({ operation: freezeSnapshot(cloneForStorage(claimed)) });
         };
@@ -224,12 +248,21 @@ function createIndexedDbOutbox(options = {}) {
           if (!Number.isFinite(leaseExpiry) || !Number.isFinite(currentTime) || leaseExpiry <= currentTime) {
             setResult({ acknowledged: false, reason: 'lease-expired' }); return;
           }
-          if (result.accountId !== item.accountId || result.recordId !== item.recordId ||
+          if (result.operationId !== item.operationId ||
+              result.accountId !== item.accountId ||
+              result.recordId !== item.recordId ||
               result.recordType !== item.recordType) {
             setResult({ acknowledged: false, reason: 'scope-mismatch' }); return;
           }
+          if (result.outcome !== 'applied' && result.outcome !== 'replayed') {
+            setResult({ acknowledged: false, reason: 'invalid-outcome' }); return;
+          }
           if (!Number.isSafeInteger(result.revision) || result.revision <= item.expectedRevision) {
             setResult({ acknowledged: false, reason: 'revision-not-advanced' }); return;
+          }
+          const expectedDeleted = item.type === 'delete';
+          if (typeof result.deleted !== 'boolean' || result.deleted !== expectedDeleted) {
+            setResult({ acknowledged: false, reason: 'result-type-mismatch' }); return;
           }
           store.delete([accountId, operationId]);
           setResult({ acknowledged: true, revision: result.revision });
