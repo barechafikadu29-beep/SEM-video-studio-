@@ -115,6 +115,16 @@ The transaction proof must cover two separate concurrency dimensions: duplicate 
 
 This is a testable proposal only. It is not a migration, schema commitment, or permission to create these tables in the linked live project.
 
+## 3D. Disposable PostgreSQL prototype — initial passing evidence
+
+A test-only PostgreSQL 16 environment now runs in GitHub Actions using a temporary service container. The prototype SQL is in `test-online/SEM-Studio-Online/server-contract/disposable-contract.sql`; sequential assertions are in `run-contract-tests.sql`; concurrent race checks are in `run-concurrency-tests.sh`; workflow: [SEM disposable PostgreSQL sync contract](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47325830990).
+
+Run [47325830990](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47325830990) passed both stages:
+- Sequential checks: owner derived from `auth.uid()`, forged `account_id`/`user_id` ignored for ownership, applied/replayed idempotency, same-key/different-payload rejection, stale-revision conflict, revision advance, tombstone creation, anti-resurrection, owner partition isolation, and anonymous EXECUTE denial.
+- Concurrent checks: duplicate requests for the same operation serialize to one `applied` and one `replayed` receipt; distinct operations racing with the same expected revision produce exactly one winner and one revision conflict.
+
+**Limits of this evidence:** the service is a clean PostgreSQL 16 container, not a Supabase branch. The prototype uses a simulated `auth.uid()` backed by a session setting and a generic JSONB record store. It does not yet exercise Supabase JWT verification, PostgREST schema exposure, the actual four SEM table shapes, current production RLS/grants/default privileges, migration/backfill, payload-field allowlists, or the application client. The prototype function is an architecture experiment only; do not deploy it or connect it to production. These remaining checks are required before selecting an RPC implementation.
+
 ## 4. Disposable-database test matrix
 
 | Area | Test | Expected result |
