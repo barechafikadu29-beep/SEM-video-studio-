@@ -284,6 +284,66 @@ BEGIN
   END IF;
 END;
 $backfill_test$;
+
+-- Exercise update and delete branches for the remaining three record types.
+DO $other_record_mutations$
+DECLARE
+  v_result jsonb;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
+
+  v_result := public.sem_apply_sync_operation(jsonb_build_object(
+    'operation_id','aaaaaaaa-0000-4000-8000-000000000004',
+    'record_id','aaaaaaaa-0000-4000-8000-000000000011',
+    'record_type','sem_content_plans','operation_type','upsert','expected_revision',1,
+    'payload',jsonb_build_object('title','Weekly plan revised','platform',null,'language','English','planned_date','2026-12-06','status','scheduled','notes','revised')
+  ));
+  IF (v_result->>'revision')::int <> 2 THEN RAISE EXCEPTION 'content plan update did not advance revision'; END IF;
+
+  v_result := public.sem_apply_sync_operation(jsonb_build_object(
+    'operation_id','aaaaaaaa-0000-4000-8000-000000000005',
+    'record_id','aaaaaaaa-0000-4000-8000-000000000012',
+    'record_type','sem_media_assets','operation_type','upsert','expected_revision',1,
+    'payload',jsonb_build_object('title','Lesson image revised','media_type','image','language','English','file_url',null,'notes','revised')
+  ));
+  IF (v_result->>'revision')::int <> 2 THEN RAISE EXCEPTION 'media asset update did not advance revision'; END IF;
+
+  v_result := public.sem_apply_sync_operation(jsonb_build_object(
+    'operation_id','aaaaaaaa-0000-4000-8000-000000000006',
+    'record_id','aaaaaaaa-0000-4000-8000-000000000013',
+    'record_type','sem_approval_items','operation_type','upsert','expected_revision',1,
+    'payload',jsonb_build_object('title','Review lesson revised','content_type',null,'language','English','status','Approved','scheduled_for','2026-12-06T10:00:00Z','notes','approved')
+  ));
+  IF (v_result->>'revision')::int <> 2 THEN RAISE EXCEPTION 'approval item update did not advance revision'; END IF;
+
+  v_result := public.sem_apply_sync_operation(jsonb_build_object(
+    'operation_id','aaaaaaaa-0000-4000-8000-000000000007',
+    'record_id','aaaaaaaa-0000-4000-8000-000000000011',
+    'record_type','sem_content_plans','operation_type','delete','expected_revision',2,'payload',null
+  ));
+  IF (v_result->>'revision')::int <> 3 OR (v_result->>'deleted')::boolean IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'content plan delete/tombstone failed';
+  END IF;
+
+  v_result := public.sem_apply_sync_operation(jsonb_build_object(
+    'operation_id','aaaaaaaa-0000-4000-8000-000000000008',
+    'record_id','aaaaaaaa-0000-4000-8000-000000000012',
+    'record_type','sem_media_assets','operation_type','delete','expected_revision',2,'payload',null
+  ));
+  IF (v_result->>'revision')::int <> 3 OR (v_result->>'deleted')::boolean IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'media asset delete/tombstone failed';
+  END IF;
+
+  v_result := public.sem_apply_sync_operation(jsonb_build_object(
+    'operation_id','aaaaaaaa-0000-4000-8000-000000000009',
+    'record_id','aaaaaaaa-0000-4000-8000-000000000013',
+    'record_type','sem_approval_items','operation_type','delete','expected_revision',2,'payload',null
+  ));
+  IF (v_result->>'revision')::int <> 3 OR (v_result->>'deleted')::boolean IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'approval item delete/tombstone failed';
+  END IF;
+END;
+$other_record_mutations$;
 RESET ROLE;
 
 -- Anonymous must not have EXECUTE on the public RPC.
@@ -411,7 +471,17 @@ BEGIN
   IF (SELECT title FROM public.sem_scripts WHERE id='dddddddd-dddd-4ddd-8ddd-dddddddddddd') <> 'Backfilled record updated' THEN
     RAISE EXCEPTION 'backfilled legacy row was not updated';
   END IF;
-  IF (SELECT count(*) FROM private.sem_sync_operation_receipts WHERE user_id=v_a) <> 7 THEN
+  IF EXISTS (SELECT 1 FROM public.sem_content_plans WHERE id='aaaaaaaa-0000-4000-8000-000000000011') OR
+     EXISTS (SELECT 1 FROM public.sem_media_assets WHERE id='aaaaaaaa-0000-4000-8000-000000000012') OR
+     EXISTS (SELECT 1 FROM public.sem_approval_items WHERE id='aaaaaaaa-0000-4000-8000-000000000013') THEN
+    RAISE EXCEPTION 'a deleted SEM record remains in its public table';
+  END IF;
+  IF NOT (SELECT deleted AND revision=3 FROM private.sem_sync_record_state WHERE user_id=v_a AND record_type='sem_content_plans' AND record_id='aaaaaaaa-0000-4000-8000-000000000011') OR
+     NOT (SELECT deleted AND revision=3 FROM private.sem_sync_record_state WHERE user_id=v_a AND record_type='sem_media_assets' AND record_id='aaaaaaaa-0000-4000-8000-000000000012') OR
+     NOT (SELECT deleted AND revision=3 FROM private.sem_sync_record_state WHERE user_id=v_a AND record_type='sem_approval_items' AND record_id='aaaaaaaa-0000-4000-8000-000000000013') THEN
+    RAISE EXCEPTION 'a non-script SEM tombstone is missing or has wrong revision';
+  END IF;
+  IF (SELECT count(*) FROM private.sem_sync_operation_receipts WHERE user_id=v_a) <> 13 THEN
     RAISE EXCEPTION 'failed operation unexpectedly left a receipt';
   END IF;
 END;
