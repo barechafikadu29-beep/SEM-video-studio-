@@ -429,3 +429,58 @@ test('rejects when an IndexedDB transaction aborts after it starts', async t => 
   await assert.rejects(outbox.list('teacher-A'), error => error instanceof Error,
     'an abort after transaction startup must reject with an Error');
 });
+
+
+test('surfaces quota-exceeded storage failures without losing the caller error', async t => {
+  const dbName = 'sem-outbox-quota-' + (++dbCounter);
+  const quotaIndexedDB = {
+    open(name, version) {
+      const request = indexedDB.open(name, version);
+      return new Proxy(request, {
+        get(target, property) {
+          if (property === 'result') {
+            const database = target.result;
+            return new Proxy(database, {
+              get(dbTarget, dbProperty) {
+                if (dbProperty === 'transaction') {
+                  return (...args) => {
+                    const tx = dbTarget.transaction(...args);
+                    return new Proxy(tx, {
+                      get(txTarget, txProperty) {
+                        if (txProperty === 'objectStore') {
+                          return storeName => {
+                            const store = txTarget.objectStore(storeName);
+                            return new Proxy(store, {
+                              get(storeTarget, storeProperty) {
+                                if (storeProperty === 'add') {
+                                  return () => { throw new DOMException('simulated storage quota reached', 'QuotaExceededError'); };
+                                }
+                                const value = Reflect.get(storeTarget, storeProperty, storeTarget);
+                                return typeof value === 'function' ? value.bind(storeTarget) : value;
+                              }
+                            });
+                          };
+                        }
+                        const value = Reflect.get(txTarget, txProperty, txTarget);
+                        return typeof value === 'function' ? value.bind(txTarget) : value;
+                      }
+                    });
+                  };
+                }
+                const value = Reflect.get(dbTarget, dbProperty, dbTarget);
+                return typeof value === 'function' ? value.bind(dbTarget) : value;
+              }
+            });
+          }
+          const value = Reflect.get(target, property, target);
+          return typeof value === 'function' ? value.bind(target) : value;
+        }
+      });
+    }
+  };
+  const outbox = createIndexedDbOutbox({ indexedDB: quotaIndexedDB, dbName });
+  t.after(() => outbox.close());
+  await assert.rejects(outbox.enqueue(op()), error =>
+    error && error.name === 'QuotaExceededError' && /quota reached/.test(error.message),
+    'quota exhaustion must reject enqueue with the original storage error');
+});
