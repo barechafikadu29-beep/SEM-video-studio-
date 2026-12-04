@@ -8,15 +8,16 @@ let dbCounter = 0;
 function setup(options = {}) {
   let clock = Date.parse('2026-12-04T06:00:00.000Z');
   let leaseCounter = 0;
+  const dbName = 'sem-outbox-test-' + (++dbCounter);
   const outbox = createIndexedDbOutbox({
     indexedDB,
-    dbName: 'sem-outbox-test-' + (++dbCounter),
+    dbName,
     now: () => new Date(clock).toISOString(),
     leaseMs: 1000,
     createLeaseToken: () => 'lease-' + (++leaseCounter),
     ...options
   });
-  return { outbox, advance(ms) { clock += ms; }, get leaseCount() { return leaseCounter; } };
+  return { outbox, dbName, advance(ms) { clock += ms; }, get leaseCount() { return leaseCounter; } };
 }
 const op = (overrides = {}) => ({
   operationId: 'op-1',
@@ -33,7 +34,7 @@ test('persists immutable queued work across close and reopen', async t => {
   t.after(() => env.outbox.close());
   await env.outbox.enqueue(op());
   await env.outbox.close();
-  const reopened = createIndexedDbOutbox({ indexedDB, dbName: 'sem-outbox-test-1' });
+  const reopened = createIndexedDbOutbox({ indexedDB, dbName: env.dbName });
   t.after(() => reopened.close());
   const rows = await reopened.list('teacher-A');
   assert.equal(rows.length, 1);
@@ -83,12 +84,16 @@ test('expired in-flight lease is recovered after restart and old lease cannot ac
   env.advance(1500);
   const reopened = createIndexedDbOutbox({
     indexedDB,
-    dbName: 'sem-outbox-test-5',
+    dbName: env.dbName,
     now: () => new Date(Date.parse('2026-12-04T06:00:00.000Z') + 1500).toISOString(),
     leaseMs: 1000,
     createLeaseToken: () => 'recovered-lease'
   });
   t.after(() => reopened.close());
+  const expired = await reopened.acknowledge('teacher-A', 'op-1', first.leaseToken, {
+    accountId: 'teacher-A', recordId: 'script-1', revision: 4
+  });
+  assert.deepEqual(expired, { acknowledged: false, reason: 'lease-expired' });
   const recovered = (await reopened.claimNext('teacher-A')).operation;
   assert.equal(recovered.attempts, 2);
   assert.equal(recovered.leaseToken, 'recovered-lease');
@@ -112,10 +117,10 @@ test('retry and blocked outcomes are durable and only retry can be claimed', asy
   const retry = await env.outbox.fail('teacher-A', first.operationId, first.leaseToken, 'offline');
   assert.equal(retry.operation.state, 'retry');
   const second = (await env.outbox.claimNext('teacher-A')).operation;
+  assert.equal(second.operationId, 'op-1');
   const blocked = await env.outbox.fail('teacher-A', second.operationId, second.leaseToken, 'permission denied', { blocked: true });
   assert.equal(blocked.operation.state, 'blocked');
   const next = (await env.outbox.claimNext('teacher-A')).operation;
-  assert.equal(next.operationId, 'op-1');
-  assert.equal(next.expectedRevision, 3);
-  assert.equal(next.attempts, 2);
+  assert.equal(next.operationId, 'op-2');
+  assert.equal((await env.outbox.claimNext('teacher-A')).operation, null);
 });
