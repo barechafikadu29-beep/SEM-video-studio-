@@ -101,7 +101,8 @@ async function startAuth(){
   const importLegacy=hasUnclaimedLegacyWorkspace(currentUser.id)&&confirm('An older SEM Studio workspace is saved on this device but is not linked to an account. Import it into this signed-in account? Choose Cancel to start a separate workspace and archive the old data privately for this account; you can export it later from Settings.');
   activateUserStorage(currentUser.id,importLegacy);updateLegacyExportControl();
   document.getElementById('authGate').style.display='none';document.getElementById('signOutBtn').style.display='inline-block';
-  try{await loadCloud()}catch(e){let activeToken=null;try{activeToken=sessionFence.capture()}catch(ignore){}if(activeToken&&sessionFence.isCurrent(activeToken)){setCloud('Connection error');document.getElementById('authMessage').textContent=e.message||'Could not load cloud data.'}}
+  const authToken=sessionFence.capture();
+  try{await loadCloud()}catch(e){if(sessionFence.isCurrent(authToken)){setCloud('Connection error');document.getElementById('authMessage').textContent=e.message||'Could not load cloud data.'}}
  }else{
   let active=null;try{active=sessionFence.capture()}catch(e){}
   if(active)await sessionFence.pauseAndDrain();
