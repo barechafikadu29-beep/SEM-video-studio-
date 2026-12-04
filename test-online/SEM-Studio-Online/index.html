@@ -56,14 +56,17 @@ async function syncCurrentData(){
  syncRequested=false;
  let token;try{token=sessionFence.capture()}catch(e){return}
  const user=currentUser,storageKey=activeStorageKey;
+ // Normalize legacy/local IDs on the live workspace before taking the immutable
+ // upload snapshot. Normalizing only the clone leaves stale IDs in memory and
+ // can make cloud reconciliation merge the same item twice.
+ for(const collection of [data.episodes,data.plans,data.media]){
+  for(const row of collection)if(!isUuid(row.id))row.id=uuid();
+ }
  const snapshot=JSON.parse(JSON.stringify(data));
  syncBusy=true;
  try{
   await sessionFence.run(token,async()=>{
    if(sessionFence.isCurrent(token))setCloud('Saving…');
-   for(const e of snapshot.episodes)if(!isUuid(e.id))e.id=uuid();
-   for(const p of snapshot.plans)if(!isUuid(p.id))p.id=uuid();
-   for(const m of snapshot.media)if(!isUuid(m.id))m.id=uuid();
    localStorage.setItem(storageKey,JSON.stringify(snapshot));
    const scripts=snapshot.episodes.map(e=>({id:e.id,user_id:user.id,title:e.title,category:e.category||null,language:e.language||'English',format:e.format||'9:16',script_text:e.body||'',status:e.status||'Draft',updated_at:new Date().toISOString()}));
    const plans=snapshot.plans.map(p=>({id:p.id,user_id:user.id,title:p.title,platform:p.platform||null,language:p.language||null,planned_date:p.date||null,status:p.status||'Idea',notes:p.notes||''}));
