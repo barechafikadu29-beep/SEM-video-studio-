@@ -14,6 +14,7 @@ GitHub Actions run #34 on commit `61cf7b927bb032db81136231e79a95844439e2e7` comp
 - Real-browser IndexedDB workflow step passed.
 - Browser coverage in run #34 includes two-tab claim contention, closed-tab lease expiry/reclaim and stale-ack rejection, and page-reload persistence without duplicate enqueue.
 - A later hardening commit changes blocked database-upgrade handling so the open request remains pending until the old connection closes. A real-browser blocked-upgrade test has been added; its CI result is pending and must not be treated as passed.
+- The payload size guard and a boundary test were added, and the workflow path filters now include the pure core module so core changes trigger CI.
 
 A green run establishes only the behavior exercised by those tests. It does not prove production security, all-browser compatibility, server transaction correctness, or resilience to every storage failure.
 
@@ -28,7 +29,7 @@ A green run establishes only the behavior exercised by those tests. It does not 
 | R5 | IndexedDB eviction, user clearing data, private mode, quota exhaustion, corruption | High for unsynced work | Surface unsynced status and export/retry guidance; catch quota/abort/open failures; request persistent storage only where justified; never promise offline queue is permanent. |
 | R6 | Browser upgrades/versionchange/blocked connections | Medium | Test upgrade with two open tabs, close/reopen lifecycle and blocked-upgrade recovery across Chromium, Firefox and WebKit. |
 | R7 | Malformed or stale acknowledgement deletes valid work | High | Keep strict response validation; verify server receipt and revision; add tests for missing/extra/mistyped fields, stale response, replay and delete/upsert mismatches. |
-| R8 | Poisoned or oversized payload exhausts storage or attacks server | High | Enforce JSON-only values, depth/size limits, field allowlists and per-record validation on client and server; test boundary sizes and invalid types. |
+| R8 | Poisoned or oversized payload exhausts storage or attacks server | High | Client core now rejects serialized upsert payloads above 2 MiB and validates JSON-only values/depth; server must independently enforce stricter per-record schema, field and size limits; test boundary sizes and invalid types. |
 | R9 | Old client sends operations after logout/account switch | High | Before sending, compare active authenticated user ID with queued account scope; pause mismatched queue; server always authorizes from session; define logout retention/purge UX. |
 | R10 | CI gives false confidence from one browser and small test set | Medium | Add Firefox/WebKit, failure-injection, upgrade, quota and reload/close scenarios; pin dependencies and review dependency changes. |
 
@@ -40,6 +41,7 @@ A green run establishes only the behavior exercised by those tests. It does not 
 - Browser wall-clock timestamps are not a trusted distributed clock. Server compare-and-swap and idempotency must decide correctness.
 - The allowlist of record types is useful defense-in-depth, but server-side table/field allowlists remain mandatory.
 - The current Playwright workflow runs Chromium only. Cross-browser and quota/eviction behavior remain unverified.
+- A 2 MiB serialized upsert payload ceiling is enforced in the pure core. Server-side limits are still required; this ceiling is not a substitute for schema validation.
 - IndexedDB `blocked` is a non-terminal upgrade notification. The adapter now waits for the request to complete and exposes an optional notification callback; the new blocked-upgrade regression test is awaiting CI.
 
 ## Release gates (must all pass before live integration)
