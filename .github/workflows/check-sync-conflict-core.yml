@@ -1,0 +1,31 @@
+name: Check SEM sync conflict core
+
+on:
+  push:
+    branches:
+      - sem-sync-conflict-core-clean
+    paths:
+      - "test-online/SEM-Studio-Online/sync-conflict-core.cjs"
+      - "teacher-assistant-mvp/sem-sync-conflict-core.test.cjs"
+      - "docs/SEM-SYNC-CONFLICT-CORE-PROTOTYPE.md"
+      - ".github/workflows/check-sync-conflict-core.yml"
+  pull_request:
+    branches:
+      - sem-legacy-workspace-import-consent
+    paths:
+      - "test-online/SEM-Studio-Online/sync-conflict-core.cjs"
+      - "teacher-assistant-mvp/sem-sync-conflict-core.test.cjs"
+      - "docs/SEM-SYNC-CONFLICT-CORE-PROTOTYPE.md"
+      - ".github/workflows/check-sync-conflict-core.yml"
+
+jobs:
+  test-sync-conflict-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test conflict decision contract
+        run: node --test teacher-assistant-mvp/sem-sync-conflict-core.test.cjs
