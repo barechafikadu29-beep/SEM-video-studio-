@@ -87,3 +87,15 @@ The updated file was fetched again from GitHub and the expected changes were ver
 - Keep private portraits, student photos, voice recordings and school records out of the public repository unless explicitly authorized.
 - Do not describe planned capabilities as implemented.
 - Preserve existing records and use backups plus reversible changes before schema or import changes.
+
+## Additional sync review finding — 2026-12-04
+
+A follow-up source review identified a remaining offline-edit conflict risk in `test-online/SEM-Studio-Online/index.html`:
+
+- `loadCloud()` inserts remote records into a map first, then adds local records only when their IDs are absent.
+- If a local offline edit and a cloud record share the same ID, the remote record wins without comparing modification timestamps or revisions.
+- The local edit can therefore be replaced during the next cloud load.
+- The current client sends `updated_at` for script upserts but does not compare revisions during merge; the reviewed plan and media table schemas do not list a common `updated_at` field.
+- The current merge-by-ID must not be described as conflict-safe offline synchronization.
+
+This finding is documented with a phased remediation and test plan in [SEM Studio Sync Conflict and Recovery Plan](SEM-STUDIO-SYNC-CONFLICT-AND-RECOVERY-PLAN.md). No data or schema changes were made during this review. Preserve existing records and demonstrate the behavior only with disposable test accounts before implementing a migration.
