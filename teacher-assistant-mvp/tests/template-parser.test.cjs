@@ -321,7 +321,7 @@ test('requires explicit teacher review before template approval and invalidates 
   assert.match(html,/f\.type=select\.value;if\(f\.type==='Section heading'\)f\.required=false;if\(f\.type==='Table \(repeatable rows\)'/);
   assert.match(html,/f\.required=cb\.checked;invalidateStructureReview\(\);updateReviewSummary\(\)/);
   assert.match(html,/Please review the original format and all detected fields before confirming/);
-  assert.match(html,/sections • .* required • .* optional/);
+  assert.match(html,/sections \(.*\) • .* required • .* optional/);
 });
 
 
