@@ -116,6 +116,23 @@ DECLARE
   v_b uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   v_record uuid := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 BEGIN
+  IF has_schema_privilege('authenticated','private','USAGE') OR has_schema_privilege('anon','private','USAGE') THEN
+    RAISE EXCEPTION 'client roles can access private schema';
+  END IF;
+  IF has_table_privilege('authenticated','private.sem_sync_records','SELECT') OR
+     has_table_privilege('authenticated','private.sem_sync_records','INSERT') OR
+     has_table_privilege('anon','private.sem_sync_records','SELECT') THEN
+    RAISE EXCEPTION 'client roles have direct access to private record storage';
+  END IF;
+  IF has_schema_privilege('sem_sync_owner','public','CREATE') THEN
+    RAISE EXCEPTION 'function owner retained CREATE on public schema';
+  END IF;
+  IF has_function_privilege('anon','public.sem_apply_sync_operation(jsonb)','EXECUTE') THEN
+    RAISE EXCEPTION 'anon retained RPC EXECUTE';
+  END IF;
+  IF NOT has_function_privilege('authenticated','public.sem_apply_sync_operation(jsonb)','EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated lacks intended RPC EXECUTE';
+  END IF;
   IF (SELECT revision FROM private.sem_sync_record_state WHERE user_id=v_a AND record_type='sem_scripts' AND record_id=v_record) <> 3 THEN
     RAISE EXCEPTION 'A tombstone revision mismatch';
   END IF;
