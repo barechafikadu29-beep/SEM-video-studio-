@@ -61,3 +61,7 @@ PGPASSWORD=... PGHOST=localhost PGUSER=postgres PGDATABASE=sem_contract_test bas
 ## Latest CI evidence (2026-12-04)
 
 [Run 47332699797](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/47332699797) passed on PostgreSQL 17.12. The job completed both the sequential contract assertions and independent-session concurrent idempotency/CAS race tests. This validates the disposable candidate harness only; it does not validate Supabase JWT verification, PostgREST RPC dispatch, production grants/default privileges, production data backfill, or the application's full real payloads. Keep this SQL test-only and do not deploy it.
+
+## Latest exact-HEAD CI rerun (2026-12-04)
+
+On commit `e0ce9019eb417291cc6b572f2353ed3cc7597634`, the PostgreSQL 17 disposable contract [47336355794](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47336355794), outbox core [47336355829](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47336355829), session fence [47336355806](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47336355806), and IndexedDB unit plus Chromium/Firefox/WebKit browser suite [47336355857](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47336355857) all completed successfully. This evidence applies to the isolated prototype only and does not validate real Supabase JWT/PostgREST behavior or authorize deployment.
