@@ -423,6 +423,7 @@ test('legacy record IDs are normalized in live memory and local storage for ever
     data.media.push({id:'legacy-media-id',title:'Legacy media ID test',url:'',language:'English',type:'Video',notes:'Regression'});
     window.legacyIdSave=save();
   });
+  await page.evaluate(() => window.legacyIdSave);
   await expect.poll(() => page.locator('#cloudStatus').textContent()).toBe('Cloud synced');
   const state=await page.evaluate(() => {
     const stored=JSON.parse(localStorage.getItem('semStudioV1:account-A')||'{}');
