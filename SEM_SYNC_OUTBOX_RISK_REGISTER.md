@@ -173,3 +173,8 @@ The pure outbox core now requires the server acknowledgement's `deleted` boolean
 ## Explicit stale-upsert anti-resurrection test (2026-12-04)
 
 The disposable PostgreSQL contract now includes a regression test that deletes a content-plan row, confirms the server advances its revision and retains a tombstone, then submits an upsert at the tombstone's current revision using a different operation ID. The upsert must fail with the tombstoned-record error. This complements revision-CAS checks: even a caller that guesses or learns the latest revision cannot recreate a deleted record through ordinary upsert. The test remains disposable-only; it is not a live Supabase migration or evidence of production integration.
+
+
+## Idempotent delete replay after lost acknowledgement (2026-12-04)
+
+Added a disposable PostgreSQL regression assertion that repeats the exact same delete operation ID and immutable request after the first delete has committed. The server must return the original receipt as `outcome=replayed`, with the original tombstone revision and `deleted=true`, rather than executing another mutation or returning an ambiguous result. This models a client that successfully sent a delete but lost the network response before acknowledging/removing its local outbox item. The test is not evidence of a live Supabase deployment.
