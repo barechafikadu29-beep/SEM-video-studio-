@@ -178,3 +178,8 @@ The disposable PostgreSQL contract now includes a regression test that deletes a
 ## Idempotent delete replay after lost acknowledgement (2026-12-04)
 
 Added a disposable PostgreSQL regression assertion that repeats the exact same delete operation ID and immutable request after the first delete has committed. The server must return the original receipt as `outcome=replayed`, with the original tombstone revision and `deleted=true`, rather than executing another mutation or returning an ambiguous result. This models a client that successfully sent a delete but lost the network response before acknowledging/removing its local outbox item. The test is not evidence of a live Supabase deployment.
+
+
+## Full-snapshot payload integration gate (2026-12-04)
+
+Review of the disposable PostgreSQL upsert mapping identified an important data-loss hazard if a future client sends partial objects: the candidate currently replaces all mapped columns, so omitted nullable values become NULL and omitted non-null fields fall back to defaults. It is not a patch API. Before integration, either normalize every upsert into a complete per-table snapshot (including explicit nulls/defaults) and test that single-field edits preserve unrelated fields, or redesign and test explicit patch semantics. Actual app payloads and legacy localStorage shapes have not yet been captured and reconciled. This remains an open release gate; no app sync path was changed.
