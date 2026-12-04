@@ -7,9 +7,12 @@ const assert = require('node:assert/strict');
 const appPath = path.join(__dirname, '..', 'test-online', 'SEM-Studio-Online', 'index.html');
 const html = fs.readFileSync(appPath, 'utf8');
 
-function loadActivateUserStorage() {
-  const match = html.match(/function activateUserStorage\(userId\)\{([\s\S]*?)\}\nasync function save\(\)/);
-  assert.ok(match, 'the application activateUserStorage function must exist');
+function loadStorageHelpers() {
+  const legacyMatch = html.match(/function hasUnclaimedLegacyWorkspace\(userId\)\{([\s\S]*?)\}\nfunction activateUserStorage/);
+  const activateMatch = html.match(/function activateUserStorage\(userId,importLegacy=false\)\{([\s\S]*?)\}\nasync function save\(\)/);
+  assert.ok(legacyMatch, 'the application legacy-workspace detector must exist');
+  assert.ok(activateMatch, 'the application activateUserStorage function must exist');
+
   const storage = new Map();
   const localStorage = {
     getItem(key) { return storage.has(key) ? storage.get(key) : null; },
@@ -28,32 +31,61 @@ function loadActivateUserStorage() {
     activeStorageKey: 'semStudioV1',
     localStorage
   };
-  const activate = vm.runInNewContext(
-    'function activateUserStorage(userId){' + match[1] + '}\nactivateUserStorage',
+  const helpers = vm.runInNewContext(
+    'function hasUnclaimedLegacyWorkspace(userId){' + legacyMatch[1] + '}\n' +
+    'function activateUserStorage(userId,importLegacy=false){' + activateMatch[1] + '}\n' +
+    '({hasUnclaimedLegacyWorkspace,activateUserStorage})',
     context
   );
-  return { activate, context, storage, seed };
+  return { ...helpers, context, storage, seed };
 }
 
-test('first signed-in account adopts unowned legacy browser data', () => {
-  const { activate, context, storage } = loadActivateUserStorage();
+test('declining legacy import starts a fresh account workspace and archives old data privately', () => {
+  const { activateUserStorage, context, storage, seed } = loadStorageHelpers();
   const legacy = { episodes: [{ id: 'legacy-1', title: 'Old local draft' }], plans: [], media: [] };
   storage.set('semStudioV1', JSON.stringify(legacy));
 
-  activate('user-A');
+  activateUserStorage('user-A', false);
+
+  assert.deepEqual(JSON.parse(JSON.stringify(context.data)), seed);
+  assert.equal(storage.get('semStudioV1:owner'), undefined);
+  assert.equal(storage.get('semStudioV1'), undefined);
+  assert.deepEqual(JSON.parse(storage.get('semStudioV1:legacyArchive:user-A')), legacy);
+  assert.deepEqual(JSON.parse(storage.get('semStudioV1:user-A')), seed);
+});
+
+test('explicit consent imports valid legacy data and records its account owner', () => {
+  const { activateUserStorage, context, storage } = loadStorageHelpers();
+  const legacy = { episodes: [{ id: 'legacy-2', title: 'User-approved draft' }], plans: [], media: [] };
+  storage.set('semStudioV1', JSON.stringify(legacy));
+
+  activateUserStorage('user-A', true);
 
   assert.deepEqual(JSON.parse(JSON.stringify(context.data)), legacy);
   assert.equal(storage.get('semStudioV1:owner'), 'user-A');
   assert.deepEqual(JSON.parse(storage.get('semStudioV1:user-A')), legacy);
+  assert.equal(storage.get('semStudioV1:legacyArchive:user-A'), undefined);
+});
+
+test('invalid legacy data is preserved in the account archive instead of being claimed', () => {
+  const { activateUserStorage, context, storage, seed } = loadStorageHelpers();
+  const invalid = '{broken legacy JSON';
+  storage.set('semStudioV1', invalid);
+
+  activateUserStorage('user-A', true);
+
+  assert.deepEqual(JSON.parse(JSON.stringify(context.data)), seed);
+  assert.equal(storage.get('semStudioV1:owner'), undefined);
+  assert.equal(storage.get('semStudioV1:legacyArchive:user-A'), invalid);
 });
 
 test('a second account receives its own seed workspace, not the first account local data', () => {
-  const { activate, context, storage, seed } = loadActivateUserStorage();
+  const { activateUserStorage, context, storage, seed } = loadStorageHelpers();
   const accountA = { episodes: [{ id: 'a-1', title: 'Private A draft' }], plans: [], media: [] };
   storage.set('semStudioV1:owner', 'user-A');
   storage.set('semStudioV1:user-A', JSON.stringify(accountA));
 
-  activate('user-B');
+  activateUserStorage('user-B', false);
 
   assert.deepEqual(JSON.parse(JSON.stringify(context.data)), seed);
   assert.deepEqual(JSON.parse(storage.get('semStudioV1:user-B')), seed);
@@ -61,27 +93,32 @@ test('a second account receives its own seed workspace, not the first account lo
 });
 
 test('returning to the first account restores its own scoped workspace', () => {
-  const { activate, context, storage } = loadActivateUserStorage();
+  const { activateUserStorage, context, storage } = loadStorageHelpers();
   const accountA = { episodes: [{ id: 'a-1', title: 'Private A draft' }], plans: [], media: [] };
   const accountB = { episodes: [{ id: 'b-1', title: 'Private B draft' }], plans: [], media: [] };
   storage.set('semStudioV1:owner', 'user-A');
   storage.set('semStudioV1:user-A', JSON.stringify(accountA));
   storage.set('semStudioV1:user-B', JSON.stringify(accountB));
 
-  activate('user-B');
+  activateUserStorage('user-B', false);
   assert.deepEqual(JSON.parse(JSON.stringify(context.data)), accountB);
 
-  activate('user-A');
+  activateUserStorage('user-A', false);
   assert.deepEqual(JSON.parse(JSON.stringify(context.data)), accountA);
 });
 
-test('legacy-data adoption is automatic when no owner marker exists', () => {
-  const { activate, context, storage } = loadActivateUserStorage();
-  const legacy = { episodes: [{ id: 'legacy-2', title: 'Unclaimed device draft' }], plans: [], media: [] };
-  storage.set('semStudioV1', JSON.stringify(legacy));
+test('unclaimed legacy detector only offers import before a user workspace exists', () => {
+  const { hasUnclaimedLegacyWorkspace, activateUserStorage, storage } = loadStorageHelpers();
+  storage.set('semStudioV1', JSON.stringify({ episodes: [], plans: [], media: [] }));
 
-  activate('first-login-user');
+  assert.equal(hasUnclaimedLegacyWorkspace('user-A'), true);
+  activateUserStorage('user-A', false);
+  assert.equal(hasUnclaimedLegacyWorkspace('user-A'), false);
+  assert.equal(hasUnclaimedLegacyWorkspace('user-B'), false);
+});
 
-  assert.deepEqual(JSON.parse(JSON.stringify(context.data)), legacy);
-  assert.equal(storage.get('semStudioV1:owner'), 'first-login-user');
+test('the sign-in flow asks before legacy adoption and provides an account-scoped export', () => {
+  assert.match(html, /hasUnclaimedLegacyWorkspace\(currentUser\.id\)&&confirm\(/);
+  assert.match(html, /id="legacyExportBtn"/);
+  assert.match(html, /localStorage\.getItem\(KEY\+':legacyArchive:'\+currentUser\.id\)/);
 });

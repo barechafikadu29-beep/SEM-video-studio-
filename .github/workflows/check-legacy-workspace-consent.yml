@@ -1,0 +1,29 @@
+name: Check SEM legacy workspace import consent
+
+on:
+  push:
+    branches:
+      - sem-legacy-workspace-import-consent
+    paths:
+      - "test-online/SEM-Studio-Online/index.html"
+      - "teacher-assistant-mvp/sem-studio-account-storage-isolation.test.cjs"
+      - ".github/workflows/check-legacy-workspace-consent.yml"
+  pull_request:
+    branches:
+      - sem-sync-merge-characterization-clean
+    paths:
+      - "test-online/SEM-Studio-Online/index.html"
+      - "teacher-assistant-mvp/sem-studio-account-storage-isolation.test.cjs"
+      - ".github/workflows/check-legacy-workspace-consent.yml"
+
+jobs:
+  test-legacy-workspace-consent:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test account-scoped legacy workspace migration
+        run: node --test teacher-assistant-mvp/sem-studio-account-storage-isolation.test.cjs
