@@ -293,14 +293,13 @@ test('rejects payloads larger than the 2 MiB outbox limit', () => {
 });
 
 
-test('lists corrupted cyclic IndexedDB payloads without recursion failure or mutable snapshots', async t => {
+test('rejects cyclic persisted IndexedDB payloads without recursion failure or deletion', async t => {
   const env = setup();
-  t.after(() => env.outbox.close());
   await env.outbox.enqueue(op());
   await env.outbox.close();
 
-  const request = indexedDB.open(env.dbName, 1);
   const database = await new Promise((resolve, reject) => {
+    const request = indexedDB.open(env.dbName, 1);
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
@@ -321,12 +320,24 @@ test('lists corrupted cyclic IndexedDB payloads without recursion failure or mut
 
   const reopened = createIndexedDbOutbox({ indexedDB, dbName: env.dbName });
   t.after(() => reopened.close());
-  const rows = await reopened.list('teacher-A');
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].payload.self, rows[0].payload);
-  assert.equal(Object.isFrozen(rows[0].payload), true);
-});
+  await assert.rejects(reopened.list('teacher-A'), /payload\.self must not contain circular references/);
+  await assert.rejects(reopened.claimNext('teacher-A'), /payload\.self must not contain circular references/);
 
+  const verifyDb = await new Promise((resolve, reject) => {
+    const request = indexedDB.open(env.dbName, 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const persisted = await new Promise((resolve, reject) => {
+    const tx = verifyDb.transaction('operations', 'readonly');
+    const request = tx.objectStore('operations').get(['teacher-A', 'op-1']);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  verifyDb.close();
+  assert.equal(persisted.payload.self, persisted.payload,
+    'the corrupt cyclic row must remain available for explicit recovery');
+});
 
 test('client clock jumps can cause early or delayed lease recovery; server idempotency remains authoritative', async t => {
   const env = setup();
