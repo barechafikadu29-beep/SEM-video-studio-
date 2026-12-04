@@ -42,7 +42,7 @@ test('sign-out waits for an in-flight upsert before changing auth session', asyn
   await page.locator('#signOutBtn').click();
   await expect.poll(() => page.evaluate(() => window.__mock.signOutCalls)).toBe(0);
   const saved=await page.evaluate(() => JSON.parse(localStorage.getItem('semStudioV1:account-A')||'{}'));
-  expect(saved.episodes.some(x=>x.id==='local-pending-save')).toBeTruthy();
+  expect(saved.episodes.some(x=>x.title==='Pending local work')).toBeTruthy();
   await page.evaluate(() => window.__mock.releaseUpserts());
   await expect.poll(() => page.evaluate(() => window.__mock.signOutCalls)).toBe(1);
   expect(await page.evaluate(() => currentUser===null)).toBeTruthy();
