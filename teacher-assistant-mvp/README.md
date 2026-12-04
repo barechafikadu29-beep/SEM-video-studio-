@@ -43,7 +43,7 @@ SEM adapts to the teacher's or school's confirmed format. It does not silently r
 The product architecture and truthful format capability matrix are documented in [`docs/SEM-TEMPLATE-IMPORT-ARCHITECTURE.md`](../docs/SEM-TEMPLATE-IMPORT-ARCHITECTURE.md). The goal is for teachers to bring their own lesson-plan structure and approve SEM's detected sections before use. TXT, Markdown and CSV are available in the browser prototype; DOCX remains an experimental backend pilot and is not enabled for upload. PDF, XLSX, PPTX, ODT, HTML, RTF and OCR are planned, not implemented.
 
 
-The browser prototype now accepts a header-only CSV as a reusable template definition, restores the teacher-approved structure after a page reload, and retains at most the 100 most recent locally saved lesson plans. It does not persist the uploaded source preview or sync local data between devices. The template builder CI check passed in runs #70 and #71: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47121635931 and https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47121716058.
+The browser prototype now supports optional teacher-authored guidance and example responses for each section. Guidance explains what belongs in a field; an example response demonstrates a possible answer without forcing a single teaching method or answer. Both are bounded to 300 characters, preserved in local templates, lesson plans and JSON backups, and remain optional for older backups. The browser prototype also accepts a header-only CSV as a reusable template definition, restores the teacher-approved structure after a page reload, and retains at most the 100 most recent locally saved lesson plans. It does not persist the uploaded source preview or sync local data between devices. The template builder CI check passed in runs #70 and #71: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47121635931 and https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47121716058.
 
 
 The experimental OOXML section/relationship XML pipeline now has synthetic coverage for ordered section boundaries, Strict and Transitional namespaces, header/footer variants, relationship mapping, shared parts, malformed metadata, external-target rejection and traversal rejection. Latest DOCX runtime CI run #148 passed all 164 tests, dependency audit, license metadata checks, restricted Docker build and network-disabled container smoke test: https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47122282334. This pipeline remains a development proof-of-concept, not production upload support.
@@ -101,3 +101,55 @@ This remains proof-of-concept validation. No production parser integration, DOCX
 ### Teacher template backup portability
 
 The browser template builder now supports importing a previously exported SEM template JSON backup (maximum 256 KB). Imports are parsed as data only, checked for 1–60 sections, unique non-empty field IDs, non-empty labels, supported answer types and explicit required/optional flags, then shown in the normal teacher review screen. The teacher must still confirm the structure before SEM uses it. This is a local-browser portability feature, not cloud sync or a general-purpose DOCX/PDF importer. It does not execute imported content or upload the backup.
+
+
+
+### Structured teacher source preview
+
+The template review step now presents CSV files as bounded tables and formats Markdown/plain-text headings and lists into readable blocks. Markdown pipe tables are also previewed as tables. Preview rendering creates DOM elements and assigns imported text through text nodes; it does not interpret the source as HTML. The preview remains temporary and is cleared after the teacher confirms the extracted structure. Regression checks cover the supported preview branches and guard against HTML-interpreting DOM APIs. This is a text-structure preview, not a pixel-faithful reproduction of the original document layout.
+
+
+
+The teacher's editable section labels, answer-type selectors and required checkboxes now have explicit programmatic label associations. Reorder controls announce the relevant section name to assistive technology. These changes improve keyboard and screen-reader clarity in the review step; a full assistive-technology audit is still required.
+
+
+Preview initialization now receives the detected source format before rendering. CSV uploads therefore use the bounded CSV table preview immediately, rather than briefly falling back to the plain-text renderer. Regression coverage checks the format handoff and exercises Markdown rendering with a lightweight DOM model, including a markup-like string that must remain inert text.
+
+
+Before approval, the template builder now warns about blank section labels, duplicate labels (case-insensitive), unsupported answer types and templates exceeding 60 sections. It keeps the teacher in the review step until these issues are corrected instead of silently dropping blank fields. The add-section control also enforces the same 60-section limit.
+
+
+The review step now shows a live structure summary (total sections, required/optional counts and answer-type counts). Approval is disabled until the teacher checks an explicit review acknowledgement after comparing the proposed structure with the original format. Editing a section label, answer type or required flag clears that acknowledgement and requires another review. Adding, removing or reordering fields also resets the review state.
+
+
+The review screen explicitly labels the preview as extracted source text, not the original document layout. It explains that automatic section detection is heuristic: teachers must compare detected fields against their own format, add missing sections and remove false positives before acknowledging review.
+
+
+The teacher's explicit approval also covers the template title and selected language. Both appear in the live review summary, and changing either after acknowledgement clears the approval checkbox and disables confirmation until the teacher reviews the updated settings again.
+
+
+During review, the selected template language is kept synchronized with the saved template metadata. Imported languages not already in the standard language list are added as a visible review option rather than silently replaced; the sample template follows the teacher's current language selection.
+
+
+Lesson-plan structure detection recognizes Markdown headings, numbered and nested outline headings, Roman-numeral and lettered headings, colon-terminated labels, common English/Afaan Oromoo/Amharic section names, CSV header rows and Markdown table column headings. Detection is heuristic: it preserves outline numbering in section labels, removes exact/case-only duplicates, recognizes week/day headings in English, Afaan Oromoo and Amharic (including common weekday names), and caps detected fields at 60. Teachers must still compare, edit, reorder, add or remove detected sections before approval. This does not claim full semantic understanding or faithful conversion of the source document.
+
+
+### Optional teacher guidance for each lesson-plan section
+
+Teachers can now attach a short optional instruction or prompt to each section while reviewing a custom template. Guidance is limited to 300 characters, edited as plain text, included in JSON template backups and local saved plans, and displayed beside the matching response field when completing a lesson plan. Older backups and locally saved templates without guidance remain compatible. This helps teachers preserve school-specific instructions without forcing a single lesson-plan format.
+
+
+### Nested lesson-plan outline levels
+
+Detected numbered and Markdown headings now carry an outline level (main section through five nested levels). Teachers can correct each level in the review screen before approval. The level is preserved in template JSON backups and saved lesson plans, and nested sections are visually indented in the review. Older templates without outline metadata default to the main level. Outline levels are a presentation aid; SEM does not assume that every source document uses a formal hierarchy.
+
+
+### Repeatable lesson-plan tables
+
+The browser template builder supports an optional **Table (repeatable rows)** answer type. During teacher review, choose the table type and define 2–8 unique column headings, one per line. The generated lesson-plan form lets the teacher add or remove up to 100 rows and enter multiple activity records (each cell is limited to 500 characters). Required table sections must contain at least one non-empty cell before a plan can be saved. Table headings and row values are retained in local saved plans and exported JSON backups; older templates without table metadata continue to work.
+
+This is a manually configured response table, not automatic conversion of every source CSV or Markdown table into a repeating group. Source table detection remains a heuristic heading suggestion. Tables are local-browser data only; no cloud sync or school sharing is provided.
+
+### Heading-only lesson-plan sections
+
+Teachers can add a **Section heading** to organize a long lesson plan into meaningful parts without creating an answer box. Headings use semantic heading elements, follow the selected outline level, and remain in the template backup and saved-plan structure. They cannot be marked required and do not create empty response values. This is a structural aid; teachers remain responsible for confirming that the resulting hierarchy matches their school's approved format.

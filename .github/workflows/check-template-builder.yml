@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - sem-development
+      - sem-template-backup-validation
     paths:
       - "teacher-assistant-mvp/template-builder.html"
       - "teacher-assistant-mvp/docx-*.cjs"
@@ -11,6 +12,7 @@ on:
   pull_request:
     branches:
       - sem-development
+      - sem-template-backup-validation
 jobs:
   syntax:
     runs-on: ubuntu-latest
@@ -29,7 +31,7 @@ jobs:
           print("Extracted one inline JavaScript block.")
           PY
           node --check /tmp/sem-template-builder.js
-          node --test teacher-assistant-mvp/tests/template-parser.test.cjs
+          node --test teacher-assistant-mvp/tests/template-parser.test.cjs teacher-assistant-mvp/tests/template-examples.test.cjs
       - name: Check required template workflow features
         run: |
           python - <<'PY'
@@ -43,6 +45,9 @@ jobs:
               "Source preview cleared after confirmation.",
               "Save plan in this browser",
               "not uploaded to a server",
+              "Section heading",
+              "if(f.type==='Section heading')return;",
+              "response fields, '+headingCount+' headings",
           ]
           missing = [item for item in required if item not in html]
           if missing:
