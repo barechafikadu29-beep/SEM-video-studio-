@@ -4,6 +4,7 @@ on:
     paths:
       - 'test-online/SEM-Studio-Online/sync-outbox-indexeddb.cjs'
       - 'test-online/SEM-Studio-Online/sync-outbox-core.cjs'
+      - 'test-online/SEM-Studio-Online/index.html'
       - 'teacher-assistant-mvp/sem-sync-outbox-indexeddb.test.cjs'
       - 'browser-tests/**'
       - '.github/workflows/check-indexeddb-outbox.yml'
@@ -15,6 +16,9 @@ on:
       - 'teacher-assistant-mvp/sem-sync-outbox-indexeddb.test.cjs'
       - 'browser-tests/**'
       - '.github/workflows/check-indexeddb-outbox.yml'
+concurrency:
+  group: sem-outbox-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-24.04
