@@ -334,6 +334,7 @@ function renderDynamicForm(initialValues={}){
 function collectValues(){
  const out={};
  fields.forEach((f,i)=>{
+  if(f.type==='Section heading')return;
   if(f.type==='Table (repeatable rows)'){const body=$('table-body-'+i);out[f.id]=Array.from(body.rows,row=>Array.from(row.querySelectorAll('input[data-column]')).map(el=>el.value))}
   else{const el=$('answer-'+i);out[f.id]=f.type==='Checkbox'?el.checked:el.value}
  });
