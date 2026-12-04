@@ -108,7 +108,7 @@ ALTER FUNCTION private.sem_validate_record_payload(text,jsonb) OWNER TO sem_sync
 REVOKE ALL ON FUNCTION private.sem_validate_record_payload(text,jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION private.sem_validate_record_payload(text,jsonb) TO sem_sync_owner;
 
-CREATE FUNCTION public.sem_apply_sync_operation(p_operation jsonb)
+CREATE FUNCTION private.sem_apply_sync_operation(p_operation jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -221,9 +221,21 @@ BEGIN
   );
 END;
 $fn$;
-GRANT CREATE ON SCHEMA public TO sem_sync_owner;
-ALTER FUNCTION public.sem_apply_sync_operation(jsonb) OWNER TO sem_sync_owner;
-REVOKE CREATE ON SCHEMA public FROM sem_sync_owner;
+ALTER FUNCTION private.sem_apply_sync_operation(jsonb) OWNER TO sem_sync_owner;
+REVOKE ALL ON FUNCTION private.sem_apply_sync_operation(jsonb) FROM PUBLIC, anon;
+GRANT USAGE ON SCHEMA private TO authenticated;
+GRANT EXECUTE ON FUNCTION private.sem_apply_sync_operation(jsonb) TO authenticated;
+
+-- PostgREST exposes only the narrow invoker wrapper in public. The privileged
+-- implementation remains in the unexposed private schema.
+CREATE FUNCTION public.sem_apply_sync_operation(p_operation jsonb)
+RETURNS jsonb
+LANGUAGE sql
+SECURITY INVOKER
+SET search_path = ''
+AS $wrapper$
+  SELECT private.sem_apply_sync_operation(p_operation);
+$wrapper$;
 REVOKE ALL ON FUNCTION public.sem_apply_sync_operation(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.sem_apply_sync_operation(jsonb) TO authenticated;
 GRANT USAGE ON SCHEMA public TO authenticated;
