@@ -323,6 +323,26 @@ BEGIN
                         'public.sem_media_assets'::regclass,'public.sem_approval_items'::regclass)) THEN
     RAISE EXCEPTION 'RLS is not enabled on every disposable SEM table';
   END IF;
+  IF (SELECT rolsuper OR rolbypassrls OR rolcanlogin FROM pg_catalog.pg_roles WHERE rolname='sem_sync_owner') THEN
+    RAISE EXCEPTION 'sync function owner must be non-login and must not bypass RLS';
+  END IF;
+  IF (SELECT count(*) FROM pg_catalog.pg_policies
+      WHERE schemaname='public' AND tablename IN ('sem_scripts','sem_content_plans','sem_media_assets','sem_approval_items')
+        AND policyname IN ('sem_scripts_sync_owner','sem_content_plans_sync_owner','sem_media_assets_sync_owner','sem_approval_items_sync_owner')) <> 4 THEN
+    RAISE EXCEPTION 'owner-scoped RLS policies are missing from disposable SEM tables';
+  END IF;
+  IF NOT has_table_privilege('sem_sync_owner','public.sem_scripts','SELECT') OR
+     NOT has_table_privilege('sem_sync_owner','public.sem_scripts','INSERT') OR
+     NOT has_table_privilege('sem_sync_owner','public.sem_scripts','UPDATE') OR
+     NOT has_table_privilege('sem_sync_owner','public.sem_scripts','DELETE') THEN
+    RAISE EXCEPTION 'constrained function owner lacks intended table operations';
+  END IF;
+  IF has_table_privilege('authenticated','private.sem_sync_record_state','SELECT') OR
+     has_table_privilege('authenticated','private.sem_sync_operation_receipts','SELECT') OR
+     has_table_privilege('anon','private.sem_sync_record_state','SELECT') OR
+     has_table_privilege('anon','private.sem_sync_operation_receipts','SELECT') THEN
+    RAISE EXCEPTION 'client roles can directly read private revision or receipt metadata';
+  END IF;
   IF has_schema_privilege('sem_sync_owner','public','CREATE') THEN
     RAISE EXCEPTION 'function owner retained CREATE on public schema';
   END IF;
