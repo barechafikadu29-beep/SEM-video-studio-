@@ -7,13 +7,11 @@
 
 ## Verification evidence
 
-GitHub Actions run #34 on commit `61cf7b927bb032db81136231e79a95844439e2e7` completed successfully:
-- Unit-test workflow step passed.
-- Browser-only bundle build passed.
-- Chromium installation passed.
-- Real-browser IndexedDB workflow step passed.
-- Browser coverage in run #34 includes two-tab claim contention, closed-tab lease expiry/reclaim and stale-ack rejection, and page-reload persistence without duplicate enqueue.
-- A later hardening commit changes blocked database-upgrade handling so the open request remains pending until the old connection closes. A real-browser blocked-upgrade test has been added; its CI result is pending and must not be treated as passed.
+GitHub Actions run #50 on commit `be3edd21e95988c481dedfa9c76b13d878d74b96` completed successfully:
+- **14/14 unit tests passed**, including the 2 MiB payload ceiling.
+- Browser-only bundle build and Chromium installation passed.
+- **4/4 real-browser Playwright tests passed**: two-tab claim contention; closed-tab lease expiry/reclaim with stale-ack rejection; page-reload persistence without duplicate enqueue; and blocked version-upgrade recovery after a legacy connection closes.
+- Earlier runs exposed and helped correct a test-import issue and an incorrect blocked-upgrade test setup; the final run covers the corrected scenario.
 - The payload size guard and a boundary test were added, and the workflow path filters now include the pure core module so core changes trigger CI.
 
 A green run establishes only the behavior exercised by those tests. It does not prove production security, all-browser compatibility, server transaction correctness, or resilience to every storage failure.
@@ -44,7 +42,7 @@ A green run establishes only the behavior exercised by those tests. It does not 
 - The allowlist of record types is useful defense-in-depth, but server-side table/field allowlists remain mandatory.
 - The current Playwright workflow runs Chromium only. Cross-browser and quota/eviction behavior remain unverified.
 - A 2 MiB serialized upsert payload ceiling is enforced in the pure core. Server-side limits are still required; this ceiling is not a substitute for schema validation.
-- IndexedDB `blocked` is a non-terminal upgrade notification. The adapter now waits for the request to complete and exposes an optional notification callback; the new blocked-upgrade regression test is awaiting CI.
+- IndexedDB `blocked` is a non-terminal upgrade notification. The adapter now waits for the request to complete and exposes an optional notification callback; the corrected real-browser regression test passed in run #50.
 
 ## Release gates (must all pass before live integration)
 
