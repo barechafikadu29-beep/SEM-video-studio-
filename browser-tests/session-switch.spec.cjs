@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 
 async function openApp(page, query='') {
   await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
-    route.fulfill({ status:200, contentType:'text/javascript', body:"(function(){\n  let session={user:{id:'account-A'}};\n  const reads=[],upserts=[],deletes=[];\n  let holdReads=new URLSearchParams(location.search).has('holdReads');\n  let holdUpserts=false,holdDeletes=false;\n  window.__mock={\n    reads,upserts,deletes,signOutCalls:0,\n    resolveReads(rowsByTable){for(const item of reads.splice(0))item.resolve({data:rowsByTable[item.table]||[],error:null});},\n    rejectReads(message){for(const item of reads.splice(0))item.resolve({data:null,error:{message}});},\n    releaseUpserts(){for(const item of upserts.splice(0))item.resolve({error:null});},\n    releaseDeletes(){for(const item of deletes.splice(0))item.resolve({error:null});},\n    setHoldUpserts(value){holdUpserts=value;},\n    setHoldDeletes(value){holdDeletes=value;},\n    setHoldReads(value){holdReads=value;},\n    setSession(userId){session=userId?{user:{id:userId}}:null;}\n  };\n  window.supabase={createClient(){return {\n    auth:{\n      async getSession(){return {data:{session}};},\n      async signOut(){window.__mock.signOutCalls++;session=null;return {error:null};},\n      async signInWithPassword(){session={user:{id:'account-B'}};return {data:{session},error:null};},\n      async signUp(){session={user:{id:'account-B'}};return {data:{session},error:null};}\n    },\n    from(table){return {\n      select(){return this;},order(){return this;},\n      then(resolve,reject){const promise=new Promise(done=>{if(holdReads)reads.push({table,resolve:done});else done({data:[],error:null});});return promise.then(resolve,reject);},\n      upsert(rows){if(holdUpserts)return new Promise(resolve=>upserts.push({table,rows,resolve}));return Promise.resolve({error:null});},\n      delete(){const filters=[];const builder={eq(column,value){filters.push([column,value]);return builder;},then(resolve,reject){const promise=new Promise(done=>{if(holdDeletes)deletes.push({table,filters,resolve:done});else done({error:null});});return promise.then(resolve,reject);}};return builder;}\n    };}\n  };}};\n})();" })
+    route.fulfill({ status:200, contentType:'text/javascript', body:"(function(){\n  let session={user:{id:'account-A'}};\n  const reads=[],upserts=[],deletes=[];\n  let holdReads=new URLSearchParams(location.search).has('holdReads');\n  let holdUpserts=false,holdDeletes=false;\n  window.__mock={\n    reads,upserts,deletes,signOutCalls:0,\n    resolveReads(rowsByTable){for(const item of reads.splice(0))item.resolve({data:rowsByTable[item.table]||[],error:null});},\n    rejectReads(message){for(const item of reads.splice(0))item.resolve({data:null,error:{message}});},\n    releaseUpserts(){for(const item of upserts.splice(0))item.resolve({error:null});},\n    failUpserts(message){for(const item of upserts.splice(0))item.resolve({error:{message}});},\n    releaseDeletes(){for(const item of deletes.splice(0))item.resolve({error:null});},\n    setHoldUpserts(value){holdUpserts=value;},\n    setHoldDeletes(value){holdDeletes=value;},\n    setHoldReads(value){holdReads=value;},\n    setSession(userId){session=userId?{user:{id:userId}}:null;}\n  };\n  window.supabase={createClient(){return {\n    auth:{\n      async getSession(){return {data:{session}};},\n      async signOut(){window.__mock.signOutCalls++;session=null;return {error:null};},\n      async signInWithPassword(){session={user:{id:'account-B'}};return {data:{session},error:null};},\n      async signUp(){session={user:{id:'account-B'}};return {data:{session},error:null};}\n    },\n    from(table){return {\n      select(){return this;},order(){return this;},\n      then(resolve,reject){const promise=new Promise(done=>{if(holdReads)reads.push({table,resolve:done});else done({data:[],error:null});});return promise.then(resolve,reject);},\n      upsert(rows){if(holdUpserts)return new Promise(resolve=>upserts.push({table,rows,resolve}));return Promise.resolve({error:null});},\n      delete(){const filters=[];const builder={eq(column,value){filters.push([column,value]);return builder;},then(resolve,reject){const promise=new Promise(done=>{if(holdDeletes)deletes.push({table,filters,resolve:done});else done({error:null});});return promise.then(resolve,reject);}};return builder;}\n    };}\n  };}};\n})();" })
   );
   await page.goto('http://127.0.0.1:4173/sem-studio.html'+query);
 }
@@ -175,6 +175,47 @@ test('local edits made while sign-out drains stay under account A without starti
   expect(state.calls).toBe(1);
   expect(state.a.episodes.some(x=>x.title==='A local edit during drain')).toBeTruthy();
   expect(state.b||'').not.toContain('A local edit during drain');
+  await page.evaluate(() => window.__mock.releaseUpserts());
+  await expect.poll(() => page.evaluate(() => window.__mock.signOutCalls)).toBe(1);
+  expect(await page.evaluate(() => currentUser===null)).toBeTruthy();
+});
+
+test('failed account A upsert during sign-out preserves the local unsynced workspace', async ({ page }) => {
+  await openApp(page);
+  await page.waitForFunction(() => document.querySelector('#cloudStatus').textContent==='Cloud synced');
+  await page.evaluate(() => {
+    window.__mock.setHoldUpserts(true);
+    data.episodes.push({id:'a-failed-pending',title:'A must recover this unsynced item',category:'Education',language:'English',format:'9:16',status:'Draft',body:'Keep locally'});
+    window.savePromise=save();
+  });
+  await page.waitForFunction(() => window.__mock.upserts.length===1);
+  await page.locator('#signOutBtn').click();
+  await page.waitForFunction(() => document.querySelector('#signOutBtn').disabled);
+  await page.evaluate(() => window.__mock.failUpserts('SIMULATED_NETWORK_FAILURE'));
+  await expect.poll(() => page.evaluate(() => window.__mock.signOutCalls)).toBe(1);
+  const state=await page.evaluate(() => ({
+    user:currentUser,
+    a:JSON.parse(localStorage.getItem('semStudioV1:account-A')||'{}'),
+    b:localStorage.getItem('semStudioV1:account-B')
+  }));
+  expect(state.user).toBeNull();
+  expect(state.a.episodes.some(x=>x.title==='A must recover this unsynced item')).toBeTruthy();
+  expect(state.b||'').not.toContain('A must recover this unsynced item');
+});
+
+test('double sign-out during a pending request calls Supabase sign-out only once', async ({ page }) => {
+  await openApp(page);
+  await page.waitForFunction(() => document.querySelector('#cloudStatus').textContent==='Cloud synced');
+  await page.evaluate(() => {
+    window.__mock.setHoldUpserts(true);
+    data.episodes.push({id:'a-double-signout',title:'Double sign-out pending item',category:'Education',language:'English',format:'9:16',status:'Draft',body:'Pending'});
+    window.savePromise=save();
+  });
+  await page.waitForFunction(() => window.__mock.upserts.length===1);
+  await page.locator('#signOutBtn').click();
+  await page.waitForFunction(() => document.querySelector('#signOutBtn').disabled);
+  await page.locator('#signOutBtn').click({force:true});
+  expect(await page.evaluate(() => window.__mock.signOutCalls)).toBe(0);
   await page.evaluate(() => window.__mock.releaseUpserts());
   await expect.poll(() => page.evaluate(() => window.__mock.signOutCalls)).toBe(1);
   expect(await page.evaluate(() => currentUser===null)).toBeTruthy();
