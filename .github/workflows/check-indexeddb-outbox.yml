@@ -18,7 +18,7 @@ on:
       - 'browser-tests/**'
       - '.github/workflows/check-indexeddb-outbox.yml'
 concurrency:
-  group: sem-outbox-${{ github.event.pull_request.number || github.ref }}
+  group: sem-outbox-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 jobs:
   test:
