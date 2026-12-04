@@ -1,0 +1,103 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { analyzeThreeWayConflict } = require('../test-online/SEM-Studio-Online/sync-conflict-resolution.cjs');
+
+test('unchanged snapshots are classified without a candidate', () => {
+  const row = { id: 'r1', title: 'Original', notes: null };
+  assert.equal(analyzeThreeWayConflict({ base: row, local: row, remote: row }).status, 'unchanged');
+});
+
+test('local-only and remote-only changes are preserved as review candidates', () => {
+  const base = { id: 'r1', title: 'Original' };
+  const local = { id: 'r1', title: 'Local' };
+  const remote = { id: 'r1', title: 'Original' };
+  const l = analyzeThreeWayConflict({ base, local, remote });
+  const r = analyzeThreeWayConflict({ base, local: base, remote: local });
+  assert.equal(l.status, 'local-only');
+  assert.deepEqual(l.candidate, local);
+  assert.equal(l.requiresHumanApproval, true);
+  assert.equal(r.status, 'remote-only');
+  assert.deepEqual(r.candidate, local);
+});
+
+test('disjoint allowlisted field changes produce only a proposed merge', () => {
+  const result = analyzeThreeWayConflict({
+    base: { id: 'r1', title: 'Original', notes: 'Base' },
+    local: { id: 'r1', title: 'Local title', notes: 'Base' },
+    remote: { id: 'r1', title: 'Original', notes: 'Remote notes' },
+    mergeableFields: ['title', 'notes']
+  });
+  assert.equal(result.status, 'merge-candidate');
+  assert.deepEqual(result.candidate, { id: 'r1', title: 'Local title', notes: 'Remote notes' });
+  assert.equal(result.requiresHumanApproval, true);
+});
+
+test('same-field divergent edits are conflicts even when field is allowlisted', () => {
+  const result = analyzeThreeWayConflict({
+    base: { id: 'r1', title: 'Base' },
+    local: { id: 'r1', title: 'Local' },
+    remote: { id: 'r1', title: 'Remote' },
+    mergeableFields: ['title']
+  });
+  assert.equal(result.status, 'conflict');
+  assert.deepEqual(result.conflicts, [{ field: 'title', reason: 'both-sides-changed-field' }]);
+});
+
+test('disjoint changes are not merged unless every changed field is allowlisted', () => {
+  const result = analyzeThreeWayConflict({
+    base: { id: 'r1', title: 'Base', script: 'Base script' },
+    local: { id: 'r1', title: 'Local', script: 'Base script' },
+    remote: { id: 'r1', title: 'Base', script: 'Remote script' },
+    mergeableFields: ['title']
+  });
+  assert.equal(result.status, 'conflict');
+  assert.deepEqual(result.conflicts, [{ field: 'script', reason: 'field-not-allowlisted' }]);
+});
+
+test('identity fields cannot be merged or rewritten', () => {
+  const result = analyzeThreeWayConflict({
+    base: { id: 'r1', title: 'Base', notes: 'Base' },
+    local: { id: 'r2', title: 'Base', notes: 'Base' },
+    remote: { id: 'r1', title: 'Base', notes: 'Remote' },
+    mergeableFields: ['notes', 'id']
+  });
+  assert.equal(result.status, 'conflict');
+  assert.ok(result.conflicts.some(x => x.field === 'id' && x.reason === 'identity-field-changed'));
+});
+
+test('missing and explicit null are distinct field values', () => {
+  const result = analyzeThreeWayConflict({
+    base: { id: 'r1', notes: null },
+    local: { id: 'r1' },
+    remote: { id: 'r1', notes: 'Remote' },
+    mergeableFields: ['notes']
+  });
+  assert.equal(result.status, 'conflict');
+});
+
+test('object key order does not create false conflicts', () => {
+  const result = analyzeThreeWayConflict({
+    base: { id: 'r1', settings: { a: 1, b: 2 }, notes: 'Base' },
+    local: { id: 'r1', settings: { b: 2, a: 1 }, notes: 'Local' },
+    remote: { id: 'r1', settings: { a: 1, b: 2 }, notes: 'Base' }
+  });
+  assert.equal(result.status, 'local-only');
+});
+
+test('analysis does not mutate its inputs', () => {
+  const base = { id: 'r1', title: 'Base', notes: 'Base' };
+  const local = { id: 'r1', title: 'Local', notes: 'Base' };
+  const remote = { id: 'r1', title: 'Base', notes: 'Remote' };
+  const before = JSON.stringify([base, local, remote]);
+  analyzeThreeWayConflict({ base, local, remote, mergeableFields: ['title', 'notes'] });
+  assert.equal(JSON.stringify([base, local, remote]), before);
+});
+
+test('rejects cyclic or non-record snapshots', () => {
+  const cyclic = { id: 'r1' };
+  cyclic.self = cyclic;
+  assert.throws(() => analyzeThreeWayConflict({ base: cyclic, local: {}, remote: {} }), /cyclic/);
+  assert.throws(() => analyzeThreeWayConflict({ base: [], local: {}, remote: {} }), /plain record/);
+});
