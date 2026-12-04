@@ -27,6 +27,8 @@ SEM (Smart Education Media), brand line **LEARN • LAUGH • GROW**, is intende
 
 One person identity with a personal workspace and memberships in multiple schools, organizations and projects. Organizations approve local memberships and roles; platform administrators manage global rules. Potential roles: Platform Administrator, Organization Owner, School Administrator, Director, Department Head, Teacher, Student, Parent, Competition Organizer, Judge, Sponsor/Partner and Support. Enforce least privilege, workspace-scoped permissions, separation of personal and institutional records and audit logs.
 
+Implementation reference: [Identity, workspace and access-control architecture](SEM-IDENTITY-ACCESS-CONTROL-ARCHITECTURE.md). This is a proposal, not an implemented permission system.
+
 ## Business model
 
 A free foundation with optional individual Pro and institutional subscriptions. Potential additional revenue: disclosed network fees, tutoring, professional development, training, specialist services, resources, media services, sponsorships and grants. Do not undermine access to essential teaching and safeguarding functions.
