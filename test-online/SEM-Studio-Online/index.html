@@ -201,8 +201,11 @@ function queueAuthStateReconcile(event,session){
  queueMicrotask(async()=>{
   authEventReconcileQueued=false;
   if(sessionTransitionPromise){
-   const pending=sessionTransitionPromise;
-   pending.then(()=>{if(!sessionTransitionPromise)startAuth().catch(e=>{document.getElementById('authMessage').textContent='Session refresh issue: '+(e.message||'Please reload and sign in again.')})});
+   const reconcile=()=>{
+    if(sessionTransitionPromise){sessionTransitionPromise.then(reconcile,reconcile);return}
+    startAuth().catch(e=>{document.getElementById('authMessage').textContent='Session refresh issue: '+(e.message||'Please reload and sign in again.')});
+   };
+   sessionTransitionPromise.then(reconcile,reconcile);
    return;
   }
   try{await startAuth()}catch(e){document.getElementById('authMessage').textContent='Session refresh issue: '+(e.message||'Please reload and sign in again.')}
