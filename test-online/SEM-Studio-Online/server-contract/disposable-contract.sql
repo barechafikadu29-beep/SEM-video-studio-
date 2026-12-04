@@ -5,6 +5,10 @@ CREATE ROLE authenticated NOLOGIN;
 CREATE ROLE anon NOLOGIN;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE SCHEMA auth;
+CREATE TABLE auth.users(id uuid PRIMARY KEY);
+INSERT INTO auth.users(id) VALUES
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
 CREATE SCHEMA private AUTHORIZATION sem_sync_owner;
 
 CREATE FUNCTION auth.uid() RETURNS uuid
@@ -16,7 +20,7 @@ REVOKE ALL ON FUNCTION public.digest(bytea,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.digest(bytea,text) TO sem_sync_owner;
 
 CREATE TABLE private.sem_sync_record_state (
-  user_id uuid NOT NULL,
+  user_id uuid NOT NULL REFERENCES auth.users(id),
   record_type text NOT NULL CHECK (record_type IN ('sem_scripts','sem_content_plans','sem_media_assets','sem_approval_items')),
   record_id uuid NOT NULL,
   revision bigint NOT NULL CHECK (revision >= 0),
@@ -34,7 +38,7 @@ CREATE TABLE private.sem_sync_records (
     REFERENCES private.sem_sync_record_state(user_id, record_type, record_id)
 );
 CREATE TABLE private.sem_sync_operation_receipts (
-  user_id uuid NOT NULL,
+  user_id uuid NOT NULL REFERENCES auth.users(id),
   operation_id uuid NOT NULL,
   request_hash text NOT NULL,
   record_type text NOT NULL,
