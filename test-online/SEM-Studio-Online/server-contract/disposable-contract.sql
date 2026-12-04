@@ -62,6 +62,7 @@ DECLARE
   v_type text;
   v_kind text;
   v_expected bigint;
+  v_expected_numeric numeric;
   v_payload jsonb;
   v_hash text;
   v_receipt private.sem_sync_operation_receipts%ROWTYPE;
@@ -80,11 +81,17 @@ BEGIN
      jsonb_typeof(p_operation->'operation_type') IS DISTINCT FROM 'string' THEN
     RAISE EXCEPTION 'record_type and operation_type must be strings';
   END IF;
-  IF jsonb_typeof(p_operation->'expected_revision') IS DISTINCT FROM 'number' OR
-     (p_operation->>'expected_revision') !~ '^(0|[1-9][0-9]*)
+  IF jsonb_typeof(p_operation->'expected_revision') IS DISTINCT FROM 'number' THEN
+    RAISE EXCEPTION 'expected_revision must be a non-negative integer';
+  END IF;
+  v_expected_numeric := (p_operation->>'expected_revision')::numeric;
+  IF v_expected_numeric < 0 OR trunc(v_expected_numeric) <> v_expected_numeric OR
+     v_expected_numeric > 9223372036854775807 THEN
+    RAISE EXCEPTION 'expected_revision must be a non-negative integer';
+  END IF;
   v_type := p_operation->>'record_type';
   v_kind := p_operation->>'operation_type';
-  v_expected := (p_operation->>'expected_revision')::bigint;
+  v_expected := v_expected_numeric::bigint;
   v_payload := nullif(p_operation->'payload','null'::jsonb);
   IF v_operation IS NULL OR v_record IS NULL THEN RAISE EXCEPTION 'operation_id and record_id are required'; END IF;
   IF v_type IS NULL OR v_type NOT IN ('sem_scripts','sem_content_plans','sem_media_assets','sem_approval_items') THEN RAISE EXCEPTION 'unsupported record_type'; END IF;
