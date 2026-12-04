@@ -124,7 +124,22 @@ function saveEpisode(){let t=title.value.trim(),b=body.value.trim();if(!t||!b){a
 function sample(){let e=data.episodes[0];title.value=e.title;category.value=e.category;lang.value=e.language;format.value=e.format;body.value=e.body}
 function clearForm(){title.value='';body.value=''}
 function addPlan(){if(!ptitle.value.trim()||!pdate.value){alert('Enter a post title and date.');return}data.plans.push({id:'p'+Date.now(),title:ptitle.value.trim(),date:pdate.value,platform:pplatform.value,language:plang.value});ptitle.value='';save()}
-async function removePlan(id){data.plans=data.plans.filter(x=>x.id!==id);if(currentUser&&isUuid(id)){const r=await supabaseClient.from('sem_content_plans').delete().eq('id',id);if(r.error){alert('Could not remove the cloud plan: '+r.error.message);return}}await save()}
+async function removePlan(id){
+ const plan=data.plans.find(x=>x.id===id);if(!plan)return;
+ data.plans=data.plans.filter(x=>x.id!==id);
+ localStorage.setItem(activeStorageKey,JSON.stringify(data));render();
+ if(currentUser&&isUuid(id)){
+  let token;try{token=sessionFence.capture()}catch(e){return}
+  const user=currentUser;
+  try{
+   await sessionFence.run(token,async()=>{
+    const r=await supabaseClient.from('sem_content_plans').delete().eq('id',id).eq('user_id',user.id);
+    if(r.error)throw r.error;
+    if(sessionFence.isCurrent(token))setCloud('Cloud synced',true);
+   });
+  }catch(e){if(sessionFence.isCurrent(token)){console.error(e);setCloud('Sync issue');alert('The plan was removed locally, but cloud deletion failed: '+(e.message||'Please retry after reconnecting.'))}}
+ }
+}
 function addMedia(){if(!mtitle.value.trim()){alert('Enter a media title.');return}data.media.push({id:'m'+Date.now(),title:mtitle.value.trim(),url:murl.value.trim(),language:mlang.value,type:mtype.value});mtitle.value='';murl.value='';save()}
 function setStatus(id,s){let e=data.episodes.find(x=>x.id===id);if(e)e.status=s;save()}
 function submitLatest(){let e=data.episodes.filter(x=>x.status==='Draft').slice(-1)[0];if(!e){alert('No draft episodes to submit.');return}e.status='Needs review';save()}
