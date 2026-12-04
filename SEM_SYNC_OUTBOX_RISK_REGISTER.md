@@ -42,6 +42,12 @@ GitHub Actions run #79 on commit `f0e103718860de823f1c9244539bd1dee1626442` comp
 - Browser installation, browser-only bundle build, unit tests and all browser tests passed.
 - The abort test asserts prompt rejection with an Error; it does not yet validate preservation of the browser's exact DOMException name/message. Quota exhaustion, actual storage eviction/private mode and malformed-record cases beyond current coverage remain unverified.
 
+GitHub Actions run #81 on commit `7cb65769d8f931ac78be63c0efa20841053cead7` **failed**:
+- Browser-only bundle build and installation of Chromium, Firefox and WebKit passed.
+- **19/20 unit tests passed**. The new quota-style write-failure test exposed that the transaction `onerror` handler preferred the transaction's generic error over the initiating write error.
+- The browser test step was skipped because the unit step failed.
+- A follow-up code change on commit `8ce80cba4b9f5d5df765f64de1e864b9fc2d1124` now prioritizes the original failure over `tx.error` in the transaction error handler. This fix is **not yet verified by a subsequent CI run**. The injected test is a failure-injection test; it does not establish that a real browser/device has exhausted its storage quota.
+
 A green run establishes only the behavior exercised by those tests. It does not prove production security, server transaction correctness, or resilience to every storage failure.
 
 ## Risks and required controls
