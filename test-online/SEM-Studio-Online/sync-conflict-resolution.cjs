@@ -49,7 +49,13 @@ function fieldChanged(record, base, key) {
   return inRecord && !equal(record[key], base[key]);
 }
 
-function sameFieldValue(a, b, key) {\n  const aHas = owns(a, key);\n  const bHas = owns(b, key);\n  return aHas === bHas && (!aHas || equal(a[key], b[key]));\n}\n\nfunction assignField(target, source, key) {
+function sameFieldValue(a, b, key) {
+  const aHas = owns(a, key);
+  const bHas = owns(b, key);
+  return aHas === bHas && (!aHas || equal(a[key], b[key]));
+}
+
+function assignField(target, source, key) {
   if (owns(source, key)) target[key] = normalizeJson(source[key]);
   else delete target[key];
 }
