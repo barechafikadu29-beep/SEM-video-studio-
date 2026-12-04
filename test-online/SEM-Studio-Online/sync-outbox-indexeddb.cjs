@@ -53,6 +53,31 @@ function cloneForStorage(operation) {
   return structuredClone(operation);
 }
 
+function validateStoredRow(row) {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) {
+    throw new TypeError('Stored outbox row is not a valid operation object');
+  }
+  const normalized = createOperation(row);
+  if (!VALID_RECORD_TYPES.has(row.recordType)) {
+    throw new TypeError('Stored outbox operation has an unsupported recordType');
+  }
+  if (!['pending', 'retry', 'in-flight', 'blocked'].includes(row.state)) {
+    throw new TypeError('Stored outbox operation has an invalid state');
+  }
+  if (!Number.isSafeInteger(row.attempts) || row.attempts < 0) {
+    throw new TypeError('Stored outbox operation has an invalid attempts count');
+  }
+  if (typeof row.createdAt !== 'string' || !Number.isFinite(Date.parse(row.createdAt))) {
+    throw new TypeError('Stored outbox operation has an invalid createdAt timestamp');
+  }
+  if (normalized.operationId !== row.operationId ||
+      normalized.accountId !== row.accountId ||
+      normalized.recordId !== row.recordId) {
+    throw new TypeError('Stored outbox operation identity is not normalized');
+  }
+  return row;
+}
+
 function createIndexedDbOutbox(options = {}) {
   const indexedDB = options.indexedDB || globalThis.indexedDB;
   if (!indexedDB || typeof indexedDB.open !== 'function') throw new Error('IndexedDB is not available');
@@ -181,10 +206,16 @@ function createIndexedDbOutbox(options = {}) {
       return transact('readonly', (store, setResult) => {
         const request = store.index('byAccount').getAll(accountId);
         request.onsuccess = () => {
-          const rows = request.result.sort((a, b) =>
-            String(a.createdAt).localeCompare(String(b.createdAt)) ||
-            a.operationId.localeCompare(b.operationId));
-          setResult(rows.map(row => freezeSnapshot(cloneForStorage(row))));
+          try {
+            const rows = request.result.map(validateStoredRow).sort((a, b) =>
+              String(a.createdAt).localeCompare(String(b.createdAt)) ||
+              String(a.operationId).localeCompare(String(b.operationId)));
+            setResult(rows.map(row => freezeSnapshot(cloneForStorage(row))));
+          } catch (error) {
+            // Preserve suspect rows for diagnosis/recovery; never silently drop
+            // or dispatch malformed local work.
+            throw error;
+          }
         };
       });
     },
@@ -198,7 +229,14 @@ function createIndexedDbOutbox(options = {}) {
       return transact('readwrite', (store, setResult, fail) => {
         const request = store.index('byAccount').getAll(accountId);
         request.onsuccess = () => {
-          const candidate = request.result
+          let storedRows;
+          try {
+            storedRows = request.result.map(validateStoredRow);
+          } catch (error) {
+            fail(error);
+            return;
+          }
+          const candidate = storedRows
             .map(row => {
               if (row.state !== 'in-flight') return row;
               const expiry = Date.parse(row.leaseUntil);
