@@ -132,6 +132,12 @@ DECLARE
 BEGIN
   IF v_user IS NULL THEN RAISE EXCEPTION 'authentication required' USING ERRCODE='28000'; END IF;
   IF p_operation IS NULL OR jsonb_typeof(p_operation) IS DISTINCT FROM 'object' THEN RAISE EXCEPTION 'operation must be an object'; END IF;
+  IF EXISTS (
+    SELECT 1 FROM jsonb_object_keys(p_operation) AS supplied(key)
+    WHERE supplied.key NOT IN ('operation_id','record_id','record_type','operation_type','expected_revision','payload','account_id','user_id')
+  ) THEN
+    RAISE EXCEPTION 'operation contains an unsupported field';
+  END IF;
   IF jsonb_typeof(p_operation->'operation_id') IS DISTINCT FROM 'string' OR
      jsonb_typeof(p_operation->'record_id') IS DISTINCT FROM 'string' THEN
     RAISE EXCEPTION 'operation_id and record_id must be UUID strings';
