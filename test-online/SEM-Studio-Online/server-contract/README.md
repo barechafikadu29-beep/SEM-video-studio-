@@ -34,7 +34,7 @@ The prototype now has explicit, fixed field allowlists for each record type, bas
 - `sem_media_assets`: `title`, `media_type`, `language`, `file_url`, `notes`
 - `sem_approval_items`: `title`, `content_type`, `language`, `status`, `scheduled_for`, `notes`
 
-Only string-valued fields are accepted in this prototype; `title` is required and non-empty; date/time fields are parsed by PostgreSQL; unexpected payload and operation-envelope keys are rejected. This deliberately conservative contract must be reconciled with the complete live column types, nullability, defaults, enum/check constraints and legitimate client use cases before any production design. It is not evidence that these fields alone constitute a complete application schema.
+Only string-valued fields (or null where the audited production column is nullable) are accepted in this prototype; `title` is required and non-empty; the two audited status checks are enforced; date/time fields are parsed by PostgreSQL; unexpected payload and operation-envelope keys are rejected. A verbose read-only metadata inspection confirmed the actual current column types, nullability, defaults and status checks. The prototype still does not reproduce database defaults, triggers, actual table writes, every production constraint, or legitimate application-specific payload variations; reconcile these before any production design. It is not evidence that these fields alone constitute a complete application schema.
 
 ## Important limitations
 
