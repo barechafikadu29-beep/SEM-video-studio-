@@ -198,3 +198,10 @@ Use `SEM_SUPABASE_LEAST_PRIVILEGE_REMEDIATION_PLAN.md` as the separate draft for
 - Explicit human approval is obtained before any production migration, live RPC enablement, merge, or deployment.
 
 **Current decision: keep the IndexedDB adapter isolated. This document is a specification for future disposable-environment work, not authorization to change the live Supabase project.**
+
+
+## 3D. PostgreSQL 17 disposable contract verification (2026-12-04)
+
+The updated isolated contract workflow passed on PostgreSQL 17.12 in [run 47332699797](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47332699797). The sequential assertion phase passed, and the independent-session concurrency phase passed. The tested candidate includes all-four-record-type update/delete branches, owner derivation from simulated `auth.uid()`, owner-scoped RLS, forced RLS on private state/receipt tables, private metadata isolation, idempotent replay/key-reuse rejection, CAS conflict/revision advance, tombstone anti-resurrection, anonymous RPC denial, payload validation/size ceiling, and concurrent duplicate plus same-revision race behavior.
+
+This is stronger disposable PostgreSQL evidence, not Supabase integration evidence. It does not prove real JWT verification, PostgREST exposure, production grants/default privileges, application payload completeness, production migration/backfill, or a safe direct-writer cutover. The candidate SQL remains non-deployable until those gaps are separately resolved and reviewed.
