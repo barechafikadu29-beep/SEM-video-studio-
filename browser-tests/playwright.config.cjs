@@ -3,8 +3,8 @@ const { defineConfig } = require('@playwright/test');
 
 module.exports = defineConfig({
   testDir: '.',
-  testMatch: 'indexeddb-outbox.spec.cjs',
-  timeout: 20000,
+  testMatch: '**/*.spec.cjs',
+  timeout: 30000,
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
   reporter: 'list',
