@@ -1,0 +1,39 @@
+# Disposable SEM sync server-contract prototype
+
+**Test-only PostgreSQL 16 experiment. Do not deploy or apply to the linked Supabase project.**
+
+This directory tests a candidate server-side contract without a paid Supabase branch or access to production data.
+
+## Files
+
+- `disposable-contract.sql` — isolated schemas, roles, private revision/tombstone/receipt tables, and a narrowly granted RPC prototype.
+- `run-contract-tests.sql` — sequential authorization, idempotency, revision, tombstone, and privilege assertions.
+- `run-concurrency-tests.sh` — concurrent duplicate-operation and compare-and-swap race checks.
+- `../../../../.github/workflows/check-sem-sync-server-contract.yml` — GitHub Actions workflow using an ephemeral PostgreSQL 16 service container.
+
+## Verified behavior
+
+The CI proof currently checks:
+- authenticated identity is derived from simulated `auth.uid()`, not client owner fields;
+- one immutable operation can be replayed, while changed content under the same operation ID is rejected;
+- stale expected revisions fail without committing a receipt;
+- deletes retain a tombstone and prevent stale resurrection;
+- two owners can use the same record ID without sharing records;
+- anonymous users cannot execute the RPC;
+- authenticated and anonymous roles cannot access the private schema or record tables directly;
+- the function owner does not retain `CREATE` on the exposed `public` schema;
+- concurrent duplicate requests produce one applied and one replayed response;
+- concurrent distinct operations with the same expected revision produce one winner and one conflict.
+
+## Important limitations
+
+This is not a Supabase integration test. It simulates `auth.uid()` from a PostgreSQL session setting, uses a generic JSONB record store, and does not test PostgREST exposure, Supabase JWT verification, existing SEM table structures, production RLS/grants/default privileges, migration/backfill, actual browser client integration, or approval workflows. The RPC is a candidate architecture experiment, not an approved design.
+
+The real app still uses direct Supabase upserts/deletes. The IndexedDB outbox remains disconnected. Do not enable this RPC alongside direct writes: a single authoritative write path and a reviewed migration/cutover are mandatory before any integration.
+
+Run locally only in a disposable PostgreSQL database with a role allowed to create roles and schemas:
+
+```sh
+psql --set ON_ERROR_STOP=1 --file run-contract-tests.sql
+PGPASSWORD=... PGHOST=localhost PGUSER=postgres PGDATABASE=sem_contract_test bash run-concurrency-tests.sh
+```
