@@ -389,3 +389,42 @@ test('rejects promptly when the browser cannot start an IndexedDB transaction', 
   t.after(() => outbox.close());
   await assert.rejects(outbox.list('teacher-A'), /simulated transaction unavailable/);
 });
+
+test('rejects when an IndexedDB transaction aborts after it starts', async t => {
+  const dbName = 'sem-outbox-transaction-abort-' + (++dbCounter);
+  const abortingIndexedDB = {
+    open(name, version) {
+      const request = indexedDB.open(name, version);
+      return new Proxy(request, {
+        get(target, property) {
+          if (property === 'result') {
+            const database = target.result;
+            return new Proxy(database, {
+              get(dbTarget, dbProperty) {
+                if (dbProperty === 'transaction') {
+                  return (...args) => {
+                    const tx = dbTarget.transaction(...args);
+                    queueMicrotask(() => {
+                      try { tx.abort(); } catch (_) {}
+                    });
+                    return tx;
+                  };
+                }
+                const value = Reflect.get(dbTarget, dbProperty, dbTarget);
+                return typeof value === 'function' ? value.bind(dbTarget) : value;
+              }
+            });
+          }
+          const value = Reflect.get(target, property, target);
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+        set(target, property, value) {
+          return Reflect.set(target, property, value, target);
+        }
+      });
+    }
+  };
+  const outbox = createIndexedDbOutbox({ indexedDB: abortingIndexedDB, dbName });
+  t.after(() => outbox.close());
+  await assert.rejects(outbox.list('teacher-A'), /AbortError|transaction aborted/i);
+});
