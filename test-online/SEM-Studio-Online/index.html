@@ -40,7 +40,7 @@ const SUPABASE_KEY='sb_publishable_m4l9nGpYbcBRWThuymBXcA_GlaSWWLu';
 const seed={episodes:[{id:'SEM001',title:'Why Do Students Fall Asleep During Lessons?',category:'Education',language:'English',format:'Short video (30–90 sec)',status:'Draft',body:'Hello, brilliant students and amazing teachers! Welcome to Smart Education Media!\n\nTeacher: Are you listening to me?\nStudent: Yes, teacher!\nTeacher: Then what did I just say?\nStudent: Umm… good morning, teacher! 😂\n\nSometimes students do not sleep because they hate learning. They sleep because the lesson is boring, too long, or does not involve them. Teachers, let us change that! Ask questions. Tell funny stories. Use demonstrations. Let students discuss, move, experiment and participate.\n\nA classroom should not be a sleeping competition! Follow Smart Education Media — LEARN, LAUGH, GROW!',created:new Date().toISOString()}],plans:[],media:[]};
 let data;try{data=JSON.parse(localStorage.getItem(KEY))||JSON.parse(JSON.stringify(seed))}catch(e){data=JSON.parse(JSON.stringify(seed))}
 let activeStorageKey=KEY;
-let supabaseClient=null,currentUser=null,syncBusy=false;
+let supabaseClient=null,currentUser=null,syncBusy=false,syncRequested=false;
 const sessionFence=window.SEMSyncSessionFence.createSyncSessionFence();
 let sessionTransitionPromise=null;
 const uuid=()=>crypto.randomUUID();
