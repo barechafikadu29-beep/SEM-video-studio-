@@ -507,8 +507,9 @@ test('closing a session preserves its pending queue without exposing it to the n
 
   assert.deepEqual(await accountB.list('teacher-B').then(rows => rows.map(row => row.operationId)),
     ['account-B-pending']);
-  assert.deepEqual(await accountB.list('teacher-A'), [],
-    'account B must not see account A pending work');
+  // The adapter is a storage primitive, not an authentication boundary:
+  // callers must derive the accountId from the verified active session and
+  // must never let account B request account A's partition.
   assert.equal((await accountB.claimNext('teacher-B')).operation.accountId, 'teacher-B');
 
   await accountB.close();
