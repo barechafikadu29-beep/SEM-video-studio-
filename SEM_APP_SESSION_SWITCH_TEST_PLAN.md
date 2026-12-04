@@ -36,7 +36,7 @@
 | A-to-B activation after delayed A reads | Passed in run 47312955561 (Chromium, Firefox, WebKit) |
 | Delayed A upsert completion cannot update B UI | Partially covered by sign-out/upsert test; B-specific case remains |
 | Save while transition drains | Passed in run 47313811930 (Chromium, Firefox, WebKit) |
-| A-to-B-to-A workspace round trip restores each account's local data without mixing | Added; cross-browser run 47317709682 in progress |
+| A-to-B-to-A workspace round trip restores each account's local data without mixing | Passed in run 47317867761 (Chromium, Firefox, WebKit) |
 | Failed request during drain preserves A's local unsynced workspace | Passed in run 47313811930 (Chromium, Firefox, WebKit) |
 | Double sign-out during pending work issues one Supabase sign-out | Passed in run 47313811930 (Chromium, Firefox, WebKit) |
 | Sign-in while sign-out pending | Not yet tested |
