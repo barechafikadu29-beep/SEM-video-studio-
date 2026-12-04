@@ -69,7 +69,7 @@ function claimNext(queue, accountId) {
   if (!Array.isArray(queue) || typeof accountId !== 'string' || !accountId) throw new TypeError('queue and accountId are required');
   const index = queue.findIndex(item => item.accountId === accountId && (item.state === 'pending' || item.state === 'retry'));
   if (index < 0) return { queue: queue.slice(), operation: null };
-  const operation = { ...queue[index], state: 'in-flight', attempts: queue[index].attempts + 1, lastError: null };
+  const operation = Object.freeze({ ...queue[index], state: 'in-flight', attempts: queue[index].attempts + 1, lastError: null });
   const next = queue.slice(); next[index] = operation;
   return { queue: next, operation };
 }
@@ -88,11 +88,11 @@ function fail(queue, operationId, error, options = {}) {
   const index = queue.findIndex(item => item.operationId === operationId);
   if (index < 0 || queue[index].state !== 'in-flight') return { queue: queue.slice(), updated: false };
   const next = queue.slice();
-  next[index] = { ...next[index], state: options.blocked ? 'blocked' : 'retry', lastError: String(error || 'Unknown sync error').slice(0, 500) };
+  next[index] = Object.freeze({ ...next[index], state: options.blocked ? 'blocked' : 'retry', lastError: String(error || 'Unknown sync error').slice(0, 500) });
   return { queue: next, updated: true };
 }
 function forAccount(queue, accountId) {
   if (!Array.isArray(queue)) throw new TypeError('queue must be an array');
-  return queue.filter(item => item.accountId === accountId).map(item => ({ ...item }));
+  return queue.filter(item => item.accountId === accountId).map(item => Object.freeze({ ...item }));
 }
 module.exports = { createOperation, enqueue, claimNext, acknowledge, fail, forAccount };
