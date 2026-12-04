@@ -73,6 +73,9 @@ function analyzeThreeWayConflict({ base, local, remote, mergeableFields = [], id
   if (!Array.isArray(mergeableFields) || !mergeableFields.every(x => typeof x === 'string')) {
     throw new TypeError('mergeableFields must be an array of field names');
   }
+  if (!Array.isArray(identityFields) || !identityFields.every(x => typeof x === 'string')) {
+    throw new TypeError('identityFields must be an array of field names');
+  }
   const allowed = new Set(mergeableFields);
   const identity = new Set(identityFields);
   const keys = [...new Set([...Object.keys(base), ...Object.keys(local), ...Object.keys(remote)])].sort();
