@@ -17,6 +17,8 @@ The CI proof currently checks:
 - authenticated identity is derived from simulated `auth.uid()`, not client owner fields;
 - one immutable operation can be replayed, while changed content under the same operation ID is rejected;
 - stale expected revisions fail without committing a receipt;
+- fixed table-specific writes update the four disposable SEM table copies under owner-scoped RLS;
+- legacy rows without revision state are blocked until an explicit simulated revision backfill;
 - deletes retain a tombstone and prevent stale resurrection;
 - two owners can use the same record ID without sharing records;
 - anonymous users cannot execute the RPC;
@@ -34,11 +36,11 @@ The prototype now has explicit, fixed field allowlists for each record type, bas
 - `sem_media_assets`: `title`, `media_type`, `language`, `file_url`, `notes`
 - `sem_approval_items`: `title`, `content_type`, `language`, `status`, `scheduled_for`, `notes`
 
-Only string-valued fields (or null where the audited production column is nullable) are accepted in this prototype; `title` is required and non-empty; the two audited status checks are enforced; date/time fields are parsed by PostgreSQL; unexpected payload and operation-envelope keys are rejected. A verbose read-only metadata inspection confirmed the actual current column types, nullability, defaults and status checks. The prototype still does not reproduce database defaults, triggers, actual table writes, every production constraint, or legitimate application-specific payload variations; reconcile these before any production design. It is not evidence that these fields alone constitute a complete application schema.
+Only string-valued fields (or null where the audited production column is nullable) are accepted in this prototype; `title` is required and non-empty; the two audited status checks are enforced; date/time fields are parsed by PostgreSQL; unexpected payload and operation-envelope keys are rejected. A verbose read-only metadata inspection confirmed the actual current column types, nullability, defaults and status checks. The prototype applies the known defaults and status constraints in the disposable table copies, but does not reproduce production triggers, all possible constraints, or legitimate application-specific payload variations; reconcile these before any production design. It is not evidence that these fields alone constitute a complete application schema.
 
 ## Important limitations
 
-This is not a Supabase integration test. It simulates `auth.uid()` from a PostgreSQL session setting, uses a generic JSONB record store, and does not test PostgREST exposure, Supabase JWT verification, existing SEM table structures, production RLS/grants/default privileges, migration/backfill, actual browser client integration, or approval workflows. The RPC is a candidate architecture experiment, not an approved design.
+This is not a Supabase integration test. It simulates `auth.uid()` from a PostgreSQL session setting and uses disposable copies of the four current SEM table structures. It does not test real Supabase JWT verification, PostgREST dispatch/schema exposure, production RLS/grants/default privileges, migration/backfill against existing production rows, actual browser client integration, or approval workflows. The RPC is a candidate architecture experiment, not an approved design.
 
 The real app still uses direct Supabase upserts/deletes. The IndexedDB outbox remains disconnected. Do not enable this RPC alongside direct writes: a single authoritative write path and a reviewed migration/cutover are mandatory before any integration.
 
