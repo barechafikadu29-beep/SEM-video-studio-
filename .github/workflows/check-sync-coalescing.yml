@@ -1,0 +1,29 @@
+name: Check SEM cloud sync coalescing
+
+on:
+  push:
+    branches:
+      - sem-cloud-sync-coalescing-fix
+    paths:
+      - "test-online/SEM-Studio-Online/index.html"
+      - "teacher-assistant-mvp/sem-studio-sync-coalescing.test.cjs"
+      - ".github/workflows/check-sync-coalescing.yml"
+  pull_request:
+    branches:
+      - sem-legacy-workspace-import-consent
+    paths:
+      - "test-online/SEM-Studio-Online/index.html"
+      - "teacher-assistant-mvp/sem-studio-sync-coalescing.test.cjs"
+      - ".github/workflows/check-sync-coalescing.yml"
+
+jobs:
+  test-cloud-sync-coalescing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test cloud sync coalescing and account switching
+        run: node --test teacher-assistant-mvp/sem-studio-sync-coalescing.test.cjs

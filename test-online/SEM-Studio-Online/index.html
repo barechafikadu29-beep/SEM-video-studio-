@@ -39,7 +39,7 @@ const SUPABASE_KEY='sb_publishable_m4l9nGpYbcBRWThuymBXcA_GlaSWWLu';
 const seed={episodes:[{id:'SEM001',title:'Why Do Students Fall Asleep During Lessons?',category:'Education',language:'English',format:'Short video (30–90 sec)',status:'Draft',body:'Hello, brilliant students and amazing teachers! Welcome to Smart Education Media!\n\nTeacher: Are you listening to me?\nStudent: Yes, teacher!\nTeacher: Then what did I just say?\nStudent: Umm… good morning, teacher! 😂\n\nSometimes students do not sleep because they hate learning. They sleep because the lesson is boring, too long, or does not involve them. Teachers, let us change that! Ask questions. Tell funny stories. Use demonstrations. Let students discuss, move, experiment and participate.\n\nA classroom should not be a sleeping competition! Follow Smart Education Media — LEARN, LAUGH, GROW!',created:new Date().toISOString()}],plans:[],media:[]};
 let data;try{data=JSON.parse(localStorage.getItem(KEY))||JSON.parse(JSON.stringify(seed))}catch(e){data=JSON.parse(JSON.stringify(seed))}
 let activeStorageKey=KEY;
-let supabaseClient=null,currentUser=null,syncBusy=false;
+let supabaseClient=null,currentUser=null,syncBusy=false,syncRequested=false;
 const uuid=()=>crypto.randomUUID();
 const isUuid=x=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(x||''));
 function setCloud(msg,ok=false){const el=document.getElementById('cloudStatus');if(el){el.textContent=msg;el.style.color=ok?'#9aebd1':'#f6dda4'}}
@@ -47,19 +47,34 @@ function hasUnclaimedLegacyWorkspace(userId){return !!localStorage.getItem(KEY)&
 function activateUserStorage(userId,importLegacy=false){const scopedKey=KEY+':'+userId;const scoped=localStorage.getItem(scopedKey);if(scoped){try{data=JSON.parse(scoped)}catch(e){data=JSON.parse(JSON.stringify(seed))}}else{const owner=localStorage.getItem(KEY+':owner');const legacyRaw=localStorage.getItem(KEY);if(owner===userId){try{data=JSON.parse(legacyRaw)||JSON.parse(JSON.stringify(seed))}catch(e){data=JSON.parse(JSON.stringify(seed))}}else if(!owner&&legacyRaw&&importLegacy){let legacy=null;try{legacy=JSON.parse(legacyRaw)}catch(e){}const valid=legacy&&Array.isArray(legacy.episodes)&&Array.isArray(legacy.plans)&&Array.isArray(legacy.media)&&[legacy.episodes,legacy.plans,legacy.media].every(group=>group.every(row=>row&&typeof row==='object'&&!Array.isArray(row)));if(valid){data=legacy;localStorage.setItem(KEY+':owner',userId)}else{data=JSON.parse(JSON.stringify(seed));localStorage.setItem(KEY+':legacyArchive:'+userId,legacyRaw);localStorage.removeItem(KEY)}}else{data=JSON.parse(JSON.stringify(seed));if(!owner&&legacyRaw){localStorage.setItem(KEY+':legacyArchive:'+userId,legacyRaw);localStorage.removeItem(KEY)}}localStorage.setItem(scopedKey,JSON.stringify(data))}activeStorageKey=scopedKey}
 async function save(){localStorage.setItem(activeStorageKey,JSON.stringify(data));render();if(currentUser)await syncCurrentData()}
 async function syncCurrentData(){
- if(!currentUser||syncBusy)return;syncBusy=true;setCloud('Saving…');
+ if(!currentUser)return;
+ if(syncBusy){syncRequested=true;return}
+ syncBusy=true;
+ let completedForUser=null;
  try{
-  for(const e of data.episodes)if(!isUuid(e.id))e.id=uuid();
-  for(const p of data.plans)if(!isUuid(p.id))p.id=uuid();
-  for(const m of data.media)if(!isUuid(m.id))m.id=uuid();
-  localStorage.setItem(activeStorageKey,JSON.stringify(data));
-  const scripts=data.episodes.map(e=>({id:e.id,user_id:currentUser.id,title:e.title,category:e.category||null,language:e.language||'English',format:e.format||'9:16',script_text:e.body||'',status:e.status||'Draft',updated_at:new Date().toISOString()}));
-  const plans=data.plans.map(p=>({id:p.id,user_id:currentUser.id,title:p.title,platform:p.platform||null,language:p.language||null,planned_date:p.date||null,status:p.status||'Idea',notes:p.notes||''}));
-  const media=data.media.map(m=>({id:m.id,user_id:currentUser.id,title:m.title,media_type:m.type||null,language:m.language||null,file_url:m.url||null,notes:m.notes||''}));
-  const jobs=[scripts.length?supabaseClient.from('sem_scripts').upsert(scripts,{onConflict:'id'}):Promise.resolve({error:null}),plans.length?supabaseClient.from('sem_content_plans').upsert(plans,{onConflict:'id'}):Promise.resolve({error:null}),media.length?supabaseClient.from('sem_media_assets').upsert(media,{onConflict:'id'}):Promise.resolve({error:null})];
-  const results=await Promise.all(jobs);const err=results.find(x=>x.error)?.error;if(err)throw err;setCloud('Cloud synced',true);
+  do{
+   syncRequested=false;
+   const syncUserId=currentUser&&currentUser.id;
+   const syncStorageKey=activeStorageKey;
+   if(!syncUserId)break;
+   for(const e of data.episodes)if(!isUuid(e.id))e.id=uuid();
+   for(const p of data.plans)if(!isUuid(p.id))p.id=uuid();
+   for(const m of data.media)if(!isUuid(m.id))m.id=uuid();
+   const snapshot=JSON.parse(JSON.stringify(data));
+   localStorage.setItem(syncStorageKey,JSON.stringify(snapshot));
+   const scripts=snapshot.episodes.map(e=>({id:e.id,user_id:syncUserId,title:e.title,category:e.category||null,language:e.language||'English',format:e.format||'9:16',script_text:e.body||'',status:e.status||'Draft',updated_at:new Date().toISOString()}));
+   const plans=snapshot.plans.map(p=>({id:p.id,user_id:syncUserId,title:p.title,platform:p.platform||null,language:p.language||null,planned_date:p.date||null,status:p.status||'Idea',notes:p.notes||''}));
+   const media=snapshot.media.map(m=>({id:m.id,user_id:syncUserId,title:m.title,media_type:m.type||null,language:m.language||null,file_url:m.url||null,notes:m.notes||''}));
+   const jobs=[scripts.length?supabaseClient.from('sem_scripts').upsert(scripts,{onConflict:'id'}):Promise.resolve({error:null}),plans.length?supabaseClient.from('sem_content_plans').upsert(plans,{onConflict:'id'}):Promise.resolve({error:null}),media.length?supabaseClient.from('sem_media_assets').upsert(media,{onConflict:'id'}):Promise.resolve({error:null})];
+   const results=await Promise.all(jobs);
+   if(!currentUser||currentUser.id!==syncUserId||activeStorageKey!==syncStorageKey){setCloud('Account changed; sync paused');break}
+   const err=results.find(x=>x.error)?.error;
+   if(err)throw err;
+   completedForUser=syncUserId;
+  }while(syncRequested&&currentUser);
+  if(currentUser&&completedForUser===currentUser.id)setCloud('Cloud synced',true);
  }catch(e){console.error(e);setCloud('Sync issue');document.getElementById('authMessage').textContent='Cloud sync issue: '+(e.message||'Please check your connection.')}
- finally{syncBusy=false}
+ finally{syncBusy=false;if(syncRequested&&currentUser){syncRequested=false;void syncCurrentData()}}
 }
 async function loadCloud(){
  setCloud('Loading cloud…');
