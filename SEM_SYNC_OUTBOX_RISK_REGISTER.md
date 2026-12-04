@@ -33,6 +33,7 @@ A green run establishes only the behavior exercised by those tests. It does not 
 | R9 | Old client sends operations after logout/account switch | High | Before sending, compare active authenticated user ID with queued account scope; pause mismatched queue; server always authorizes from session; define logout retention/purge UX. |
 | R10 | CI gives false confidence from one browser and small test set | Medium | Add Firefox/WebKit, failure-injection, upgrade, quota and reload/close scenarios; pin dependencies and review dependency changes. |
 | R11 | Existing SEM Supabase tables have broader SQL grants than their RLS policies require | High | Read-only catalog check on 2026-12-04 found `anon` and `authenticated` grants including CRUD plus `TRUNCATE`, `TRIGGER`, `REFERENCES` and `MAINTAIN` on all four SEM tables. All four RLS policies currently target `authenticated` and constrain rows with `auth.uid() = user_id`; that does not make broad grants least-privilege, and RLS does not protect `TRUNCATE`. Review and stage explicit least-privilege grants/revokes with rollback and re-test anon/authenticated paths before enabling new sync RPCs. No grant changes have been applied. |
+| R12 | Default privileges may expose newly created public RPC functions to anon/authenticated | High | Read-only catalog check on 2026-12-04 found default EXECUTE grants for `anon` and `authenticated` on new public functions (for both `postgres` and `supabase_admin` grantors). Any future sync RPC must explicitly revoke unintended EXECUTE from `PUBLIC`/`anon`, grant only intended roles, pin `search_path` for any SECURITY DEFINER function, derive owner from `auth.uid()`, and pass anon/authenticated authorization tests. No functions or default privileges were changed. |
 
 ## Code-level observations
 
@@ -48,7 +49,7 @@ A green run establishes only the behavior exercised by those tests. It does not 
 ## Release gates (must all pass before live integration)
 
 1. Disposable PostgreSQL/Supabase integration tests prove atomic compare-and-swap, unique idempotency receipts, replay behavior, tombstones, ownership enforcement and concurrent duplicate handling.
-2. RLS and grants are independently reviewed; test both authenticated cross-account and anonymous access. Never rely on RLS alone to protect TRUNCATE or privileged paths.
+2. RLS, table grants and default function privileges are independently reviewed; test authenticated cross-account and anonymous access. Explicitly revoke unnecessary table privileges and unintended function EXECUTE grants. Never rely on RLS alone to protect TRUNCATE or privileged paths.
 3. Browser suite passes on Chromium, Firefox and WebKit, including upgrade/blocked DB, reload, close/reopen, clock changes, stale worker, malformed data and storage failure.
 4. Logout/account-switch behavior and unsynced-data recovery are specified and tested.
 5. A documented rollback plan and observability for stuck, retried, blocked and permanently rejected operations exist.
