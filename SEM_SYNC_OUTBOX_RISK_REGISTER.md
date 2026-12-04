@@ -73,6 +73,10 @@ The isolated PostgreSQL 16 prototype, including foreign keys to simulated `auth.
 
 This is evidence for a generic PostgreSQL prototype only. It does not validate Supabase JWT verification, PostgREST exposure, actual SEM table schemas, production RLS/grants/default privileges, migration/backfill, or application integration. The prototype is not production-ready and must not be deployed. The outbox remains disconnected; current direct Supabase writes remain the only app write path.
 
+## Live Supabase security setting noted (read-only, 2026-12-04)
+
+The project's Supabase security issue check reports one warning: **Leaked Password Protection Disabled**. This is an Auth configuration setting, separate from the SEM sync prototype. It was not changed because enabling it can affect password acceptance and account recovery/sign-in behavior. Review with the project owner and enable through Supabase Auth settings after planning user impact. Supabase guidance: [Password security and leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
+
 ## Code-level observations
 
 - Cryptographically secure lease token generation is preferable to `Math.random()`; it is not authentication and does not make local data confidential.
