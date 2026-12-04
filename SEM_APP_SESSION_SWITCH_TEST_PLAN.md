@@ -37,8 +37,8 @@
 | Delayed A upsert completion cannot update B UI | Partially covered by sign-out/upsert test; B-specific case remains |
 | Save while transition drains | Added; run 47313409668 pending |
 | B workspace activation and return to A | Partially covered; full round-trip not yet tested |
-| Failed request during drain | Not yet tested |
-| Double sign-out | Not yet tested |
+| Failed request during drain | Added; run 47313785696 pending |
+| Double sign-out | Added; run 47313785696 pending |
 | Sign-in while sign-out pending | Not yet tested |
 | External auth/session change | Not yet implemented/tested; app currently has no auth-state-change listener |
 | Browser reload during transition | Not yet tested |
