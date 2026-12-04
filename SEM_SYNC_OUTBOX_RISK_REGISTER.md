@@ -14,7 +14,14 @@ GitHub Actions run #50 on commit `be3edd21e95988c481dedfa9c76b13d878d74b96` comp
 - Earlier runs exposed and helped correct a test-import issue and an incorrect blocked-upgrade test setup; the final run covers the corrected scenario.
 - The payload size guard and a boundary test were added, and the workflow path filters now include the pure core module so core changes trigger CI.
 
-A green run establishes only the behavior exercised by those tests. It does not prove production security, all-browser compatibility, server transaction correctness, or resilience to every storage failure.
+GitHub Actions run #57 on commit `9ff137b7ab13c4f62542d3cf0f7277a67c301cfa` completed successfully:
+- **14/14 unit tests passed**.
+- **12/12 real-browser Playwright tests passed**: the four existing scenarios ran successfully in each of Chromium, Firefox and WebKit.
+- Browser installation and browser-only bundle build passed.
+
+A follow-up run #60 is testing a new regression case for cyclic/corrupted IndexedDB payloads and safe immutable snapshots; its result is not yet confirmed.
+
+A green run establishes only the behavior exercised by those tests. It does not prove production security, server transaction correctness, or resilience to every storage failure.
 
 ## Risks and required controls
 
@@ -40,15 +47,16 @@ A green run establishes only the behavior exercised by those tests. It does not 
 - IndexedDB transaction completion is the persistence boundary exposed by the browser; default durability and device storage policy still vary.
 - Browser wall-clock timestamps are not a trusted distributed clock. Server compare-and-swap and idempotency must decide correctness.
 - The allowlist of record types is useful defense-in-depth, but server-side table/field allowlists remain mandatory.
-- The current Playwright workflow runs Chromium only. Cross-browser and quota/eviction behavior remain unverified.
+- The Playwright workflow now runs Chromium, Firefox and WebKit. Run #57 passed all 12 browser scenarios (four scenarios per engine). Quota/eviction, private-mode and broader storage-failure behavior remain unverified.
 - A 2 MiB serialized upsert payload ceiling is enforced in the pure core. Server-side limits are still required; this ceiling is not a substitute for schema validation.
-- IndexedDB `blocked` is a non-terminal upgrade notification. The adapter now waits for the request to complete and exposes an optional notification callback; the corrected real-browser regression test passed in run #50.
+- IndexedDB `blocked` is a non-terminal upgrade notification. The adapter waits for the request to complete and exposes an optional notification callback; the corrected blocked-upgrade regression passed in Chromium, Firefox and WebKit in run #57.
+- Snapshot freezing and canonical fingerprinting now include cycle detection to prevent corrupted cyclic records from causing unbounded recursion. The dedicated regression test is in run #60 and remains pending verification.
 
 ## Release gates (must all pass before live integration)
 
 1. Disposable PostgreSQL/Supabase integration tests prove atomic compare-and-swap, unique idempotency receipts, replay behavior, tombstones, ownership enforcement and concurrent duplicate handling.
 2. RLS, table grants and default function privileges are independently reviewed; test authenticated cross-account and anonymous access. Explicitly revoke unnecessary table privileges and unintended function EXECUTE grants. Never rely on RLS alone to protect TRUNCATE or privileged paths.
-3. Browser suite passes on Chromium, Firefox and WebKit, including upgrade/blocked DB, reload, close/reopen, clock changes, stale worker, malformed data and storage failure.
+3. Browser suite passes on Chromium, Firefox and WebKit, including upgrade/blocked DB, reload, close/reopen and stale worker (passed in run #57); add and pass clock-skew, malformed-record and storage-failure injection before release.
 4. Logout/account-switch behavior and unsynced-data recovery are specified and tested.
 5. A documented rollback plan and observability for stuck, retried, blocked and permanently rejected operations exist.
 6. Human review explicitly approves the integration plan. No automatic merge or deployment.
