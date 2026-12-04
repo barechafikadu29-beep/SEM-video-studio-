@@ -350,6 +350,7 @@ test('external Supabase sign-out clears the active account without deleting its 
 test('offline edits stay local and sync after the browser returns online', async ({ page, context }) => {
   await openApp(page);
   await page.waitForFunction(() => document.querySelector('#cloudStatus').textContent==='Cloud synced');
+  const baselineUpserts=await page.evaluate(() => window.__mock.upsertCalls);
   await context.setOffline(true);
   await page.waitForFunction(() => navigator.onLine===false);
   await page.evaluate(() => {
@@ -361,11 +362,11 @@ test('offline edits stay local and sync after the browser returns online', async
     calls:window.__mock.upsertCalls,
     stored:localStorage.getItem('semStudioV1:account-A')
   }));
-  expect(offline.calls).toBe(0);
+  expect(offline.calls).toBe(baselineUpserts);
   expect(offline.stored||'').toContain('OFFLINE-RECOVERY-MARKER');
   await context.setOffline(false);
   await expect.poll(() => page.locator('#cloudStatus').textContent()).toBe('Cloud synced');
-  await expect.poll(() => page.evaluate(() => window.__mock.upsertCalls)).toBe(3);
+  await expect.poll(() => page.evaluate(() => window.__mock.upsertCalls)).toBe(baselineUpserts+1);
 });
 
 test('a second edit made during an active sync is coalesced into a follow-up upload', async ({ page }) => {
