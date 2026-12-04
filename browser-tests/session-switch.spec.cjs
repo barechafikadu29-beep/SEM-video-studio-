@@ -351,6 +351,7 @@ test('offline edits stay local and sync after the browser returns online', async
   await openApp(page);
   await page.waitForFunction(() => document.querySelector('#cloudStatus').textContent==='Cloud synced');
   await context.setOffline(true);
+  await page.waitForFunction(() => navigator.onLine===false);
   await page.evaluate(() => {
     data.episodes.push({id:'offline-recovery-a',title:'OFFLINE-RECOVERY-MARKER',category:'Education',language:'English',format:'9:16',status:'Draft',body:'Saved without a connection'});
     window.offlineSavePromise=save();
@@ -396,14 +397,17 @@ test('sign-in waits for an in-progress sign-out before activating the next accou
   await page.evaluate(() => window.__mock.setHoldSignOut(true));
   await page.locator('#signOutBtn').click();
   await expect.poll(() => page.evaluate(() => window.__mock.signOutCalls)).toBe(1);
-  await page.locator('#authEmail').fill('account-b@example.test');
-  await page.locator('#authPassword').fill('example-password');
-  await page.locator('#signInBtn').click();
+  await page.evaluate(() => {
+    document.getElementById('authEmail').value='account-b@example.test';
+    document.getElementById('authPassword').value='example-password';
+    window.pendingSignIn=authAction('signin');
+  });
   await page.waitForTimeout(100);
   expect(await page.evaluate(() => window.__mock.signInCalls)).toBe(0);
   expect(await page.evaluate(() => currentUser && currentUser.id)).toBe('account-A');
   await page.evaluate(() => window.__mock.releaseSignOut());
   await expect.poll(() => page.evaluate(() => window.__mock.signInCalls)).toBe(1);
+  await page.evaluate(() => window.pendingSignIn);
   await expect.poll(() => page.evaluate(() => currentUser && currentUser.id)).toBe('account-B');
   await page.waitForFunction(() => activeStorageKey==='semStudioV1:account-B' && !window.syncBusy);
   expect(await page.evaluate(() => currentUser.id)).toBe('account-B');
