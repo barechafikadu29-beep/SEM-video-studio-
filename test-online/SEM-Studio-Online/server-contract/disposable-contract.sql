@@ -56,6 +56,58 @@ ALTER TABLE private.sem_sync_operation_receipts OWNER TO sem_sync_owner;
 GRANT USAGE ON SCHEMA private TO sem_sync_owner;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA private TO sem_sync_owner;
 
+CREATE FUNCTION private.sem_validate_record_payload(p_record_type text, p_payload jsonb)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = ''
+AS $validate$
+DECLARE
+  v_key text;
+  v_allowed text[];
+  v_value jsonb;
+BEGIN
+  IF p_payload IS NULL OR jsonb_typeof(p_payload) IS DISTINCT FROM 'object' THEN
+    RAISE EXCEPTION 'record payload must be a JSON object';
+  END IF;
+  CASE p_record_type
+    WHEN 'sem_scripts' THEN
+      v_allowed := ARRAY['title','category','language','format','script_text','status'];
+    WHEN 'sem_content_plans' THEN
+      v_allowed := ARRAY['title','platform','language','planned_date','status','notes'];
+    WHEN 'sem_media_assets' THEN
+      v_allowed := ARRAY['title','media_type','language','file_url','notes'];
+    WHEN 'sem_approval_items' THEN
+      v_allowed := ARRAY['title','content_type','language','status','scheduled_for','notes'];
+    ELSE
+      RAISE EXCEPTION 'unsupported record_type';
+  END CASE;
+
+  FOR v_key IN SELECT jsonb_object_keys(p_payload) LOOP
+    IF NOT (v_key = ANY(v_allowed)) THEN
+      RAISE EXCEPTION 'unsupported field "%" for record type "%"',v_key,p_record_type;
+    END IF;
+    v_value := p_payload->v_key;
+    IF jsonb_typeof(v_value) IS DISTINCT FROM 'string' THEN
+      RAISE EXCEPTION 'field "%" must be a string',v_key;
+    END IF;
+  END LOOP;
+
+  IF nullif(btrim(p_payload->>'title'),'') IS NULL THEN
+    RAISE EXCEPTION 'title is required and must be non-empty';
+  END IF;
+
+  IF p_record_type='sem_content_plans' AND p_payload ? 'planned_date' THEN
+    PERFORM (p_payload->>'planned_date')::date;
+  END IF;
+  IF p_record_type='sem_approval_items' AND p_payload ? 'scheduled_for' THEN
+    PERFORM (p_payload->>'scheduled_for')::timestamptz;
+  END IF;
+END;
+$validate$;
+ALTER FUNCTION private.sem_validate_record_payload(text,jsonb) OWNER TO sem_sync_owner;
+REVOKE ALL ON FUNCTION private.sem_validate_record_payload(text,jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.sem_validate_record_payload(text,jsonb) TO sem_sync_owner;
+
 CREATE FUNCTION public.sem_apply_sync_operation(p_operation jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -106,7 +158,7 @@ BEGIN
   IF v_type IS NULL OR v_type NOT IN ('sem_scripts','sem_content_plans','sem_media_assets','sem_approval_items') THEN RAISE EXCEPTION 'unsupported record_type'; END IF;
   IF v_kind IS NULL OR v_kind NOT IN ('upsert','delete') THEN RAISE EXCEPTION 'unsupported operation_type'; END IF;
   IF v_expected IS NULL OR v_expected < 0 THEN RAISE EXCEPTION 'expected_revision must be non-negative'; END IF;
-  IF v_kind='upsert' AND (v_payload IS NULL OR jsonb_typeof(v_payload)<>'object') THEN RAISE EXCEPTION 'upsert payload must be an object'; END IF;
+  IF v_kind='upsert' THEN PERFORM private.sem_validate_record_payload(v_type,v_payload); END IF;
   IF v_kind='upsert' AND octet_length(v_payload::text) > 2097152 THEN RAISE EXCEPTION 'payload exceeds 2 MiB'; END IF;
   IF v_kind='delete' AND v_payload IS NOT NULL THEN RAISE EXCEPTION 'delete payload must be null or absent'; END IF;
 
