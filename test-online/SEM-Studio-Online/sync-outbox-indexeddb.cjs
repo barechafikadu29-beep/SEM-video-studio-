@@ -236,21 +236,37 @@ function createIndexedDbOutbox(options = {}) {
             fail(error);
             return;
           }
-          const candidate = storedRows
-            .map(row => {
-              if (row.state !== 'in-flight') return row;
-              const expiry = Date.parse(row.leaseUntil);
-              const tokenValid = typeof row.leaseToken === 'string' && row.leaseToken.trim().length > 0;
-              if (!Number.isFinite(expiry) || !tokenValid) {
-                return { ...row, _leaseRecoveryReason: 'corrupt-lease-metadata' };
-              }
-              if (expiry <= nowMs) {
-                return { ...row, _leaseRecoveryReason: 'expired-lease' };
-              }
-              return row;
+          const leaseCheckedRows = storedRows.map(row => {
+            if (row.state !== 'in-flight') return row;
+            const expiry = Date.parse(row.leaseUntil);
+            const tokenValid = typeof row.leaseToken === 'string' && row.leaseToken.trim().length > 0;
+            if (!Number.isFinite(expiry) || !tokenValid) {
+              return { ...row, _leaseRecoveryReason: 'corrupt-lease-metadata' };
+            }
+            if (expiry <= nowMs) {
+              return { ...row, _leaseRecoveryReason: 'expired-lease' };
+            }
+            return row;
+          });
+          // Serialize delivery per record. A second operation for the same
+          // record must not race an in-flight mutation or bypass a blocked one.
+          const recordKey = row => JSON.stringify([row.recordType, row.recordId]);
+          const busyRecords = new Set(leaseCheckedRows
+            .filter(row => row.state === 'in-flight' && !row._leaseRecoveryReason)
+            .map(recordKey));
+          const blockedRecords = new Set(leaseCheckedRows
+            .filter(row => row.state === 'blocked')
+            .map(recordKey));
+          const candidate = leaseCheckedRows
+            .filter(row => {
+              const recoverableLease = row.state === 'in-flight' && Boolean(row._leaseRecoveryReason);
+              const ready = row.state === 'pending' || row.state === 'retry' || recoverableLease;
+              if (!ready) return false;
+              const key = recordKey(row);
+              if (busyRecords.has(key) && !recoverableLease) return false;
+              if (blockedRecords.has(key) && row.state !== 'blocked') return false;
+              return true;
             })
-            .filter(row => row.state === 'pending' || row.state === 'retry' ||
-              (row.state === 'in-flight' && Boolean(row._leaseRecoveryReason)))
             .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)) ||
               a.operationId.localeCompare(b.operationId))[0];
           if (!candidate) {
