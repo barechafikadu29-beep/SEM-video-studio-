@@ -115,6 +115,83 @@ BEGIN
     'account_id',v_a,'user_id',v_a
   ));
   IF v_result->>'account_id' <> v_b::text THEN RAISE EXCEPTION 'forged owner was trusted'; END IF;
+
+  -- Exercise the table-specific payload allowlists for the remaining SEM records.
+  PERFORM set_config('request.jwt.claim.sub',v_a::text,false);
+  v_result := public.sem_apply_sync_operation(jsonb_build_object(
+    'operation_id','aaaaaaaa-0000-4000-8000-000000000001',
+    'record_id','aaaaaaaa-0000-4000-8000-000000000011',
+    'record_type','sem_content_plans','operation_type','upsert','expected_revision',0,
+    'payload',jsonb_build_object('title','Weekly plan','platform','YouTube','language','English','planned_date','2026-12-05','status','draft','notes','test')
+  ));
+  IF (v_result->>'revision')::int <> 1 THEN RAISE EXCEPTION 'content plan payload validation failed'; END IF;
+
+  v_result := public.sem_apply_sync_operation(jsonb_build_object(
+    'operation_id','aaaaaaaa-0000-4000-8000-000000000002',
+    'record_id','aaaaaaaa-0000-4000-8000-000000000012',
+    'record_type','sem_media_assets','operation_type','upsert','expected_revision',0,
+    'payload',jsonb_build_object('title','Lesson image','media_type','image','language','English','file_url','https://example.invalid/test.png','notes','synthetic')
+  ));
+  IF (v_result->>'revision')::int <> 1 THEN RAISE EXCEPTION 'media asset payload validation failed'; END IF;
+
+  v_result := public.sem_apply_sync_operation(jsonb_build_object(
+    'operation_id','aaaaaaaa-0000-4000-8000-000000000003',
+    'record_id','aaaaaaaa-0000-4000-8000-000000000013',
+    'record_type','sem_approval_items','operation_type','upsert','expected_revision',0,
+    'payload',jsonb_build_object('title','Review lesson','content_type','video','language','English','status','pending','scheduled_for','2026-12-05T10:00:00Z','notes','synthetic')
+  ));
+  IF (v_result->>'revision')::int <> 1 THEN RAISE EXCEPTION 'approval item payload validation failed'; END IF;
+
+  -- Unknown fields, wrong JSON types, and invalid date/time values must fail closed.
+  BEGIN
+    PERFORM public.sem_apply_sync_operation(jsonb_build_object(
+      'operation_id','bbbbbbbb-0000-4000-8000-000000000001',
+      'record_id','bbbbbbbb-0000-4000-8000-000000000011',
+      'record_type','sem_scripts','operation_type','upsert','expected_revision',0,
+      'payload',jsonb_build_object('title','Bad script','user_id',v_b)
+    ));
+    RAISE EXCEPTION 'expected sem_scripts unknown-field rejection';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='expected sem_scripts unknown-field rejection' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%unsupported field%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.sem_apply_sync_operation(jsonb_build_object(
+      'operation_id','bbbbbbbb-0000-4000-8000-000000000002',
+      'record_id','bbbbbbbb-0000-4000-8000-000000000012',
+      'record_type','sem_content_plans','operation_type','upsert','expected_revision',0,
+      'payload',jsonb_build_object('title','Bad plan','planned_date','not-a-date')
+    ));
+    RAISE EXCEPTION 'expected invalid planned_date rejection';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='expected invalid planned_date rejection' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.sem_apply_sync_operation(jsonb_build_object(
+      'operation_id','bbbbbbbb-0000-4000-8000-000000000003',
+      'record_id','bbbbbbbb-0000-4000-8000-000000000013',
+      'record_type','sem_media_assets','operation_type','upsert','expected_revision',0,
+      'payload',jsonb_build_object('title','Bad asset','file_url',42)
+    ));
+    RAISE EXCEPTION 'expected media field type rejection';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='expected media field type rejection' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%must be a string%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.sem_apply_sync_operation(jsonb_build_object(
+      'operation_id','bbbbbbbb-0000-4000-8000-000000000004',
+      'record_id','bbbbbbbb-0000-4000-8000-000000000014',
+      'record_type','sem_approval_items','operation_type','upsert','expected_revision',0,
+      'payload',jsonb_build_object('title','Bad approval','scheduled_for','not-a-timestamp')
+    ));
+    RAISE EXCEPTION 'expected invalid scheduled_for rejection';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='expected invalid scheduled_for rejection' THEN RAISE; END IF;
+  END;
 END;
 $tests$;
 RESET ROLE;
@@ -172,7 +249,7 @@ BEGIN
   IF (SELECT payload->>'title' FROM private.sem_sync_records WHERE user_id=v_b AND record_type='sem_scripts' AND record_id=v_record) <> 'B private' THEN
     RAISE EXCEPTION 'B record was not stored in B partition';
   END IF;
-  IF (SELECT count(*) FROM private.sem_sync_operation_receipts WHERE user_id=v_a) <> 3 THEN
+  IF (SELECT count(*) FROM private.sem_sync_operation_receipts WHERE user_id=v_a) <> 6 THEN
     RAISE EXCEPTION 'failed operation unexpectedly left a receipt';
   END IF;
 END;
