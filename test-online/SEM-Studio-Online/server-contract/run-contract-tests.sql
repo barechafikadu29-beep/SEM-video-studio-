@@ -230,8 +230,8 @@ DECLARE
   v_b uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   v_record uuid := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 BEGIN
-  IF has_schema_privilege('authenticated','private','USAGE') OR has_schema_privilege('anon','private','USAGE') THEN
-    RAISE EXCEPTION 'client roles can access private schema';
+  IF NOT has_schema_privilege('authenticated','private','USAGE') OR has_schema_privilege('anon','private','USAGE') THEN
+    RAISE EXCEPTION 'private schema usage is not limited to the authenticated RPC caller';
   END IF;
   IF has_table_privilege('authenticated','private.sem_sync_records','SELECT') OR
      has_table_privilege('authenticated','private.sem_sync_records','INSERT') OR
@@ -240,6 +240,24 @@ BEGIN
   END IF;
   IF has_schema_privilege('sem_sync_owner','public','CREATE') THEN
     RAISE EXCEPTION 'function owner retained CREATE on public schema';
+  END IF;
+  IF has_function_privilege('authenticated','private.sem_validate_record_payload(text,jsonb)','EXECUTE') OR
+     has_function_privilege('anon','private.sem_validate_record_payload(text,jsonb)','EXECUTE') THEN
+    RAISE EXCEPTION 'client roles can execute internal payload validator';
+  END IF;
+  IF NOT has_function_privilege('authenticated','private.sem_apply_sync_operation(jsonb)','EXECUTE') OR
+     has_function_privilege('anon','private.sem_apply_sync_operation(jsonb)','EXECUTE') THEN
+    RAISE EXCEPTION 'private sync implementation EXECUTE grants are incorrect';
+  END IF;
+  IF (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid='public.sem_apply_sync_operation(jsonb)'::regprocedure) THEN
+    RAISE EXCEPTION 'public RPC wrapper must remain SECURITY INVOKER';
+  END IF;
+  IF NOT (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid='private.sem_apply_sync_operation(jsonb)'::regprocedure) THEN
+    RAISE EXCEPTION 'private implementation must run with its constrained owner';
+  END IF;
+  IF NOT (SELECT proconfig @> ARRAY['search_path=""']::text[] FROM pg_catalog.pg_proc WHERE oid='public.sem_apply_sync_operation(jsonb)'::regprocedure) OR
+     NOT (SELECT proconfig @> ARRAY['search_path=""']::text[] FROM pg_catalog.pg_proc WHERE oid='private.sem_apply_sync_operation(jsonb)'::regprocedure) THEN
+    RAISE EXCEPTION 'RPC search_path must be pinned to empty';
   END IF;
   IF has_function_privilege('anon','public.digest(bytea,text)','EXECUTE') OR has_function_privilege('authenticated','public.digest(bytea,text)','EXECUTE') THEN
     RAISE EXCEPTION 'client roles can execute internal fingerprint helper';
