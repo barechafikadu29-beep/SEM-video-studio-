@@ -86,6 +86,7 @@ function acknowledge(queue, operationId, result) {
   if (item.state !== 'in-flight') return { queue: queue.slice(), acknowledged: false, reason: 'not-in-flight' };
   if (result.accountId !== item.accountId || result.recordId !== item.recordId) return { queue: queue.slice(), acknowledged: false, reason: 'scope-mismatch' };
   if (result.revision <= item.expectedRevision) return { queue: queue.slice(), acknowledged: false, reason: 'revision-not-advanced' };
+  if (typeof result.deleted !== 'boolean' || result.deleted !== (item.type === 'delete')) return { queue: queue.slice(), acknowledged: false, reason: 'result-type-mismatch' };
   return { queue: queue.filter((_, i) => i !== index), acknowledged: true, revision: result.revision };
 }
 function fail(queue, operationId, error, options = {}) {
