@@ -431,6 +431,57 @@ test('rejects when an IndexedDB transaction aborts after it starts', async t => 
 });
 
 
+
+test('malformed persisted payload is rejected by listing and claiming without deleting it', async t => {
+  const env = setup();
+  await env.outbox.enqueue(op());
+  await env.outbox.close();
+
+  const database = await new Promise((resolve, reject) => {
+    const request = indexedDB.open(env.dbName, 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  await new Promise((resolve, reject) => {
+    const tx = database.transaction('operations', 'readwrite');
+    const store = tx.objectStore('operations');
+    const get = store.get(['teacher-A', 'op-1']);
+    get.onsuccess = () => {
+      store.put({ ...get.result, payload: { invalidNumber: NaN } });
+    };
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('corruption injection aborted'));
+  });
+  database.close();
+
+  const reopened = createIndexedDbOutbox({
+    indexedDB,
+    dbName: env.dbName,
+    now: () => '2026-12-04T06:00:00.000Z',
+    createLeaseToken: () => 'should-not-claim-corrupt-row'
+  });
+  t.after(() => reopened.close());
+
+  await assert.rejects(reopened.list('teacher-A'), /payload\.invalidNumber must contain only JSON values/);
+  await assert.rejects(reopened.claimNext('teacher-A'), /payload\.invalidNumber must contain only JSON values/);
+
+  const verifyDb = await new Promise((resolve, reject) => {
+    const request = indexedDB.open(env.dbName, 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const persisted = await new Promise((resolve, reject) => {
+    const tx = verifyDb.transaction('operations', 'readonly');
+    const request = tx.objectStore('operations').get(['teacher-A', 'op-1']);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  verifyDb.close();
+  assert.equal(Number.isNaN(persisted.payload.invalidNumber), true,
+    'the malformed row must remain available for explicit recovery rather than being silently deleted');
+});
+
 test('preserves a quota DOMException when an IndexedDB add throws synchronously', async t => {
   const dbName = 'sem-outbox-quota-' + (++dbCounter);
   const quotaIndexedDB = {
