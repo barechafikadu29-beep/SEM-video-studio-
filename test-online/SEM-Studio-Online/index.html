@@ -98,10 +98,10 @@ async function loadCloud(){
 }
 let authTransitionQueue=Promise.resolve();
 async function startAuth(){
- const response=await supabaseClient.auth.getSession();
- const session=response&&response.data?response.data.session:null;
  const transition=authTransitionQueue.then(async()=>{
   if(sessionTransitionPromise)await sessionTransitionPromise;
+  const response=await supabaseClient.auth.getSession();
+  const session=response&&response.data?response.data.session:null;
   const nextUser=session&&session.user?session.user:null;
   const previousId=currentUser?currentUser.id:null;
   if(nextUser){
@@ -200,7 +200,11 @@ function queueAuthStateReconcile(event,session){
  authEventReconcileQueued=true;
  queueMicrotask(async()=>{
   authEventReconcileQueued=false;
-  if(sessionTransitionPromise)return;
+  if(sessionTransitionPromise){
+   const pending=sessionTransitionPromise;
+   pending.then(()=>{if(!sessionTransitionPromise)startAuth().catch(e=>{document.getElementById('authMessage').textContent='Session refresh issue: '+(e.message||'Please reload and sign in again.')})});
+   return;
+  }
   try{await startAuth()}catch(e){document.getElementById('authMessage').textContent='Session refresh issue: '+(e.message||'Please reload and sign in again.')}
  });
 }
