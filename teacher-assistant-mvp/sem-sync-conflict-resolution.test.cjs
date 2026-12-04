@@ -112,3 +112,17 @@ test('rejects cyclic or non-record snapshots', () => {
   assert.throws(() => analyzeThreeWayConflict({ base: cyclic, local: {}, remote: {} }), /cyclic/);
   assert.throws(() => analyzeThreeWayConflict({ base: [], local: {}, remote: {} }), /plain record/);
 });
+
+test('preserves special JSON keys without changing object prototypes', () => {
+  const base = JSON.parse('{"id":"r1","__proto__":{"safe":true},"notes":"Base"}');
+  const local = JSON.parse('{"id":"r1","__proto__":{"safe":false},"notes":"Base"}');
+  const remote = JSON.parse('{"id":"r1","__proto__":{"safe":true},"notes":"Remote"}');
+  const result = analyzeThreeWayConflict({
+    base, local, remote, mergeableFields: ['__proto__', 'notes']
+  });
+  assert.equal(result.status, 'merge-candidate');
+  assert.equal(Object.getPrototypeOf(result.candidate), Object.prototype);
+  assert.equal(Object.prototype.hasOwnProperty.call(result.candidate, '__proto__'), true);
+  assert.deepEqual(result.candidate['__proto__'], { safe: false });
+  assert.equal(Object.prototype.safe, undefined);
+});
