@@ -32,6 +32,19 @@ A claim is recorded as `in-flight` with a fresh, non-empty lease token and expir
 
 A lease is not a substitute for server idempotency. A request may reach the server and the browser may crash before receiving its response. The server-side operation receipt and compare-and-swap RPC described in the separate sync contract are still mandatory before network integration.
 
+## Logout and account-switch policy (required before app integration)
+
+The adapter is deliberately not a session manager. The integrating application must enforce these rules:
+
+1. **Pause first:** on logout, token/session expiry, or account change, stop scheduling new claims immediately and cancel timers/listeners owned by the previous session. Do not start a new claim until the authenticated session has been re-read.
+2. **Bind every send to the live session:** immediately before dispatch, compare the operation's local `accountId` with the account ID obtained from the current authenticated session. If they differ, leave the operation untouched and do not send it. Never trust a form value, cached UI selection, or queue row as proof of identity.
+3. **Never transfer queues:** an operation belonging to account A must never be relabelled, copied into, or sent using account B's session. The server must derive ownership from the verified session and reject cross-account attempts regardless of client checks.
+4. **Handle in-flight requests carefully:** logout cannot retract a request already accepted by the network. Do not dispatch additional work after the boundary. If the old request returns, process its acknowledgement only against the original account/operation/lease tuple; never apply its response to the newly active account. Server idempotency must make retry/replay safe.
+5. **Preserve unsynced work by default:** do not silently delete pending, retry, in-flight, or blocked operations at logout. Keep them partitioned under their original account and show a clear unsynced-work indicator when that account next signs in. Any explicit discard/export action needs clear per-account confirmation and must not run automatically.
+6. **Shared-device privacy:** explain that browser storage is not encrypted and other users of the same browser profile may access local data. Provide a deliberate sign-out-and-clear option only after warning that unsynced drafts may be permanently lost; clearing one account must never clear another account's queue.
+
+Acceptance tests before integration: account A queues an operation, logs out, account B signs in, and no A operation is dispatched; an already in-flight A response cannot mutate B's workspace; returning as A resumes only A's queue; clearing A leaves B's queue intact; server-side cross-account replay is denied. These are integration requirements, not behavior currently implemented by this adapter.
+
 ## Deliberate safety boundaries
 
 - No SEM app integration, automatic sync loop, Supabase calls, SQL, migrations, RLS or live data changes.
