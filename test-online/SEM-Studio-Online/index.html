@@ -96,33 +96,41 @@ async function loadCloud(){
   await syncCurrentData();
  });
 }
-async function startAuthInternal(){
- const {data:{session}}=await supabaseClient.auth.getSession();
- if(session){
-  let existing=null;try{existing=sessionFence.capture()}catch(e){}
-  if(existing&&existing.userId!==session.user.id)await sessionFence.pauseAndDrain();
-  if(!existing||existing.userId!==session.user.id)sessionFence.activate(session.user.id);
-  currentUser=session.user;
-  const importLegacy=hasUnclaimedLegacyWorkspace(currentUser.id)&&confirm('An older SEM Studio workspace is saved on this device but is not linked to an account. Import it into this signed-in account? Choose Cancel to start a separate workspace and archive the old data privately for this account; you can export it later from Settings.');
-  activateUserStorage(currentUser.id,importLegacy);updateLegacyExportControl();
-  document.getElementById('authGate').style.display='none';document.getElementById('signOutBtn').style.display='inline-block';
-  const authToken=sessionFence.capture();
-  try{await loadCloud()}catch(e){if(sessionFence.isCurrent(authToken)){setCloud('Connection error');document.getElementById('authMessage').textContent=e.message||'Could not load cloud data.'}}
- }else{
+let authTransitionQueue=Promise.resolve();
+async function startAuth(){
+ const response=await supabaseClient.auth.getSession();
+ const session=response&&response.data?response.data.session:null;
+ const transition=authTransitionQueue.then(async()=>{
+  if(sessionTransitionPromise)await sessionTransitionPromise;
+  const nextUser=session&&session.user?session.user:null;
+  const previousId=currentUser?currentUser.id:null;
+  if(nextUser){
+   let activeToken=null;try{activeToken=sessionFence.capture()}catch(e){}
+   if(activeToken&&activeToken.userId!==nextUser.id)await sessionFence.pauseAndDrain();
+   if(!activeToken||activeToken.userId!==nextUser.id)sessionFence.activate(nextUser.id);
+   const changed=previousId!==nextUser.id;
+   currentUser=nextUser;
+   if(changed){
+    const importLegacy=hasUnclaimedLegacyWorkspace(currentUser.id)&&confirm('An older SEM Studio workspace is saved on this device but is not linked to an account. Import it into this signed-in account? Choose Cancel to start a separate workspace and archive the old data privately for this account; you can export it later from Settings.');
+    activateUserStorage(currentUser.id,importLegacy);updateLegacyExportControl();
+   }
+   document.getElementById('authGate').style.display='none';document.getElementById('signOutBtn').style.display='inline-block';
+   return {userId:nextUser.id,load:changed};
+  }
   let active=null;try{active=sessionFence.capture()}catch(e){}
   if(active)await sessionFence.pauseAndDrain();
+  const changed=previousId!==null;
   currentUser=null;activeStorageKey=KEY;
   document.getElementById('authGate').style.display='flex';document.getElementById('signOutBtn').style.display='none';document.getElementById('legacyExportBtn').style.display='none';setCloud('Sign in required');
+  return {userId:null,load:false,changed};
+ });
+ authTransitionQueue=transition.then(()=>undefined,()=>undefined);
+ const result=await transition;
+ if(result.load&&result.userId&&currentUser&&currentUser.id===result.userId){
+  const token=sessionFence.capture();
+  try{await loadCloud()}catch(e){if(sessionFence.isCurrent(token)){setCloud('Connection error');document.getElementById('authMessage').textContent=e.message||'Could not load cloud data.'}}
  }
 }
-
-let authStartPromise=null;
-async function startAuth(){
- if(authStartPromise)return authStartPromise;
- authStartPromise=startAuthInternal();
- try{return await authStartPromise}finally{authStartPromise=null}
-}
-
 async function authAction(mode){const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value,msg=document.getElementById('authMessage');if(!email||password.length<6){msg.textContent='Enter a valid email and a password of at least 6 characters.';return}msg.textContent='Please wait…';const r=mode==='signup'?await supabaseClient.auth.signUp({email,password}):await supabaseClient.auth.signInWithPassword({email,password});if(r.error){msg.textContent=r.error.message;return}if(mode==='signup'&&!r.data.session){msg.textContent='Account created. Check your email to confirm, then sign in.';return}msg.textContent='Signed in.';await startAuth()}
 function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function go(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));let t={home:['Your media command center','Plan, create, organize and approve your next great lesson.'],planner:['Content planner','Plan your multilingual publishing calendar.'],scripts:['Script studio','Write and manage episode scripts.'],library:['Media library','Organize scripts and media assets.'],approval:['Approval queue','Review every episode before publishing.'],settings:['Studio settings','Manage your brand and workspace.']}[id];heading.textContent=t[0];subhead.textContent=t[1];render()}
