@@ -1,6 +1,14 @@
 \set ON_ERROR_STOP on
 \ir disposable-contract.sql
 
+DO $version_check$
+BEGIN
+  IF current_setting('server_version_num')::integer / 10000 <> 17 THEN
+    RAISE EXCEPTION 'contract harness requires PostgreSQL 17 to match the connected Supabase project';
+  END IF;
+END;
+$version_check$;
+
 -- A legacy row without revision state must not be treated as a new revision-zero record.
 INSERT INTO public.sem_scripts(id,user_id,title)
 VALUES ('dddddddd-dddd-4ddd-8ddd-dddddddddddd','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Legacy seeded row');
