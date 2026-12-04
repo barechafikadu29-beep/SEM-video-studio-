@@ -1,6 +1,6 @@
 # SEM Studio Application Session-Switch Integration Test Plan
 
-**Status:** session-fence integration is now wired into the development-branch app; the expanded cross-browser lifecycle suite is being validated. This is not production approval.
+**Status:** session-fence integration is wired into the development-branch app; expanded cross-browser lifecycle suite passed 39/39 tests. This is not production approval.
 **Target:** `test-online/SEM-Studio-Online/index.html`.
 **Purpose:** prevent delayed reads, writes, deletes, and error callbacks from crossing account boundaries during sign-out or account replacement.
 
@@ -24,7 +24,7 @@
   - sign-out waiting for an in-flight upsert before changing the auth session;
   - the existing IndexedDB browser tests.
 - The session-fence unit workflow passed 5/5 tests in [run 47311108031](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47311108031).
-- Additional tests now cover account A-to-B activation, sign-out during a pending cloud delete, and stale Account A errors. An initial run exposed two test-harness/assertion defects; those were corrected. The full cross-browser run [47313409668](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47313409668) completed successfully with **33/33 Playwright tests passed** across Chromium, Firefox and WebKit, including all seven app lifecycle scenarios in each browser. The run also passed **23/23 IndexedDB unit tests** and session-fence unit tests passed **5/5** in [run 47313409754](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47313409754).
+- Additional tests now cover account A-to-B activation, sign-out during a pending cloud delete, and stale Account A errors. An initial run exposed two test-harness/assertion defects; those were corrected. The expanded cross-browser run [47313811930](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47313811930) completed successfully with **39/39 Playwright tests passed** across Chromium, Firefox and WebKit. This includes nine app lifecycle scenarios per browser, plus the IndexedDB browser scenarios. The run also passed **23/23 IndexedDB unit tests**. Session-fence unit tests passed **5/5** in [run 47313812017](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47313812017), and the outbox-core workflow passed **14/14** in [run 47313812277](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47313812277).
 
 ## 3. Remaining integration test matrix
 
@@ -32,13 +32,13 @@
 |---|---|
 | Sign-out during upsert | Passed in run 47311108032 |
 | Delayed A cloud read during sign-out | Passed in run 47311108032 |
-| Switch A to B during upsert | Added; run 47313409668 pending |
+| Switch A to B during upsert | Passed in run 47313811930 (Chromium, Firefox, WebKit) |
 | A-to-B activation after delayed A reads | Passed in run 47312955561 (Chromium, Firefox, WebKit) |
 | Delayed A upsert completion cannot update B UI | Partially covered by sign-out/upsert test; B-specific case remains |
-| Save while transition drains | Added; run 47313409668 pending |
+| Save while transition drains | Passed in run 47313811930 (Chromium, Firefox, WebKit) |
 | B workspace activation and return to A | Partially covered; full round-trip not yet tested |
-| Failed request during drain | Added; run 47313785696 pending |
-| Double sign-out | Added; run 47313785696 pending |
+| Failed request during drain preserves A's local unsynced workspace | Passed in run 47313811930 (Chromium, Firefox, WebKit) |
+| Double sign-out during pending work issues one Supabase sign-out | Passed in run 47313811930 (Chromium, Firefox, WebKit) |
 | Sign-in while sign-out pending | Not yet tested |
 | External auth/session change | Not yet implemented/tested; app currently has no auth-state-change listener |
 | Browser reload during transition | Not yet tested |
