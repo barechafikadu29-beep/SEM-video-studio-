@@ -77,6 +77,25 @@ test('concurrent claims cannot lease the same operation twice', async t => {
   assert.equal([first, second].filter(x => !x.operation).length, 1);
 });
 
+test('serializes operations per record and blocks later work behind a blocked operation', async t => {
+  const env = setup();
+  t.after(() => env.outbox.close());
+  await env.outbox.enqueue(op());
+  await env.outbox.enqueue(op({ operationId: 'op-2', payload: { title: 'Later edit' } }));
+  await env.outbox.enqueue(op({ operationId: 'op-3', recordId: 'script-2' }));
+  const first = (await env.outbox.claimNext('teacher-A')).operation;
+  assert.equal(first.operationId, 'op-1');
+  const otherRecord = (await env.outbox.claimNext('teacher-A')).operation;
+  assert.equal(otherRecord.operationId, 'op-3');
+  assert.equal((await env.outbox.claimNext('teacher-A')).operation, null);
+  const blocked = await env.outbox.fail('teacher-A', first.operationId, first.leaseToken, 'permission denied', { blocked: true });
+  assert.equal(blocked.operation.state, 'blocked');
+  assert.equal((await env.outbox.claimNext('teacher-A')).operation, null);
+  assert.deepEqual((await env.outbox.list('teacher-A')).map(row => [row.operationId, row.state]), [
+    ['op-1', 'blocked'], ['op-2', 'pending'], ['op-3', 'in-flight']
+  ]);
+});
+
 test('expired in-flight lease is recovered after restart and old lease cannot acknowledge', async t => {
   const env = setup();
   t.after(() => env.outbox.close());
