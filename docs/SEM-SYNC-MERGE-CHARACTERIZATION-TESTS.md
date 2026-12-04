@@ -32,3 +32,16 @@ The future regression suite should assert that a same-ID offline edit is preserv
 ## Safety boundary
 
 No schema, RLS policy, database record, auth session, storage bucket, live account, deployment or publishing workflow is changed by these tests.
+
+## Account-scoped local storage characterization
+
+A second isolated test suite exercises the current `activateUserStorage` helper with an in-memory `localStorage` substitute:
+
+- A second account receives its own seed workspace rather than the first account's scoped records.
+- Returning to the first account restores that account's scoped workspace.
+- If an unowned legacy `semStudioV1` workspace exists and no owner marker has been written, the first account to sign in automatically adopts it and becomes its recorded owner.
+
+The account-separation tests characterize the current browser-local behavior only. They do not test Supabase RLS, server-side authorization, cross-device access, session revocation or shared-browser threat scenarios.
+
+**Follow-up product safeguard:** automatic first-login adoption of unowned legacy local data is ambiguous on a shared device. Before broad release, show a clear migration prompt or keep the legacy workspace device-local until the user explicitly chooses whether to import it into the signed-in account. Do not silently assign potentially shared legacy drafts to the first account.
+
