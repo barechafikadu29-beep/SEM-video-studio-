@@ -3,6 +3,7 @@
 CREATE ROLE sem_sync_owner NOLOGIN;
 CREATE ROLE authenticated NOLOGIN;
 CREATE ROLE anon NOLOGIN;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE SCHEMA auth;
 CREATE SCHEMA private AUTHORIZATION sem_sync_owner;
 
@@ -11,6 +12,8 @@ LANGUAGE sql STABLE
 AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 GRANT USAGE ON SCHEMA auth TO sem_sync_owner;
 GRANT EXECUTE ON FUNCTION auth.uid() TO sem_sync_owner;
+REVOKE ALL ON FUNCTION public.digest(bytea,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.digest(bytea,text) TO sem_sync_owner;
 
 CREATE TABLE private.sem_sync_record_state (
   user_id uuid NOT NULL,
@@ -105,7 +108,7 @@ BEGIN
 
   -- jsonb text is canonical with respect to object key order. Client owner fields,
   -- if supplied, are fingerprinted but never used to select the owner.
-  v_hash := md5(p_operation::text);
+  v_hash := pg_catalog.encode(public.digest(pg_catalog.convert_to(p_operation::text,'UTF8'),'sha256'),'hex');
   INSERT INTO private.sem_sync_operation_receipts
     (user_id,operation_id,request_hash,record_type,record_id,operation_type,outcome,revision,deleted)
   VALUES (v_user,v_operation,v_hash,v_type,v_record,v_kind,'applied',0,false)
