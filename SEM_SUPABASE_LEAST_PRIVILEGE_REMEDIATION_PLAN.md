@@ -42,7 +42,9 @@ For future objects created in `public` by the known object-creating roles (`post
 - Grant only the minimum privileges required for each explicitly reviewed object.
 - For any future SECURITY DEFINER RPC: pin `search_path`, schema-qualify references, derive ownership from `auth.uid()`, validate every input and never trust client-supplied `accountId`.
 
-Before implementation, inspect effective default privileges including PostgreSQL's built-in function defaults and confirm all roles that create objects in `public`. Do not change global defaults or Supabase-managed schemas as a shortcut.
+**Important PostgreSQL default-privilege nuance:** per-schema default privileges are additive to global defaults. A per-schema `REVOKE EXECUTE ... FROM PUBLIC` cannot remove the built-in/global `PUBLIC EXECUTE` grant. If the project must avoid changing global defaults, the safer narrow pattern is to create each future function and revoke unintended EXECUTE privileges from `PUBLIC`, `anon`, and `authenticated` in the same transaction, then grant only the intended role(s). Per-schema revokes can still remove matching schema-specific grants to `anon` and `authenticated`. See the [PostgreSQL ALTER DEFAULT PRIVILEGES documentation](https://www.postgresql.org/docs/current/sql-alterdefaultprivileges.html).
+
+Before implementation, inspect effective default privileges (global and per-schema) for all object-creating roles and confirm all roles that create objects in `public`. Do not change global defaults or Supabase-managed schemas as a shortcut.
 
 ## Safe implementation sequence
 
@@ -61,7 +63,7 @@ Before implementation, inspect effective default privileges including PostgreSQL
 - Authenticated owner can perform only the intended CRUD operations.
 - Authenticated user A cannot read or modify user B's rows.
 - Authenticated and anonymous roles cannot truncate the tables.
-- Newly created public functions are not executable by unintended roles.
+- Newly created public functions are not executable by unintended roles; test the actual effective privileges, including global `PUBLIC EXECUTE`, not just per-schema defaults.
 - The intended server-only role retains the required access.
 - Existing SEM app login, read, create, edit, delete and approval workflows continue working.
 
