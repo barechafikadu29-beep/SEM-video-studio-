@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'test-online/SEM-Studio-Online/sync-outbox-indexeddb.cjs'
+      - 'test-online/SEM-Studio-Online/sync-outbox-core.cjs'
       - 'teacher-assistant-mvp/sem-sync-outbox-indexeddb.test.cjs'
       - 'browser-tests/**'
       - '.github/workflows/check-indexeddb-outbox.yml'
@@ -10,6 +11,7 @@ on:
     branches: [sem-indexeddb-outbox-adapter]
     paths:
       - 'test-online/SEM-Studio-Online/sync-outbox-indexeddb.cjs'
+      - 'test-online/SEM-Studio-Online/sync-outbox-core.cjs'
       - 'teacher-assistant-mvp/sem-sync-outbox-indexeddb.test.cjs'
       - 'browser-tests/**'
       - '.github/workflows/check-indexeddb-outbox.yml'
