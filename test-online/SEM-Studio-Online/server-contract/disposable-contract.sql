@@ -16,6 +16,67 @@ LANGUAGE sql STABLE
 AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 GRANT USAGE ON SCHEMA auth TO sem_sync_owner;
 GRANT EXECUTE ON FUNCTION auth.uid() TO sem_sync_owner;
+
+-- Exact disposable copies of the four currently audited public SEM tables.
+CREATE TABLE public.sem_scripts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id),
+  title text NOT NULL,
+  category text,
+  language text NOT NULL DEFAULT 'English',
+  format text NOT NULL DEFAULT '9:16',
+  script_text text NOT NULL DEFAULT '',
+  status text NOT NULL DEFAULT 'Draft' CHECK (status IN ('Draft','Needs review','Approved')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.sem_content_plans (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id),
+  title text NOT NULL,
+  platform text,
+  language text,
+  planned_date date,
+  status text NOT NULL DEFAULT 'Idea',
+  notes text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.sem_media_assets (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id),
+  title text NOT NULL,
+  media_type text,
+  language text,
+  file_url text,
+  notes text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.sem_approval_items (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id),
+  title text NOT NULL,
+  content_type text,
+  language text,
+  status text NOT NULL DEFAULT 'Needs review' CHECK (status IN ('Needs review','Approved','Changes requested')),
+  scheduled_for timestamptz,
+  notes text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+DO $rls$
+DECLARE
+  t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['sem_scripts','sem_content_plans','sem_media_assets','sem_approval_items'] LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY',t);
+    EXECUTE format(
+      'CREATE POLICY %I ON public.%I FOR ALL TO sem_sync_owner USING ((SELECT auth.uid()) = user_id) WITH CHECK ((SELECT auth.uid()) = user_id)',
+      t || '_sync_owner', t
+    );
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON public.%I TO sem_sync_owner',t);
+  END LOOP;
+END;
+$rls$;
 REVOKE ALL ON FUNCTION public.digest(bytea,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.digest(bytea,text) TO sem_sync_owner;
 
@@ -27,15 +88,6 @@ CREATE TABLE private.sem_sync_record_state (
   deleted boolean NOT NULL DEFAULT false,
   updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   PRIMARY KEY (user_id, record_type, record_id)
-);
-CREATE TABLE private.sem_sync_records (
-  user_id uuid NOT NULL,
-  record_type text NOT NULL,
-  record_id uuid NOT NULL,
-  payload jsonb NOT NULL CHECK (jsonb_typeof(payload) = 'object'),
-  PRIMARY KEY (user_id, record_type, record_id),
-  FOREIGN KEY (user_id, record_type, record_id)
-    REFERENCES private.sem_sync_record_state(user_id, record_type, record_id)
 );
 CREATE TABLE private.sem_sync_operation_receipts (
   user_id uuid NOT NULL REFERENCES auth.users(id),
@@ -51,7 +103,6 @@ CREATE TABLE private.sem_sync_operation_receipts (
   PRIMARY KEY (user_id, operation_id)
 );
 ALTER TABLE private.sem_sync_record_state OWNER TO sem_sync_owner;
-ALTER TABLE private.sem_sync_records OWNER TO sem_sync_owner;
 ALTER TABLE private.sem_sync_operation_receipts OWNER TO sem_sync_owner;
 GRANT USAGE ON SCHEMA private TO sem_sync_owner;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA private TO sem_sync_owner;
