@@ -1,0 +1,118 @@
+'use strict';
+
+// Pure three-way conflict classifier. Deliberately not wired to the live app.
+// Only fields explicitly allowlisted by a future, reviewed domain policy may be
+// combined automatically; timestamps are never used to decide which side wins.
+
+function isPlainRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) &&
+    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
+}
+
+function normalizeJson(value, seen = new Set()) {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new TypeError('snapshots must contain finite JSON numbers');
+    return value;
+  }
+  if (Array.isArray(value)) {
+    if (seen.has(value)) throw new TypeError('cyclic snapshots are not supported');
+    seen.add(value);
+    const result = value.map(item => normalizeJson(item, seen));
+    seen.delete(value);
+    return result;
+  }
+  if (!isPlainRecord(value)) throw new TypeError('snapshots must contain plain JSON records');
+  if (seen.has(value)) throw new TypeError('cyclic snapshots are not supported');
+  seen.add(value);
+  const result = {};
+  for (const key of Object.keys(value).sort()) {
+    if (value[key] === undefined) throw new TypeError('undefined snapshot fields are not supported');
+    result[key] = normalizeJson(value[key], seen);
+  }
+  seen.delete(value);
+  return result;
+}
+
+function equal(a, b) {
+  return JSON.stringify(normalizeJson(a)) === JSON.stringify(normalizeJson(b));
+}
+
+function owns(record, key) {
+  return Object.prototype.hasOwnProperty.call(record, key);
+}
+
+function fieldChanged(record, base, key) {
+  const inRecord = owns(record, key);
+  const inBase = owns(base, key);
+  if (inRecord !== inBase) return true;
+  return inRecord && !equal(record[key], base[key]);
+}
+
+function assignField(target, source, key) {
+  if (owns(source, key)) target[key] = normalizeJson(source[key]);
+  else delete target[key];
+}
+
+/**
+ * Compare a common base with local and remote snapshots.
+ * mergeableFields is an explicit per-record-type allowlist supplied by a
+ * reviewed domain policy. No merge is ever silently committed by this module.
+ */
+function analyzeThreeWayConflict({ base, local, remote, mergeableFields = [], identityFields = ['id', 'user_id', 'accountId', 'recordId', 'recordType'] }) {
+  for (const [name, value] of [['base', base], ['local', local], ['remote', remote]]) {
+    if (!isPlainRecord(value)) throw new TypeError(name + ' snapshot must be a plain record');
+    normalizeJson(value);
+  }
+  if (!Array.isArray(mergeableFields) || !mergeableFields.every(x => typeof x === 'string')) {
+    throw new TypeError('mergeableFields must be an array of field names');
+  }
+  const allowed = new Set(mergeableFields);
+  const identity = new Set(identityFields);
+  const keys = [...new Set([...Object.keys(base), ...Object.keys(local), ...Object.keys(remote)])].sort();
+  const localChangedFields = keys.filter(key => fieldChanged(local, base, key));
+  const remoteChangedFields = keys.filter(key => fieldChanged(remote, base, key));
+
+  if (!localChangedFields.length && !remoteChangedFields.length) {
+    return { status: 'unchanged', localChangedFields, remoteChangedFields };
+  }
+  if (localChangedFields.length && !remoteChangedFields.length) {
+    return { status: 'local-only', localChangedFields, remoteChangedFields, candidate: normalizeJson(local), requiresHumanApproval: true };
+  }
+  if (!localChangedFields.length && remoteChangedFields.length) {
+    return { status: 'remote-only', localChangedFields, remoteChangedFields, candidate: normalizeJson(remote), requiresHumanApproval: true };
+  }
+
+  const conflicts = [];
+  for (const key of keys) {
+    const lc = fieldChanged(local, base, key);
+    const rc = fieldChanged(remote, base, key);
+    if (!lc || !rc) continue;
+    if (equal(owns(local, key) ? local[key] : { __sem_absent__: true }, owns(remote, key) ? remote[key] : { __sem_absent__: true })) continue;
+    if (identity.has(key)) conflicts.push({ field: key, reason: 'identity-field-changed' });
+    else if (!allowed.has(key)) conflicts.push({ field: key, reason: 'field-not-allowlisted' });
+    else conflicts.push({ field: key, reason: 'both-sides-changed-field' });
+  }
+
+  const localOnly = localChangedFields.filter(key => !remoteChangedFields.includes(key));
+  const remoteOnly = remoteChangedFields.filter(key => !localChangedFields.includes(key));
+  for (const key of [...localOnly, ...remoteOnly]) {
+    if (identity.has(key)) conflicts.push({ field: key, reason: 'identity-field-changed' });
+    else if (!allowed.has(key)) conflicts.push({ field: key, reason: 'field-not-allowlisted' });
+  }
+  if (conflicts.length) {
+    return { status: 'conflict', localChangedFields, remoteChangedFields, conflicts };
+  }
+
+  const candidate = normalizeJson(remote);
+  for (const key of localOnly) assignField(candidate, local, key);
+  return {
+    status: 'merge-candidate',
+    localChangedFields,
+    remoteChangedFields,
+    candidate,
+    requiresHumanApproval: true
+  };
+}
+
+module.exports = { analyzeThreeWayConflict };
