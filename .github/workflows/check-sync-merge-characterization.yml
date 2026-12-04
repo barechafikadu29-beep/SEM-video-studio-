@@ -7,6 +7,7 @@ on:
     paths:
       - "test-online/SEM-Studio-Online/index.html"
       - "teacher-assistant-mvp/sem-studio-sync-merge-characterization.test.cjs"
+      - "teacher-assistant-mvp/sem-studio-account-storage-isolation.test.cjs"
       - "docs/SEM-SYNC-MERGE-CHARACTERIZATION-TESTS.md"
       - ".github/workflows/check-sync-merge-characterization.yml"
   pull_request:
@@ -27,4 +28,4 @@ jobs:
         with:
           node-version: 22
       - name: Characterize current sync merge behavior
-        run: node --test teacher-assistant-mvp/sem-studio-sync-merge-characterization.test.cjs
+        run: node --test teacher-assistant-mvp/sem-studio-sync-merge-characterization.test.cjs teacher-assistant-mvp/sem-studio-account-storage-isolation.test.cjs
