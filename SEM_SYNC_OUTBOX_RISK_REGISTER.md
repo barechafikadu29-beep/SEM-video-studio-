@@ -168,3 +168,8 @@ The four passing workflows validate isolated tests only. They do not establish r
 ## Delete acknowledgement hardening (2026-12-04)
 
 The pure outbox core now requires the server acknowledgement's `deleted` boolean to match the queued operation type before removing the operation. This prevents a delete from being cleared by an upsert-shaped acknowledgement (and vice versa). Added focused tests for empty delete payloads, delete claim behavior, mismatched acknowledgement outcome, and valid delete acknowledgement. This remains a local queue contract; it does not itself create a server tombstone or guarantee a durable delete until a real server contract is integrated.
+
+
+## Explicit stale-upsert anti-resurrection test (2026-12-04)
+
+The disposable PostgreSQL contract now includes a regression test that deletes a content-plan row, confirms the server advances its revision and retains a tombstone, then submits an upsert at the tombstone's current revision using a different operation ID. The upsert must fail with the tombstoned-record error. This complements revision-CAS checks: even a caller that guesses or learns the latest revision cannot recreate a deleted record through ordinary upsert. The test remains disposable-only; it is not a live Supabase migration or evidence of production integration.
