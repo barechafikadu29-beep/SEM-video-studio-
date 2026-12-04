@@ -3,6 +3,12 @@
 // Pure queue helpers. This module has no browser, network, or Supabase dependency.
 const VALID_TYPES = new Set(['upsert', 'delete']);
 function validRevision(value) { return Number.isSafeInteger(value) && value >= 0; }
+function deepFreeze(value, seen = new WeakSet()) {
+  if (!value || typeof value !== 'object' || seen.has(value)) return value;
+  seen.add(value);
+  for (const key of Reflect.ownKeys(value)) deepFreeze(value[key], seen);
+  return Object.freeze(value);
+}
 function createOperation(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('operation input must be an object');
   for (const key of ['operationId', 'accountId', 'recordId']) if (typeof input[key] !== 'string' || !input[key].trim()) throw new TypeError(key + ' is required');
@@ -10,7 +16,8 @@ function createOperation(input) {
   if (!validRevision(input.expectedRevision)) throw new TypeError('expectedRevision must be a non-negative safe integer');
   if (input.type === 'upsert' && (!input.payload || typeof input.payload !== 'object' || Array.isArray(input.payload))) throw new TypeError('upsert payload must be an object');
   if (input.type === 'delete' && input.payload !== undefined && input.payload !== null) throw new TypeError('delete payload must be empty');
-  return Object.freeze({ operationId: input.operationId.trim(), accountId: input.accountId.trim(), recordId: input.recordId.trim(), type: input.type, expectedRevision: input.expectedRevision, payload: input.type === 'upsert' ? structuredClone(input.payload) : null, state: 'pending', attempts: 0, createdAt: input.createdAt || null, lastError: null });
+  const payload = input.type === 'upsert' ? structuredClone(input.payload) : null;
+  return deepFreeze({ operationId: input.operationId.trim(), accountId: input.accountId.trim(), recordId: input.recordId.trim(), type: input.type, expectedRevision: input.expectedRevision, payload, state: 'pending', attempts: 0, createdAt: input.createdAt || null, lastError: null });
 }
 function enqueue(queue, operation) {
   if (!Array.isArray(queue)) throw new TypeError('queue must be an array');
