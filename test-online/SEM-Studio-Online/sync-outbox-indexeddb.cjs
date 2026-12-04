@@ -14,20 +14,27 @@ const VALID_RECORD_TYPES = new Set([
   'sem_approval_items'
 ]);
 
-function freezeSnapshot(value) {
-  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
-    for (const key of Object.keys(value)) freezeSnapshot(value[key]);
-    Object.freeze(value);
-  }
-  return value;
+function freezeSnapshot(value, seen = new WeakSet()) {
+  if (!value || typeof value !== 'object' || seen.has(value)) return value;
+  seen.add(value);
+  for (const key of Object.keys(value)) freezeSnapshot(value[key], seen);
+  return Object.freeze(value);
 }
 
-function canonical(value) {
-  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
-  if (value && typeof value === 'object') {
-    return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
+function canonical(value, ancestors = new WeakSet()) {
+  if (!value || typeof value !== 'object') return JSON.stringify(value);
+  if (ancestors.has(value)) throw new TypeError('stored operation contains circular data');
+  ancestors.add(value);
+  let result;
+  if (Array.isArray(value)) {
+    result = '[' + value.map(item => canonical(item, ancestors)).join(',') + ']';
+  } else {
+    result = '{' + Object.keys(value).sort().map(key =>
+      JSON.stringify(key) + ':' + canonical(value[key], ancestors)
+    ).join(',') + '}';
   }
-  return JSON.stringify(value);
+  ancestors.delete(value);
+  return result;
 }
 
 function operationFingerprint(operation) {
