@@ -138,7 +138,9 @@ BEGIN
   );
 END;
 $fn$;
+GRANT CREATE ON SCHEMA public TO sem_sync_owner;
 ALTER FUNCTION public.sem_apply_sync_operation(jsonb) OWNER TO sem_sync_owner;
+REVOKE CREATE ON SCHEMA public FROM sem_sync_owner;
 REVOKE ALL ON FUNCTION public.sem_apply_sync_operation(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.sem_apply_sync_operation(jsonb) TO authenticated;
 GRANT USAGE ON SCHEMA public TO authenticated;
