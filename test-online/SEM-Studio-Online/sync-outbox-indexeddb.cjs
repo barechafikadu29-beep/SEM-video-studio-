@@ -182,6 +182,11 @@ function createIndexedDbOutbox(options = {}) {
           if (item.state !== 'in-flight' || item.leaseToken !== leaseToken) {
             setResult({ acknowledged: false, reason: 'lease-mismatch' }); return;
           }
+          const leaseExpiry = Date.parse(item.leaseUntil);
+          const currentTime = Date.parse(now());
+          if (!Number.isFinite(leaseExpiry) || !Number.isFinite(currentTime) || leaseExpiry <= currentTime) {
+            setResult({ acknowledged: false, reason: 'lease-expired' }); return;
+          }
           if (result.accountId !== item.accountId || result.recordId !== item.recordId) {
             setResult({ acknowledged: false, reason: 'scope-mismatch' }); return;
           }
@@ -203,6 +208,11 @@ function createIndexedDbOutbox(options = {}) {
           if (!item) { setResult({ updated: false, reason: 'not-found' }); return; }
           if (item.state !== 'in-flight' || item.leaseToken !== leaseToken) {
             setResult({ updated: false, reason: 'lease-mismatch' }); return;
+          }
+          const leaseExpiry = Date.parse(item.leaseUntil);
+          const currentTime = Date.parse(now());
+          if (!Number.isFinite(leaseExpiry) || !Number.isFinite(currentTime) || leaseExpiry <= currentTime) {
+            setResult({ updated: false, reason: 'lease-expired' }); return;
           }
           const updated = {
             ...item,
