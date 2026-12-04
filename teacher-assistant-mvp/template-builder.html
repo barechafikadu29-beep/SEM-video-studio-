@@ -290,7 +290,7 @@ $('confirmBtn').addEventListener('click',()=>{
  template.name=safeText($('detectedTitle').value).trim()||'My lesson-plan template';template.language=$('templateLanguage').value;template.fields=fields;template.confirmedAt=new Date().toISOString();
  try{localStorage.setItem(TEMPLATE_KEY,JSON.stringify(template))}catch(e){setStatus('fileStatus','Could not save template structure in this browser.');return}
  sourcePreviewText='';$('sourcePreview').replaceChildren(document.createTextNode('Source preview cleared after confirmation. The approved section structure is saved.'));
- renderDynamicForm();$('builderCard').classList.remove('hidden');$('confirmedSummary').textContent=template.name+' • '+fields.length+' fields • '+template.language;setStatus('fileStatus','Template structure confirmed and saved in this browser.');$('builderCard').scrollIntoView({behavior:'smooth'});
+ renderDynamicForm();$('builderCard').classList.remove('hidden');$('confirmedSummary').textContent=template.name+' • '+fields.filter(f=>f.type!=='Section heading').length+' response fields, '+fields.filter(f=>f.type==='Section heading').length+' headings • '+template.language;setStatus('fileStatus','Template structure confirmed and saved in this browser.');$('builderCard').scrollIntoView({behavior:'smooth'});
 });
 function renderDynamicForm(initialValues={}){
   const form=$('dynamicForm');form.replaceChildren();currentValues={...initialValues};
@@ -371,7 +371,7 @@ function openSavedPlan(plan){
  fields=restored;
  template={name:safeText(plan.templateName||'Restored lesson plan').slice(0,120),language:safeText(plan.language||'Other / multilingual'),version:Number(plan.templateVersion)||1,sourceFormat:'saved-plan'};
  renderDynamicForm(plan.values&&typeof plan.values==='object'?plan.values:{});
- $('confirmedSummary').textContent=template.name+' • '+fields.length+' fields • '+template.language+' • reopened saved plan';
+ $('confirmedSummary').textContent=template.name+' • '+fields.filter(f=>f.type!=='Section heading').length+' response fields, '+fields.filter(f=>f.type==='Section heading').length+' headings • '+template.language+' • reopened saved plan';
  $('builderCard').classList.remove('hidden');setStatus('planStatus','Saved plan opened. You can edit it and save a new copy.');
  $('builderCard').scrollIntoView({behavior:'smooth'});
 }
@@ -404,7 +404,7 @@ function restoreSavedTemplate(){
    fields
   };
   renderDynamicForm();
-  $('confirmedSummary').textContent=template.name+' • '+fields.length+' fields • '+template.language+' • restored saved template';
+  $('confirmedSummary').textContent=template.name+' • '+fields.filter(f=>f.type!=='Section heading').length+' response fields, '+fields.filter(f=>f.type==='Section heading').length+' headings • '+template.language+' • restored saved template';
   $('builderCard').classList.remove('hidden');
   setStatus('planStatus','Your saved template was restored from this browser. Your source file is not stored.');
  }catch(e){
