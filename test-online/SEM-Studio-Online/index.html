@@ -91,7 +91,7 @@ async function loadCloud(){
   await syncCurrentData();
  });
 }
-async function startAuth(){
+async function startAuthInternal(){
  const {data:{session}}=await supabaseClient.auth.getSession();
  if(session){
   let existing=null;try{existing=sessionFence.capture()}catch(e){}
@@ -110,6 +110,14 @@ async function startAuth(){
   document.getElementById('authGate').style.display='flex';document.getElementById('signOutBtn').style.display='none';document.getElementById('legacyExportBtn').style.display='none';setCloud('Sign in required');
  }
 }
+
+let authStartPromise=null;
+async function startAuth(){
+ if(authStartPromise)return authStartPromise;
+ authStartPromise=startAuthInternal();
+ try{return await authStartPromise}finally{authStartPromise=null}
+}
+
 async function authAction(mode){const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value,msg=document.getElementById('authMessage');if(!email||password.length<6){msg.textContent='Enter a valid email and a password of at least 6 characters.';return}msg.textContent='Please wait…';const r=mode==='signup'?await supabaseClient.auth.signUp({email,password}):await supabaseClient.auth.signInWithPassword({email,password});if(r.error){msg.textContent=r.error.message;return}if(mode==='signup'&&!r.data.session){msg.textContent='Account created. Check your email to confirm, then sign in.';return}msg.textContent='Signed in.';await startAuth()}
 function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function go(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));let t={home:['Your media command center','Plan, create, organize and approve your next great lesson.'],planner:['Content planner','Plan your multilingual publishing calendar.'],scripts:['Script studio','Write and manage episode scripts.'],library:['Media library','Organize scripts and media assets.'],approval:['Approval queue','Review every episode before publishing.'],settings:['Studio settings','Manage your brand and workspace.']}[id];heading.textContent=t[0];subhead.textContent=t[1];render()}
