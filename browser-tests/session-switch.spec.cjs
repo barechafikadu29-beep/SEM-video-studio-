@@ -129,11 +129,14 @@ test('account B cannot activate while an account A upsert is still pending', asy
   });
   await page.waitForFunction(() => window.__mock.upserts.length===1);
   await page.evaluate(() => {
+    window.oldSessionToken=sessionFence.capture();
     window.__mock.setSession('account-B');
     window.__mock.setHoldUpserts(false);
     window.switchPromise=startAuth();
   });
-  await expect.poll(() => page.evaluate(() => currentUser && currentUser.id)).toBe('account-A');
+  await page.waitForFunction(() => !sessionFence.isCurrent(window.oldSessionToken));
+  expect(await page.evaluate(() => currentUser && currentUser.id)).toBe('account-A');
+  expect(await page.evaluate(() => window.__mock.upserts.length)).toBe(1);
   await page.evaluate(() => window.__mock.releaseUpserts());
   await expect.poll(() => page.evaluate(() => currentUser && currentUser.id)).toBe('account-B');
   await page.waitForFunction(() => activeStorageKey==='semStudioV1:account-B' && !window.syncBusy);
