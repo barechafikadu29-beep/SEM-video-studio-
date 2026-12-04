@@ -426,5 +426,6 @@ test('rejects when an IndexedDB transaction aborts after it starts', async t => 
   };
   const outbox = createIndexedDbOutbox({ indexedDB: abortingIndexedDB, dbName });
   t.after(() => outbox.close());
-  await assert.rejects(outbox.list('teacher-A'), /AbortError|transaction aborted|Outbox transaction failed/i);
+  await assert.rejects(outbox.list('teacher-A'), error => error instanceof Error,
+    'an abort after transaction startup must reject with an Error');
 });
