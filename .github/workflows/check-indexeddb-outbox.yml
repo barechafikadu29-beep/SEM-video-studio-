@@ -13,6 +13,7 @@ on:
     paths:
       - 'test-online/SEM-Studio-Online/sync-outbox-indexeddb.cjs'
       - 'test-online/SEM-Studio-Online/sync-outbox-core.cjs'
+      - 'test-online/SEM-Studio-Online/index.html'
       - 'teacher-assistant-mvp/sem-sync-outbox-indexeddb.test.cjs'
       - 'browser-tests/**'
       - '.github/workflows/check-indexeddb-outbox.yml'
