@@ -45,8 +45,12 @@ function createIndexedDbOutbox(options = {}) {
   const dbName = options.dbName || DEFAULT_DB_NAME;
   const now = options.now || (() => new Date().toISOString());
   const leaseMs = options.leaseMs === undefined ? 60000 : options.leaseMs;
-  const createLeaseToken = options.createLeaseToken || (() =>
-    'lease-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
+  const createLeaseToken = options.createLeaseToken || (() => {
+    const cryptoObject = globalThis.crypto;
+    return cryptoObject && typeof cryptoObject.randomUUID === 'function'
+      ? cryptoObject.randomUUID()
+      : 'lease-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+  });
   if (!Number.isFinite(leaseMs) || leaseMs < 1000) throw new TypeError('leaseMs must be at least 1000 milliseconds');
 
   let dbPromise;
@@ -104,9 +108,13 @@ function createIndexedDbOutbox(options = {}) {
   return Object.freeze({
     async enqueue(input) {
       const normalized = createOperation(input);
+      const createdAt = normalized.createdAt || now();
+      if (typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt))) {
+        throw new TypeError('createdAt and now() must be valid date strings');
+      }
       const candidate = {
         ...normalized,
-        createdAt: normalized.createdAt || now(),
+        createdAt,
         state: 'pending',
         attempts: 0,
         lastError: null,
@@ -133,6 +141,7 @@ function createIndexedDbOutbox(options = {}) {
 
     async list(accountId) {
       if (typeof accountId !== 'string' || !accountId.trim()) throw new TypeError('accountId is required');
+      accountId = accountId.trim();
       return transact('readonly', (store, setResult) => {
         const request = store.index('byAccount').getAll(accountId);
         request.onsuccess = () => {
@@ -146,10 +155,11 @@ function createIndexedDbOutbox(options = {}) {
 
     async claimNext(accountId) {
       if (typeof accountId !== 'string' || !accountId.trim()) throw new TypeError('accountId is required');
+      accountId = accountId.trim();
       const nowValue = now();
       const nowMs = Date.parse(nowValue);
       if (!Number.isFinite(nowMs)) throw new TypeError('now() must return a valid ISO date string');
-      return transact('readwrite', (store, setResult) => {
+      return transact('readwrite', (store, setResult, fail) => {
         const request = store.index('byAccount').getAll(accountId);
         request.onsuccess = () => {
           const candidate = request.result
@@ -161,12 +171,17 @@ function createIndexedDbOutbox(options = {}) {
             setResult({ operation: null });
             return;
           }
+          const leaseToken = createLeaseToken();
+          if (typeof leaseToken !== 'string' || !leaseToken.trim() || leaseToken === candidate.leaseToken) {
+            fail(new Error('lease token must be a new, non-empty string'));
+            return;
+          }
           const claimed = {
             ...candidate,
             state: 'in-flight',
             attempts: candidate.attempts + 1,
             lastError: null,
-            leaseToken: createLeaseToken(),
+            leaseToken,
             leaseUntil: new Date(nowMs + leaseMs).toISOString()
           };
           store.put(claimed);
@@ -176,7 +191,14 @@ function createIndexedDbOutbox(options = {}) {
     },
 
     async acknowledge(accountId, operationId, leaseToken, result) {
-      if (!accountId || !operationId || !leaseToken || !result) throw new TypeError('account, operation, lease and result are required');
+      if (typeof accountId !== 'string' || !accountId.trim() ||
+          typeof operationId !== 'string' || !operationId.trim() ||
+          typeof leaseToken !== 'string' || !leaseToken.trim() || !result) {
+        throw new TypeError('account, operation, lease and result are required');
+      }
+      accountId = accountId.trim();
+      operationId = operationId.trim();
+      leaseToken = leaseToken.trim();
       return transact('readwrite', (store, setResult) => {
         const request = store.get([accountId, operationId]);
         request.onsuccess = () => {
@@ -203,7 +225,14 @@ function createIndexedDbOutbox(options = {}) {
     },
 
     async fail(accountId, operationId, leaseToken, error, options = {}) {
-      if (!accountId || !operationId || !leaseToken) throw new TypeError('account, operation and lease are required');
+      if (typeof accountId !== 'string' || !accountId.trim() ||
+          typeof operationId !== 'string' || !operationId.trim() ||
+          typeof leaseToken !== 'string' || !leaseToken.trim()) {
+        throw new TypeError('account, operation and lease are required');
+      }
+      accountId = accountId.trim();
+      operationId = operationId.trim();
+      leaseToken = leaseToken.trim();
       return transact('readwrite', (store, setResult) => {
         const request = store.get([accountId, operationId]);
         request.onsuccess = () => {
