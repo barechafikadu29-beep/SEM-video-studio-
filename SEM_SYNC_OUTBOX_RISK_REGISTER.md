@@ -31,6 +31,11 @@ GitHub Actions run #66 on commit `33f90a82e26747a94982aba9e81781067043e4b6` comp
 - **17/17 unit tests passed**, including simulated IndexedDB open failure followed by successful retry.
 - **12/12 real-browser tests passed** across Chromium, Firefox and WebKit.
 
+GitHub Actions run #71 on commit `c17119c6e45edd0cc22408501feed4d578306961` completed successfully:
+- **18/18 unit tests passed**, including a regression test confirming that an IndexedDB transaction-startup exception rejects promptly rather than leaving the caller pending.
+- **12/12 real-browser tests passed** across Chromium, Firefox and WebKit.
+- The transaction-startup test uses a simulated `database.transaction()` exception. It does not yet test a real transaction abort after creation; quota exhaustion and storage eviction also remain unverified.
+
 A green run establishes only the behavior exercised by those tests. It does not prove production security, server transaction correctness, or resilience to every storage failure.
 
 ## Risks and required controls
