@@ -120,6 +120,19 @@ test('same tombstone identity with different operation metadata is a conflict', 
   assert.ok(result.preview.classifications.some(x => x.status === 'tombstone-conflict'));
 });
 
+test('reused tombstone operation ID on another record is a tombstone conflict', () => {
+  const backup = backupFixture();
+  const destination = destinationFixture();
+  destination.tombstones = [{
+    accountId: 'teacher-A', recordType: 'sem_scripts', recordId: 'other-record',
+    operationId: 'delete-1', expectedRevision: 4, createdAt: '2026-12-05T00:00:00.000Z'
+  }];
+  const result = run(backup, destination);
+  assert.equal(result.valid, true);
+  assert.ok(result.preview.classifications.some(x => x.category === 'tombstone' && x.status === 'tombstone-conflict'));
+  assert.ok(result.preview.classifications.some(x => x.category === 'operation' && x.status === 'operation-conflict'));
+});
+
 test('reused operation ID with different record scope is an operation conflict', () => {
   const backup = backupFixture();
   const destination = destinationFixture();
