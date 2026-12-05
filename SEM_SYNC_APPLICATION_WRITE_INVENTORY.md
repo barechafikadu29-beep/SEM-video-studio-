@@ -1,8 +1,8 @@
 # SEM application write-path inventory and deletion gap
 
-**Review date:** 2026-12-04  
-**Reviewed branch HEAD:** `a4fd4218303e94bd86c53dd1d7adfe1e3cbebd28`  
-**Scope:** static review of `test-online/SEM-Studio-Online/index.html`; no runtime or production changes.
+**Review date:** 2026-12-05  
+**Reviewed application source at branch HEAD:** `216b1efc033316f735b89e5cd5c054649376e283`  
+**Scope:** static review of `test-online/SEM-Studio-Online/index.html` and the isolated IndexedDB adapter; no runtime or production changes.
 
 ## 1. Current direct cloud writers
 
@@ -78,3 +78,18 @@ The current mapper in `syncCurrentData()` emits a complete column object for eac
 - Media: `id`, `user_id`, `title`, `media_type`, `language`, `file_url`, `notes`.
 
 Nullable/defaulted values are explicitly normalized in the mapper (for example `category || null`, `language || 'English'`, `notes || ''`). Thus the app's ordinary collection snapshot is intended as a full row, not a patch. However, backup import accepts object-shaped rows without validating all required per-table fields, so malformed/older imported rows can still produce incomplete or defaulted snapshots. Before future RPC integration, validate and normalize imported legacy rows against the exact table schema and add field-preservation tests for every collection. Server-managed `created_at` remains excluded; `updated_at` is supplied for scripts by the client and should be reviewed as server-managed metadata before a future endpoint is designed.
+
+
+## 8. Offline-delete recovery design follow-up (2026-12-05)
+
+The detailed lifecycle and storage decision are now recorded in [SEM_OFFLINE_DELETE_RECOVERY_DESIGN.md](SEM_OFFLINE_DELETE_RECOVERY_DESIGN.md). The critical refinement is that a durable outbox delete is necessary but not sufficient:
+
+- A local tombstone must be committed before the delete is represented as safely queued.
+- The tombstone must remain authoritative after the outbox operation is acknowledged; acknowledgement alone does not close the stale-local-snapshot resurrection window.
+- Startup and cloud-load paths must apply tombstones before rendering, merging, or constructing full-collection upsert payloads.
+- The preferred local design is to place workspace state, tombstones, and outbox operations in one IndexedDB database so delete intent, tombstone, and operation can be committed in one transaction.
+- The current localStorage workspace and separate IndexedDB outbox cannot provide that atomicity. A write-ahead alternative is possible only with a tested recovery protocol and a tombstone lifecycle independent of the queue row.
+
+The existing adapter's delete persistence test proves only that a queued delete operation survives close/reopen. It does not prove that the application hides the record after reload, blocks stale remote rows, or retains a tombstone after acknowledgement. Those remain unimplemented acceptance gates.
+
+**Next implementation boundary:** prototype the shared IndexedDB workspace/tombstone/outbox transaction in isolation, with upgrade-from-version-1, crash/reload, quota/abort, account-partition and anti-resurrection tests. Do not change the active app writers or connect a sender to Supabase during this work.
