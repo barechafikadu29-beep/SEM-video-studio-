@@ -173,6 +173,41 @@ test('invalid snapshot clock rejects before any row is committed', async t => {
   assert.deepEqual(await db.listVisible('teacher-A', 'sem_content_plans'), []);
 });
 
+test('read rejects malformed persisted rows instead of silently resolving without a result', async t => {
+  const dbName = 'sem-workspace-corrupt-row-' + (++counter);
+  const writer = createIndexedDbWorkspace({ indexedDB, dbName });
+  await writer.putRecord(row('corrupt-plan', 'Initially valid'));
+  await writer.close();
+
+  const nativeDb = await new Promise((resolve, reject) => {
+    const request = indexedDB.open(dbName, 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('could not open test database'));
+  });
+  await new Promise((resolve, reject) => {
+    const tx = nativeDb.transaction(['records'], 'readwrite');
+    tx.objectStore('records').put({
+      accountId: 'teacher-A',
+      recordType: 'sem_content_plans',
+      recordId: 'corrupt-plan',
+      revision: 4,
+      record: { id: 'corrupt-plan', title: undefined },
+      updatedAt: '2026-12-05T00:00:00.000Z'
+    });
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error || new Error('corruption setup aborted'));
+    tx.onerror = () => reject(tx.error || new Error('corruption setup failed'));
+  });
+  nativeDb.close();
+
+  const reader = createIndexedDbWorkspace({ indexedDB, dbName });
+  t.after(() => reader.close());
+  await assert.rejects(
+    reader.listVisible('teacher-A', 'sem_content_plans'),
+    /Workspace transaction completed without a result|JSON|payload|undefined/i
+  );
+});
+
 test('rejects remote snapshot rows whose record identity does not match the row key', async t => {
   const db = setup(); t.after(() => db.close());
   await assert.rejects(db.applyRemoteSnapshot('teacher-A', 'sem_content_plans', [
