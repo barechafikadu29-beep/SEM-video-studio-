@@ -17,8 +17,20 @@ function requiredText(value, field) {
   if (value !== value.trim()) throw new TypeError(field + ' must not contain surrounding whitespace');
   return value;
 }
+function isValidTimestamp(value) {
+  if (typeof value !== 'string') return false;
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,9}))?(Z|[+-](?:0\\d|1\\d|2[0-3]):[0-5]\\d)$/.exec(value);
+  if (!match) return false;
+  const [, yearText, monthText, dayText, hourText, minuteText, secondText] = match;
+  const year = Number(yearText), month = Number(monthText), day = Number(dayText);
+  const hour = Number(hourText), minute = Number(minuteText), second = Number(secondText);
+  if (year < 1 || month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59) return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day >= 1 && day <= days[month - 1] && Number.isFinite(Date.parse(value));
+}
 function validDate(value, field) {
-  if (typeof value !== 'string' || !Number.isFinite(Date.parse(value))) {
+  if (!isValidTimestamp(value)) {
     throw new TypeError(field + ' must be a valid date string');
   }
 }
