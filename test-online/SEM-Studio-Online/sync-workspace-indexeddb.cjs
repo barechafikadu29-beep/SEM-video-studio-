@@ -1,0 +1,254 @@
+'use strict';
+
+// Isolated atomic workspace/tombstone/outbox prototype.
+// No network access, Supabase calls, or application integration.
+const RECORD_TYPES = new Set([
+  'sem_scripts', 'sem_content_plans', 'sem_media_assets', 'sem_approval_items'
+]);
+const DB_VERSION = 1;
+const STORES = { records: 'records', tombstones: 'tombstones', operations: 'operations' };
+
+function requiredText(value, name) {
+  if (typeof value !== 'string' || !value.trim()) throw new TypeError(name + ' is required');
+  return value.trim();
+}
+function validRevision(value) {
+  if (!Number.isSafeInteger(value) || value < 0) throw new TypeError('revision must be a non-negative safe integer');
+  return value;
+}
+function jsonClone(value) {
+  const clone = structuredClone(value);
+  const json = JSON.stringify(clone);
+  if (json === undefined) throw new TypeError('value must be JSON-compatible');
+  return JSON.parse(json);
+}
+function requestResult(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('IndexedDB request failed'));
+  });
+}
+function transactionDone(tx) {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
+    tx.onerror = () => reject(tx.error || new Error('IndexedDB transaction failed'));
+  });
+}
+
+function createIndexedDbWorkspace(options = {}) {
+  const indexedDB = options.indexedDB || globalThis.indexedDB;
+  if (!indexedDB || typeof indexedDB.open !== 'function') throw new Error('IndexedDB is not available');
+  const dbName = options.dbName || 'sem-workspace-prototype';
+  const now = options.now || (() => new Date().toISOString());
+  let dbPromise;
+
+  function open() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve, reject) => {
+      const request = indexedDB.open(dbName, DB_VERSION);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(STORES.records)) {
+          const store = db.createObjectStore(STORES.records, { keyPath: ['accountId', 'recordType', 'recordId'] });
+          store.createIndex('byAccount', 'accountId', { unique: false });
+        }
+        if (!db.objectStoreNames.contains(STORES.tombstones)) {
+          const store = db.createObjectStore(STORES.tombstones, { keyPath: ['accountId', 'recordType', 'recordId'] });
+          store.createIndex('byAccount', 'accountId', { unique: false });
+        }
+        if (!db.objectStoreNames.contains(STORES.operations)) {
+          const store = db.createObjectStore(STORES.operations, { keyPath: ['accountId', 'operationId'] });
+          store.createIndex('byAccount', 'accountId', { unique: false });
+        }
+      };
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => { db.close(); dbPromise = null; };
+        resolve(db);
+      };
+      request.onerror = () => reject(request.error || new Error('Unable to open workspace database'));
+      // A blocked open remains pending until other tabs release their handles.
+    }).catch(error => { dbPromise = null; throw error; });
+    return dbPromise;
+  }
+
+  async function run(storeNames, mode, work) {
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeNames, mode);
+      const stores = Object.fromEntries(storeNames.map(name => [name, tx.objectStore(name)]));
+      let result;
+      let failure;
+      tx.oncomplete = () => failure ? reject(failure) : resolve(result);
+      tx.onabort = () => reject(failure || tx.error || new Error('Workspace transaction aborted'));
+      tx.onerror = () => reject(failure || tx.error || new Error('Workspace transaction failed'));
+      try {
+        work(stores, value => { result = value; }, error => {
+          failure = error;
+          try { tx.abort(); } catch (_) {}
+        });
+      } catch (error) {
+        failure = error;
+        try { tx.abort(); } catch (_) { reject(error); }
+      }
+    });
+  }
+
+  return Object.freeze({
+    async putRecord(input) {
+      const accountId = requiredText(input.accountId, 'accountId');
+      const recordType = requiredText(input.recordType, 'recordType');
+      const recordId = requiredText(input.recordId, 'recordId');
+      if (!RECORD_TYPES.has(recordType)) throw new TypeError('unsupported recordType');
+      const revision = validRevision(input.revision);
+      const record = jsonClone(input.record);
+      if (!record || typeof record !== 'object' || Array.isArray(record)) throw new TypeError('record must be an object');
+      return run([STORES.records, STORES.tombstones], 'readwrite', (s, set, fail) => {
+        const tomb = s.tombstones.get([accountId, recordType, recordId]);
+        tomb.onsuccess = () => {
+          if (tomb.result) { fail(new Error('record is tombstoned; explicit restore is not supported')); return; }
+          s.records.put({ accountId, recordType, recordId, revision, record, updatedAt: now() });
+          set({ stored: true, revision });
+        };
+      });
+    },
+
+    // Atomic local delete: remove visible row + persist tombstone + durable operation.
+    async deleteRecord(input) {
+      const accountId = requiredText(input.accountId, 'accountId');
+      const recordType = requiredText(input.recordType, 'recordType');
+      const recordId = requiredText(input.recordId, 'recordId');
+      const operationId = requiredText(input.operationId, 'operationId');
+      if (!RECORD_TYPES.has(recordType)) throw new TypeError('unsupported recordType');
+      const expectedRevision = validRevision(input.expectedRevision);
+      const timestamp = now();
+      return run([STORES.records, STORES.tombstones, STORES.operations], 'readwrite', (s, set, fail) => {
+        const key = [accountId, recordType, recordId];
+        const existingOp = s.operations.get([accountId, operationId]);
+        existingOp.onsuccess = () => {
+          if (existingOp.result) {
+            const old = existingOp.result;
+            if (old.type !== 'delete' || old.recordType !== recordType || old.recordId !== recordId ||
+                old.expectedRevision !== expectedRevision) {
+              fail(new Error('operationId reused with different delete content'));
+              return;
+            }
+            set({ queued: false, operation: old, tombstone: true });
+            return;
+          }
+          const current = s.records.get(key);
+          current.onsuccess = () => {
+            const tomb = s.tombstones.get(key);
+            tomb.onsuccess = () => {
+              if (tomb.result) {
+                fail(new Error('record is already tombstoned'));
+                return;
+              }
+              if (!current.result) {
+                fail(new Error('record not found in local workspace'));
+                return;
+              }
+              if (current.result.revision !== expectedRevision) {
+                fail(new Error('local revision does not match expectedRevision'));
+                return;
+              }
+              const tombstone = { accountId, recordType, recordId, expectedRevision, operationId, createdAt: timestamp };
+              const operation = {
+                accountId, operationId, recordType, recordId, type: 'delete',
+                expectedRevision, payload: null, state: 'pending', attempts: 0, createdAt: timestamp
+              };
+              s.records.delete(key);
+              s.tombstones.add(tombstone);
+              s.operations.add(operation);
+              set({ queued: true, operation, tombstone: true });
+            };
+          };
+        };
+      });
+    },
+
+    // Cloud snapshots are advisory: a tombstone always wins, regardless of remote revision.
+    async applyRemoteSnapshot(accountIdInput, recordTypeInput, rows) {
+      const accountId = requiredText(accountIdInput, 'accountId');
+      const recordType = requiredText(recordTypeInput, 'recordType');
+      if (!RECORD_TYPES.has(recordType)) throw new TypeError('unsupported recordType');
+      if (!Array.isArray(rows)) throw new TypeError('rows must be an array');
+      const normalized = rows.map(row => ({
+        recordId: requiredText(row.recordId, 'recordId'),
+        revision: validRevision(row.revision),
+        record: jsonClone(row.record)
+      }));
+      return run([STORES.records, STORES.tombstones], 'readwrite', (s, set) => {
+        let index = 0;
+        let accepted = 0;
+        const next = () => {
+          if (index >= normalized.length) { set({ accepted, ignored: normalized.length - accepted }); return; }
+          const row = normalized[index++];
+          const key = [accountId, recordType, row.recordId];
+          const tomb = s.tombstones.get(key);
+          tomb.onsuccess = () => {
+            if (!tomb.result) {
+              s.records.put({ accountId, recordType, recordId: row.recordId, revision: row.revision, record: row.record, updatedAt: now() });
+              accepted++;
+            }
+            next();
+          };
+        };
+        next();
+      });
+    },
+
+    async listVisible(accountIdInput, recordTypeInput) {
+      const accountId = requiredText(accountIdInput, 'accountId');
+      const recordType = requiredText(recordTypeInput, 'recordType');
+      return run([STORES.records], 'readonly', (s, set) => {
+        const req = s.records.index('byAccount').getAll(accountId);
+        req.onsuccess = () => set(req.result.filter(row => row.recordType === recordType).map(row => jsonClone(row)));
+      });
+    },
+
+    async listTombstones(accountIdInput) {
+      const accountId = requiredText(accountIdInput, 'accountId');
+      return run([STORES.tombstones], 'readonly', (s, set) => {
+        const req = s.tombstones.index('byAccount').getAll(accountId);
+        req.onsuccess = () => set(req.result.map(row => jsonClone(row)));
+      });
+    },
+
+    async listPendingOperations(accountIdInput) {
+      const accountId = requiredText(accountIdInput, 'accountId');
+      return run([STORES.operations], 'readonly', (s, set) => {
+        const req = s.operations.index('byAccount').getAll(accountId);
+        req.onsuccess = () => set(req.result.map(row => jsonClone(row)));
+      });
+    },
+
+    // Ack removes only the delivery item. The tombstone intentionally remains.
+    async acknowledgeDelete(input) {
+      const accountId = requiredText(input.accountId, 'accountId');
+      const operationId = requiredText(input.operationId, 'operationId');
+      return run([STORES.operations, STORES.tombstones], 'readwrite', (s, set, fail) => {
+        const req = s.operations.get([accountId, operationId]);
+        req.onsuccess = () => {
+          const operation = req.result;
+          if (!operation || operation.type !== 'delete') { fail(new Error('delete operation not found')); return; }
+          if (input.recordId !== operation.recordId || input.recordType !== operation.recordType ||
+              input.revision <= operation.expectedRevision || input.deleted !== true) {
+            fail(new Error('delete acknowledgement does not match operation'));
+            return;
+          }
+          s.operations.delete([accountId, operationId]);
+          set({ acknowledged: true, tombstoneRetained: true });
+        };
+      });
+    },
+
+    close() {
+      if (!dbPromise) return Promise.resolve();
+      return dbPromise.then(db => { db.close(); dbPromise = null; });
+    }
+  });
+}
+
+module.exports = { createIndexedDbWorkspace, RECORD_TYPES };
