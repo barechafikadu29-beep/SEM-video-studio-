@@ -25,24 +25,24 @@ test('two real tabs cannot both delete the same workspace revision', async ({ br
     await workspace.putRecord(row);
   }, { dbName, row: record('shared-plan', 'Shared plan') });
 
-  const input = {
+  const inputFor = operationId => ({
     accountId: 'teacher-A',
     recordType: 'sem_content_plans',
     recordId: 'shared-plan',
-    operationId: 'delete-shared-plan',
+    operationId,
     expectedRevision: 4
-  };
+  });
   const outcomes = await Promise.all([
     first.evaluate(async ({ dbName, input }) => {
       const workspace = window.SEMWorkspace.createIndexedDbWorkspace({ dbName });
       try { return { ok: true, value: await workspace.deleteRecord(input) }; }
       catch (error) { return { ok: false, message: error.message }; }
-    }, { dbName, input }),
+    }, { dbName, input: inputFor('delete-from-tab-one') }),
     second.evaluate(async ({ dbName, input }) => {
       const workspace = window.SEMWorkspace.createIndexedDbWorkspace({ dbName });
       try { return { ok: true, value: await workspace.deleteRecord(input) }; }
       catch (error) { return { ok: false, message: error.message }; }
-    }, { dbName, input })
+    }, { dbName, input: inputFor('delete-from-tab-two') })
   ]);
   expect(outcomes.filter(item => item.ok)).toHaveLength(1);
   expect(outcomes.filter(item => !item.ok)).toHaveLength(1);
