@@ -148,3 +148,11 @@ The isolated workspace prototype now includes a limited `exportBackup(accountId,
 The export currently uses no checksum or authenticated integrity mechanism (`algorithm: none`), no encryption, no passphrase, and no authenticity proof. Read-back validation confirms serialization/structure only; it does not prove long-term file durability, confidentiality, or cloud backup. There is no file download UI, import, restore, quota recovery, guaranteed persistence, or application integration. The workspace prototype currently models pending delete operations; it is not yet a complete export of every production SEM workflow.
 
 Existing prototype capabilities also include atomic local delete/tombstone/operation transactions, conservative remote snapshot insertion, account-local partitioning, and regression tests for rollback, malformed persisted rows, account scoping, and backup export. None of these capabilities are connected to live Supabase or the production application.
+
+## 11. Preview-only import validator prototype
+
+A separate pure validator now accepts serialized JSON text and an explicitly selected local account-partition label. It checks the format identifier and exact supported version, envelope timestamps and product version, configured byte ceiling, array/object shapes, supported record types, record identity and revisions, duplicate record/tombstone/operation identities, account partition consistency, pending-delete/tombstone linkage, delivery lease exclusion, and manifest counts.
+
+A successful result is a count-and-status preview only. The validator reports `importMode: preview-only` and `writesPerformed: false`; it does not open IndexedDB, mutate storage, authenticate the backup creator, prove cryptographic integrity, authorize the selected account, resolve conflicts, replay operations, or restore data. The default serialized-input ceiling is currently 25 MiB and is a prototype limit, not yet a user-facing product commitment.
+
+The prototype accepts the current version-1 export envelope, whose integrity metadata explicitly uses `algorithm: none` and structural JSON read-back validation only. It is not a cryptographic authenticity or corruption-detection mechanism. This validator currently covers the isolated workspace export format, which still models pending delete operations rather than every production SEM workflow.
