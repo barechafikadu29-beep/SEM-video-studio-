@@ -188,11 +188,17 @@ function createIndexedDbWorkspace(options = {}) {
       const recordType = requiredText(recordTypeInput, 'recordType');
       if (!RECORD_TYPES.has(recordType)) throw new TypeError('unsupported recordType');
       if (!Array.isArray(rows)) throw new TypeError('rows must be an array');
-      const normalized = rows.map(row => ({
-        recordId: requiredText(row.recordId, 'recordId'),
-        revision: validRevision(row.revision),
-        record: jsonClone(row.record)
-      }));
+      const normalized = rows.map(row => {
+        const recordId = requiredText(row.recordId, 'recordId');
+        const record = jsonClone(row.record);
+        if (!record || typeof record !== 'object' || Array.isArray(record)) {
+          throw new TypeError('remote record must be an object');
+        }
+        if (record.id != null && record.id !== recordId) {
+          throw new TypeError('remote record.id must match recordId');
+        }
+        return { recordId, revision: validRevision(row.revision), record };
+      });
       return run([STORES.records, STORES.tombstones], 'readwrite', (s, set) => {
         let index = 0;
         let accepted = 0;
