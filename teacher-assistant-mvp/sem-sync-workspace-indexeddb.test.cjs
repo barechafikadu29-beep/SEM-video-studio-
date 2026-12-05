@@ -102,11 +102,12 @@ test('account partitioning prevents one teacher from seeing or deleting another 
   await db.putRecord({ ...row('same-id', 'Teacher B'), accountId: 'teacher-B' });
   assert.equal((await db.listVisible('teacher-A', 'sem_content_plans')).length, 1);
   assert.equal((await db.listVisible('teacher-B', 'sem_content_plans')).length, 1);
-  await assert.rejects(db.deleteRecord({
+  await db.deleteRecord({
     accountId: 'teacher-B', recordType: 'sem_content_plans', recordId: 'same-id',
-    operationId: 'wrong-owner', expectedRevision: 4
-  }), /not found/);
+    operationId: 'teacher-b-delete', expectedRevision: 4
+  });
   assert.equal((await db.listVisible('teacher-A', 'sem_content_plans')).length, 1);
+  assert.deepEqual((await db.listVisible('teacher-B', 'sem_content_plans')), []);
 });
 
 test('delete rejects stale local revisions without changing any store', async t => {
@@ -152,6 +153,14 @@ test('cloud snapshot does not overwrite an existing local row without conflict m
   const visible = await db.listVisible('teacher-A', 'sem_content_plans');
   assert.equal(visible.length, 1);
   assert.equal(visible[0].record.title, 'Local unsynced edit');
+});
+
+test('rejects remote snapshot rows whose record identity does not match the row key', async t => {
+  const db = setup(); t.after(() => db.close());
+  await assert.rejects(db.applyRemoteSnapshot('teacher-A', 'sem_content_plans', [
+    { recordId: 'expected-id', revision: 1, record: { id: 'different-id', title: 'Mismatch' } }
+  ]), /remote record.id must match recordId/);
+  assert.deepEqual(await db.listVisible('teacher-A', 'sem_content_plans'), []);
 });
 
 test('rejects non-JSON workspace records and mismatched record identity', async t => {
