@@ -148,6 +148,24 @@ test('enforces the byte ceiling using UTF-8 length for non-ASCII input', () => {
 });
 
 
+test('rejects permissive or impossible date strings in every backup timestamp', () => {
+  const invalidCreatedAt = fixture();
+  invalidCreatedAt.createdAt = '0'; // Date.parse accepts this non-timestamp shorthand.
+  assert.match(validate(invalidCreatedAt).errors[0], /createdAt must be a valid date string/);
+
+  const invalidRecordDate = fixture();
+  invalidRecordDate.records[0].updatedAt = '2026-02-30T00:00:00.000Z';
+  assert.match(validate(invalidRecordDate).errors[0], /record.updatedAt must be a valid date string/);
+
+  const invalidOperationDate = fixture();
+  invalidOperationDate.pendingOperations[0].createdAt = '2026-13-01T00:00:00.000Z';
+  assert.match(validate(invalidOperationDate).errors[0], /operation.createdAt must be a valid date string/);
+
+  const validOffset = fixture();
+  validOffset.createdAt = '2026-12-05T03:00:00+03:00';
+  assert.equal(validate(validOffset).valid, true);
+});
+
 test('rejects unexpected envelope and metadata fields rather than accepting hidden metadata', () => {
   const envelope = fixture(); envelope.accessToken = 'should-not-be-here';
   assert.match(validate(envelope).errors[0], /unsupported field: accessToken/);
