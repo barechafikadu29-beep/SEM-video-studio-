@@ -261,3 +261,44 @@ test('rejects extra non-index properties on arrays', () => {
     /extra properties/
   );
 });
+
+
+test('rejects sparse mergeableFields and identityFields policy arrays', () => {
+  const snapshot = { id: 'r1', title: 'Base' };
+  const sparse = [];
+  sparse.length = 1;
+  assert.throws(
+    () => analyzeThreeWayConflict({
+      base: snapshot, local: snapshot, remote: snapshot, mergeableFields: sparse
+    }),
+    /dense JSON arrays/
+  );
+  assert.throws(
+    () => analyzeThreeWayConflict({
+      base: snapshot, local: snapshot, remote: snapshot, identityFields: sparse
+    }),
+    /dense JSON arrays/
+  );
+});
+
+test('rejects accessor-backed policy entries without invoking getters', () => {
+  let getterCalled = false;
+  const mergeableFields = [];
+  Object.defineProperty(mergeableFields, '0', {
+    enumerable: true,
+    configurable: true,
+    get() {
+      getterCalled = true;
+      return 'title';
+    }
+  });
+  mergeableFields.length = 1;
+  const snapshot = { id: 'r1', title: 'Base' };
+  assert.throws(
+    () => analyzeThreeWayConflict({
+      base: snapshot, local: snapshot, remote: snapshot, mergeableFields
+    }),
+    /dense JSON arrays/
+  );
+  assert.equal(getterCalled, false);
+});
