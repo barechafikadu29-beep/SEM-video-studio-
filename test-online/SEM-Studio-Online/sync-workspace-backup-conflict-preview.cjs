@@ -214,11 +214,17 @@ function previewBackupConflicts(serializedBackup, expectedAccountInput, destinat
     for (const row of backup.tombstones) {
       const key = identity(row);
       const localTombstone = destinationTombstones.get(key);
+      const tombstoneWithOperationId = destinationTombstonesByOperation.get(row.operationId);
       if (localTombstone) {
         const same = localTombstone.operationId === row.operationId &&
           localTombstone.expectedRevision === row.expectedRevision;
         classifications.push({
           category: 'tombstone', status: same ? 'already-present' : 'tombstone-conflict',
+          recordType: row.recordType, recordId: row.recordId, operationId: row.operationId
+        });
+      } else if (tombstoneWithOperationId) {
+        classifications.push({
+          category: 'tombstone', status: 'tombstone-conflict',
           recordType: row.recordType, recordId: row.recordId, operationId: row.operationId
         });
       } else if (destinationRecords.has(key)) {
