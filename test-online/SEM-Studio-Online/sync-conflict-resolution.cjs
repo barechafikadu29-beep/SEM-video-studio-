@@ -93,15 +93,23 @@ function analyzeThreeWayConflict({ base, local, remote, mergeableFields = [], id
     if (!isPlainRecord(value)) throw new TypeError(name + ' snapshot must be a plain record');
     normalizeJson(value);
   }
-  if (!Array.isArray(mergeableFields) || !mergeableFields.every(x => typeof x === 'string')) {
+  let normalizedMergeableFields;
+  let normalizedIdentityFields;
+  try {
+    normalizedMergeableFields = normalizeJson(mergeableFields);
+    normalizedIdentityFields = normalizeJson(identityFields);
+  } catch {
+    throw new TypeError('mergeableFields and identityFields must be dense JSON arrays of field names');
+  }
+  if (!Array.isArray(normalizedMergeableFields) || !normalizedMergeableFields.every(x => typeof x === 'string')) {
     throw new TypeError('mergeableFields must be an array of field names');
   }
-  if (!Array.isArray(identityFields) || !identityFields.every(x => typeof x === 'string')) {
+  if (!Array.isArray(normalizedIdentityFields) || !normalizedIdentityFields.every(x => typeof x === 'string')) {
     throw new TypeError('identityFields must be an array of field names');
   }
-  const allowed = new Set(mergeableFields);
+  const allowed = new Set(normalizedMergeableFields);
   // Built-in identity fields are invariant; caller policy may add, never remove, them.
-  const identity = new Set(['id', 'user_id', 'accountId', 'account_id', 'recordId', 'record_id', 'recordType', 'record_type', ...identityFields]);
+  const identity = new Set(['id', 'user_id', 'accountId', 'account_id', 'recordId', 'record_id', 'recordType', 'record_type', ...normalizedIdentityFields]);
   const keys = [...new Set([...Object.keys(base), ...Object.keys(local), ...Object.keys(remote)])].sort();
   const localChangedFields = keys.filter(key => fieldChanged(local, base, key));
   const remoteChangedFields = keys.filter(key => fieldChanged(remote, base, key));
