@@ -91,12 +91,23 @@ function createIndexedDbWorkspace(options = {}) {
       const tx = db.transaction(storeNames, mode);
       const stores = Object.fromEntries(storeNames.map(name => [name, tx.objectStore(name)]));
       let result;
+      let hasResult = false;
       let failure;
-      tx.oncomplete = () => failure ? reject(failure) : resolve(result);
+      tx.oncomplete = () => {
+        if (failure) { reject(failure); return; }
+        // A callback attached to an IndexedDB request can throw after the
+        // initial work() call has returned. Such an exception does not
+        // reliably reject this wrapper promise, so require an explicit result.
+        if (!hasResult) {
+          reject(new Error('Workspace transaction completed without a result'));
+          return;
+        }
+        resolve(result);
+      };
       tx.onabort = () => reject(failure || tx.error || new Error('Workspace transaction aborted'));
       tx.onerror = () => reject(failure || tx.error || new Error('Workspace transaction failed'));
       try {
-        work(stores, value => { result = value; }, error => {
+        work(stores, value => { result = value; hasResult = true; }, error => {
           failure = error;
           try { tx.abort(); } catch (_) {}
         });
