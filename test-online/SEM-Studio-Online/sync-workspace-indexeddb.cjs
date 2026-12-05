@@ -306,6 +306,20 @@ function createIndexedDbWorkspace(options = {}) {
               safe.state = 'pending';
               return safe;
             });
+            // Every pending delete must still have its matching durable
+            // tombstone. Acknowledged tombstones without an operation are valid.
+            for (const operation of pendingOperations) {
+              const matchingTombstone = tombstones.some(tombstone =>
+                tombstone.accountId === operation.accountId &&
+                tombstone.recordType === operation.recordType &&
+                tombstone.recordId === operation.recordId &&
+                tombstone.operationId === operation.operationId &&
+                tombstone.expectedRevision === operation.expectedRevision
+              );
+              if (!matchingTombstone) {
+                throw new TypeError('Backup contains a pending delete without its matching tombstone');
+              }
+            }
             const envelope = {
               format: 'sem-workspace-backup',
               formatVersion: 1,
