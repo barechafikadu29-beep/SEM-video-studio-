@@ -188,11 +188,18 @@ function createIndexedDbWorkspace(options = {}) {
           const key = [accountId, recordType, row.recordId];
           const tomb = s.tombstones.get(key);
           tomb.onsuccess = () => {
-            if (!tomb.result) {
-              s.records.put({ accountId, recordType, recordId: row.recordId, revision: row.revision, record: row.record, updatedAt: now() });
-              accepted++;
-            }
-            next();
+            if (tomb.result) { next(); return; }
+            // This prototype never overwrites an existing local row from a cloud
+            // snapshot. Without base/dirty metadata, remote replacement could
+            // destroy a pending local edit. Reconciliation is a separate gate.
+            const existing = s.records.get(key);
+            existing.onsuccess = () => {
+              if (!existing.result) {
+                s.records.put({ accountId, recordType, recordId: row.recordId, revision: row.revision, record: row.record, updatedAt: now() });
+                accepted++;
+              }
+              next();
+            };
           };
         };
         next();
