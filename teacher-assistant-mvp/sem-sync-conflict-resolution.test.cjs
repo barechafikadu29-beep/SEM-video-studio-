@@ -302,3 +302,30 @@ test('rejects accessor-backed policy entries without invoking getters', () => {
   );
   assert.equal(getterCalled, false);
 });
+
+
+test('rejects non-enumerable snapshot fields instead of silently dropping data', () => {
+  const snapshot = { id: 'r1' };
+  Object.defineProperty(snapshot, 'hidden', {
+    value: 'must-not-disappear',
+    enumerable: false
+  });
+  assert.throws(
+    () => analyzeThreeWayConflict({ base: snapshot, local: {}, remote: {} }),
+    /enumerable data properties/
+  );
+});
+
+test('rejects undefined and non-finite values at every snapshot depth', () => {
+  const invalidSnapshots = [
+    { id: 'r1', nested: { value: undefined } },
+    { id: 'r1', nested: { value: Number.NaN } },
+    { id: 'r1', nested: { value: Number.POSITIVE_INFINITY } }
+  ];
+  for (const base of invalidSnapshots) {
+    assert.throws(
+      () => analyzeThreeWayConflict({ base, local: {}, remote: {} }),
+      /undefined snapshot fields|finite JSON numbers/
+    );
+  }
+});
