@@ -138,3 +138,16 @@ test('rejects malformed identity-field policy input', () => {
     /identityFields must be an array/
   );
 });
+
+test('built-in identity fields cannot be removed by caller policy', () => {
+  const base = { id: 'r1', account_id: 'acct-a', title: 'Base' };
+  const local = { id: 'r2', account_id: 'acct-a', title: 'Local' };
+  const remote = { id: 'r1', account_id: 'acct-a', title: 'Base' };
+  const result = analyzeThreeWayConflict({
+    base, local, remote,
+    mergeableFields: ['id', 'account_id', 'title'],
+    identityFields: []
+  });
+  assert.equal(result.status, 'conflict');
+  assert.ok(result.conflicts.some(x => x.field === 'id' && x.reason === 'identity-field-changed'));
+});
