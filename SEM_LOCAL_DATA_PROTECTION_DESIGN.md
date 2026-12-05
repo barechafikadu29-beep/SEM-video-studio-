@@ -1,6 +1,6 @@
 # SEM local data protection: backup and recovery design
 
-**Status:** Design proposal only — not implemented or connected to the application  
+**Status:** Design proposal with a limited isolated export prototype; not connected to the application  
 **Date:** 2026-12-05  
 **Scope:** Isolated SEM browser workspace and durable outbox prototype  
 **Safety:** No production Supabase changes, app integration, migration, deployment, or publication is authorized by this document.
@@ -143,4 +143,8 @@ Before implementing restore into the live SEM application:
 
 ## 10. Current implementation boundary
 
-The existing prototype has atomic local delete/tombstone/operation transactions, conservative remote snapshot insertion, account-local partitioning, and tests for rollback and malformed persisted rows. It does not yet provide a complete backup envelope, export, import, storage-quota recovery, encryption, or guaranteed persistence. This document defines candidate requirements only; it does not claim those capabilities exist.
+The isolated workspace prototype now includes a limited `exportBackup(accountId, productVersion)` operation. It reads records, tombstones, and pending delete operations in one read-only IndexedDB transaction; scopes the export to one account partition; rejects rows whose account partition cannot be established; validates included rows; normalizes in-flight operations to pending; omits lease metadata; serializes and reads the JSON back; and returns a structural-validation result with category counts.
+
+The export currently uses no checksum or authenticated integrity mechanism (`algorithm: none`), no encryption, no passphrase, and no authenticity proof. Read-back validation confirms serialization/structure only; it does not prove long-term file durability, confidentiality, or cloud backup. There is no file download UI, import, restore, quota recovery, guaranteed persistence, or application integration. The workspace prototype currently models pending delete operations; it is not yet a complete export of every production SEM workflow.
+
+Existing prototype capabilities also include atomic local delete/tombstone/operation transactions, conservative remote snapshot insertion, account-local partitioning, and regression tests for rollback, malformed persisted rows, account scoping, and backup export. None of these capabilities are connected to live Supabase or the production application.
