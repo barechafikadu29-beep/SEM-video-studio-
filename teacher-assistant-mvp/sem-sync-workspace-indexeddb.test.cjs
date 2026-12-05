@@ -439,3 +439,34 @@ test('backup export fails closed on malformed persisted rows instead of silently
   t.after(() => reader.close());
   await assert.rejects(reader.exportBackup('teacher-A'), /invalid workspace record/);
 });
+
+
+test('backup export refuses rows whose account partition cannot be established', async t => {
+  const dbName = 'sem-workspace-backup-bad-owner-' + (++counter);
+  const db = createIndexedDbWorkspace({ indexedDB, dbName });
+  t.after(() => db.close());
+  await db.putRecord(row('valid-seed', 'Seed'));
+  await db.close();
+
+  const nativeDb = await new Promise((resolve, reject) => {
+    const request = indexedDB.open(dbName, 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('could not open test database'));
+  });
+  await new Promise((resolve, reject) => {
+    const tx = nativeDb.transaction(['records'], 'readwrite');
+    tx.objectStore('records').put({
+      accountId: '', recordType: 'sem_content_plans', recordId: 'unscoped-row',
+      revision: 1, record: { id: 'unscoped-row', title: 'Unknown owner' },
+      updatedAt: '2026-12-05T00:00:00.000Z'
+    });
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error || new Error('bad-owner fixture transaction aborted'));
+    tx.onerror = () => reject(tx.error || new Error('bad-owner fixture transaction failed'));
+  });
+  nativeDb.close();
+
+  const reader = createIndexedDbWorkspace({ indexedDB, dbName });
+  t.after(() => reader.close());
+  await assert.rejects(reader.exportBackup('teacher-A'), /stored accountId is required/);
+});
