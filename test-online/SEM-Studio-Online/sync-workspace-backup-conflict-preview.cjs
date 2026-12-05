@@ -62,7 +62,7 @@ function canonicalValue(value, stack = new Set()) {
     if (proto !== Object.prototype && proto !== null) {
       throw new TypeError('Destination snapshot contains a non-plain object');
     }
-    result = {};
+    result = Object.create(null);
     for (const key of Object.keys(value).sort()) {
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
       if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, 'value')) {
@@ -122,13 +122,13 @@ function validateDestination(snapshot, expectedAccount) {
     validTimestamp(row.createdAt, 'destination.tombstone.createdAt');
   }
   const tombstoneMap = new Map();
-  const tombstoneOperationIds = new Set();
+  const tombstoneOperationMap = new Map();
   for (const row of snapshot.tombstones) {
     const key = identity(row);
     if (tombstoneMap.has(key)) throw new TypeError('Destination contains duplicate tombstone identities');
-    if (tombstoneOperationIds.has(row.operationId)) throw new TypeError('Destination contains duplicate tombstone operation IDs');
+    if (tombstoneOperationMap.has(row.operationId)) throw new TypeError('Destination contains duplicate tombstone operation IDs');
     tombstoneMap.set(key, row);
-    tombstoneOperationIds.add(row.operationId);
+    tombstoneOperationMap.set(row.operationId, row);
   }
   for (const key of recordMap.keys()) {
     if (tombstoneMap.has(key)) throw new TypeError('Destination contains a visible record that is also tombstoned');
@@ -158,7 +158,7 @@ function validateDestination(snapshot, expectedAccount) {
       throw new TypeError('Destination pending delete is missing its exact tombstone');
     }
   }
-  return { snapshotVersion, recordMap, tombstoneMap, operationMap };
+  return { snapshotVersion, recordMap, tombstoneMap, tombstoneOperationMap, operationMap };
 }
 function compareOperation(a, b) {
   return a.accountId === b.accountId && a.operationId === b.operationId &&
@@ -191,6 +191,7 @@ function previewBackupConflicts(serializedBackup, expectedAccountInput, destinat
     const destinationRecords = destination.recordMap;
     const destinationTombstones = destination.tombstoneMap;
     const destinationOperations = destination.operationMap;
+    const destinationTombstonesByOperation = destination.tombstoneOperationMap;
     const classifications = [];
 
     for (const row of backup.records) {
@@ -229,12 +230,24 @@ function previewBackupConflicts(serializedBackup, expectedAccountInput, destinat
 
     for (const row of backup.pendingOperations) {
       const local = destinationOperations.get(row.operationId);
-      if (!local) {
-        classifications.push({ category: 'operation', status: 'pending-operation-candidate', recordType: row.recordType, recordId: row.recordId, operationId: row.operationId });
-      } else {
+      if (local) {
         classifications.push({
           category: 'operation',
           status: compareOperation(local, row) ? 'already-present' : 'operation-conflict',
+          recordType: row.recordType, recordId: row.recordId, operationId: row.operationId
+        });
+      } else {
+        const tombstoneByOperation = destinationTombstonesByOperation.get(row.operationId);
+        const tombstoneByRecord = destinationTombstones.get(identity(row));
+        const tombstoneConflict = (tombstoneByOperation &&
+          (identity(tombstoneByOperation) !== identity(row) ||
+           tombstoneByOperation.expectedRevision !== row.expectedRevision)) ||
+          (tombstoneByRecord &&
+          (tombstoneByRecord.operationId !== row.operationId ||
+           tombstoneByRecord.expectedRevision !== row.expectedRevision));
+        classifications.push({
+          category: 'operation',
+          status: tombstoneConflict ? 'operation-conflict' : 'pending-operation-candidate',
           recordType: row.recordType, recordId: row.recordId, operationId: row.operationId
         });
       }
