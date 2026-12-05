@@ -155,6 +155,24 @@ test('cloud snapshot does not overwrite an existing local row without conflict m
   assert.equal(visible[0].record.title, 'Local unsynced edit');
 });
 
+test('invalid snapshot clock rejects before any row is committed', async t => {
+  let calls = 0;
+  const dbName = 'sem-workspace-invalid-clock-' + (++counter);
+  const db = createIndexedDbWorkspace({
+    indexedDB,
+    dbName,
+    now: () => (++calls === 1 ? '2026-12-05T00:00:00.000Z' : 'not-a-date')
+  });
+  t.after(() => db.close());
+
+  await assert.rejects(db.applyRemoteSnapshot('teacher-A', 'sem_content_plans', [
+    { recordId: 'clock-plan-1', revision: 1, record: { id: 'clock-plan-1', title: 'First row' } },
+    { recordId: 'clock-plan-2', revision: 1, record: { id: 'clock-plan-2', title: 'Second row' } }
+  ]), /clock must return a valid date string/);
+
+  assert.deepEqual(await db.listVisible('teacher-A', 'sem_content_plans'), []);
+});
+
 test('rejects remote snapshot rows whose record identity does not match the row key', async t => {
   const db = setup(); t.after(() => db.close());
   await assert.rejects(db.applyRemoteSnapshot('teacher-A', 'sem_content_plans', [
