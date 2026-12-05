@@ -70,11 +70,16 @@ test('acknowledgement removes delivery item but never removes tombstone', async 
   });
   const result = await db.acknowledgeDelete({
     accountId: 'teacher-A', operationId: 'delete-4', recordId: 'plan-4',
-    recordType: 'sem_content_plans', revision: 5, deleted: true
+    recordType: 'sem_content_plans', revision: 5, deleted: true, outcome: 'applied'
   });
-  assert.deepEqual(result, { acknowledged: true, tombstoneRetained: true });
+  assert.deepEqual(result, { acknowledged: true, tombstoneRetained: true, outcome: 'applied' });
   assert.equal((await db.listPendingOperations('teacher-A')).length, 0);
   assert.equal((await db.listTombstones('teacher-A')).length, 1);
+  const staleSnapshot = await db.applyRemoteSnapshot('teacher-A', 'sem_content_plans', [
+    { recordId: 'plan-4', revision: 100, record: { id: 'plan-4', title: 'Stale cloud restore' } }
+  ]);
+  assert.deepEqual(staleSnapshot, { accepted: 0, ignored: 1 });
+  assert.deepEqual(await db.listVisible('teacher-A', 'sem_content_plans'), []);
   await assert.rejects(db.putRecord(row('plan-4', 'Stale restore')), /tombstoned/);
 });
 
@@ -120,4 +125,19 @@ test('rejects unsupported record types and malformed revision inputs', async t =
   const db = setup(); t.after(() => db.close());
   await assert.rejects(db.putRecord({ ...row('bad', 'Bad'), recordType: 'users' }), /unsupported/);
   await assert.rejects(db.putRecord({ ...row('bad', 'Bad'), revision: -1 }), /revision/);
+});
+
+test('delete receipt must match the retained tombstone and exact next revision', async t => {
+  const db = setup(); t.after(() => db.close());
+  await db.putRecord(row('plan-7', 'Receipt check'));
+  await db.deleteRecord({
+    accountId: 'teacher-A', recordType: 'sem_content_plans', recordId: 'plan-7',
+    operationId: 'delete-7', expectedRevision: 4
+  });
+  await assert.rejects(db.acknowledgeDelete({
+    accountId: 'teacher-A', operationId: 'delete-7', recordId: 'plan-7',
+    recordType: 'sem_content_plans', revision: 6, deleted: true, outcome: 'applied'
+  }), /does not match/);
+  assert.equal((await db.listPendingOperations('teacher-A')).length, 1);
+  assert.equal((await db.listTombstones('teacher-A')).length, 1);
 });
