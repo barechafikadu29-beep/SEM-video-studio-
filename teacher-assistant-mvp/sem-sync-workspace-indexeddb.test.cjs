@@ -141,3 +141,15 @@ test('delete receipt must match the retained tombstone and exact next revision',
   assert.equal((await db.listPendingOperations('teacher-A')).length, 1);
   assert.equal((await db.listTombstones('teacher-A')).length, 1);
 });
+
+test('cloud snapshot does not overwrite an existing local row without conflict metadata', async t => {
+  const db = setup(); t.after(() => db.close());
+  await db.putRecord(row('plan-8', 'Local unsynced edit', 4));
+  const result = await db.applyRemoteSnapshot('teacher-A', 'sem_content_plans', [
+    { recordId: 'plan-8', revision: 99, record: { id: 'plan-8', title: 'Remote version' } }
+  ]);
+  assert.deepEqual(result, { accepted: 0, ignored: 1 });
+  const visible = await db.listVisible('teacher-A', 'sem_content_plans');
+  assert.equal(visible.length, 1);
+  assert.equal(visible[0].record.title, 'Local unsynced edit');
+});
