@@ -87,6 +87,10 @@ function validateBackup(serializedInput, expectedAccountInput, options = {}) {
     }
     uniqueBy(backup.tombstones, row => JSON.stringify([row.accountId, row.recordType, row.recordId]), 'tombstone identity');
     uniqueBy(backup.tombstones, row => row.operationId, 'tombstone operationId');
+    const tombstoneIdentities = new Set(backup.tombstones.map(row => JSON.stringify([row.accountId, row.recordType, row.recordId])));
+    if (backup.records.some(row => tombstoneIdentities.has(JSON.stringify([row.accountId, row.recordType, row.recordId])))) {
+      throw new TypeError('Backup contains a visible record that is also tombstoned');
+    }
 
     for (const [index, operation] of backup.pendingOperations.entries()) {
       if (!isObject(operation)) throw new TypeError('Invalid pending operation at index ' + index);
