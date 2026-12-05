@@ -335,3 +335,107 @@ test('aborted multi-store delete rolls back record, tombstone, and operation tog
   assert.deepEqual(await db.listTombstones('teacher-A'), []);
   assert.deepEqual(await db.listPendingOperations('teacher-A'), []);
 });
+
+
+test('backup export captures records, tombstones, and pending operations in one account-scoped snapshot', async t => {
+  const dbName = 'sem-workspace-backup-' + (++counter);
+  const db = createIndexedDbWorkspace({ indexedDB, dbName });
+  t.after(() => db.close());
+  await db.putRecord(row('visible-plan', 'Keep in backup'));
+  await db.putRecord(row('deleted-plan', 'Delete before backup'));
+  await db.deleteRecord({
+    accountId: 'teacher-A', recordType: 'sem_content_plans', recordId: 'deleted-plan',
+    operationId: 'backup-delete-op', expectedRevision: 4
+  });
+  await db.putRecord({ ...row('other-account-plan', 'Private to B'), accountId: 'teacher-B' });
+
+  const backup = await db.exportBackup('teacher-A', 'sem-test');
+  assert.equal(backup.verified, true);
+  assert.equal(backup.envelope.format, 'sem-workspace-backup');
+  assert.equal(backup.envelope.formatVersion, 1);
+  assert.equal(backup.envelope.accountPartition, 'teacher-A');
+  assert.equal(backup.envelope.productVersion, 'sem-test');
+  assert.deepEqual(backup.envelope.records.map(item => item.recordId), ['visible-plan']);
+  assert.equal(backup.envelope.tombstones.length, 1);
+  assert.equal(backup.envelope.tombstones[0].recordId, 'deleted-plan');
+  assert.equal(backup.envelope.pendingOperations.length, 1);
+  assert.equal(backup.envelope.pendingOperations[0].operationId, 'backup-delete-op');
+  assert.deepEqual(backup.envelope.manifest, {
+    recordCount: 1, tombstoneCount: 1, pendingOperationCount: 1, hasPendingOperations: true
+  });
+  assert.equal(backup.envelope.integrity.readBackValidated, true);
+  assert.equal(backup.envelope.integrity.algorithm, 'none');
+  assert.deepEqual(JSON.parse(backup.serialized), backup.envelope);
+});
+
+test('backup export normalizes in-flight delivery state without exporting reusable lease data or mutating storage', async t => {
+  const dbName = 'sem-workspace-backup-lease-' + (++counter);
+  const db = createIndexedDbWorkspace({ indexedDB, dbName });
+  t.after(() => db.close());
+  await db.putRecord(row('lease-plan', 'Lease plan'));
+  await db.deleteRecord({
+    accountId: 'teacher-A', recordType: 'sem_content_plans', recordId: 'lease-plan',
+    operationId: 'lease-delete-op', expectedRevision: 4
+  });
+
+  const nativeDb = await new Promise((resolve, reject) => {
+    const request = indexedDB.open(dbName, 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('could not open test database'));
+  });
+  await new Promise((resolve, reject) => {
+    const tx = nativeDb.transaction(['operations'], 'readwrite');
+    const store = tx.objectStore('operations');
+    const request = store.get(['teacher-A', 'lease-delete-op']);
+    request.onsuccess = () => store.put({
+      ...request.result, state: 'in-flight',
+      leaseToken: 'do-not-export-this-token',
+      leaseUntil: '2026-12-05T01:00:00.000Z'
+    });
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error || new Error('lease fixture transaction aborted'));
+    tx.onerror = () => reject(tx.error || new Error('lease fixture transaction failed'));
+  });
+  nativeDb.close();
+
+  const backup = await db.exportBackup('teacher-A');
+  const exported = backup.envelope.pendingOperations[0];
+  assert.equal(exported.state, 'pending');
+  assert.equal(Object.hasOwn(exported, 'leaseToken'), false);
+  assert.equal(Object.hasOwn(exported, 'leaseUntil'), false);
+  assert.equal(backup.serialized.includes('do-not-export-this-token'), false);
+
+  const stored = await db.listPendingOperations('teacher-A');
+  assert.equal(stored[0].state, 'in-flight');
+  assert.equal(stored[0].leaseToken, 'do-not-export-this-token');
+});
+
+test('backup export fails closed on malformed persisted rows instead of silently omitting them', async t => {
+  const dbName = 'sem-workspace-backup-corrupt-' + (++counter);
+  const db = createIndexedDbWorkspace({ indexedDB, dbName });
+  t.after(() => db.close());
+  await db.putRecord(row('valid-seed', 'Seed'));
+  await db.close();
+
+  const nativeDb = await new Promise((resolve, reject) => {
+    const request = indexedDB.open(dbName, 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('could not open test database'));
+  });
+  await new Promise((resolve, reject) => {
+    const tx = nativeDb.transaction(['records'], 'readwrite');
+    tx.objectStore('records').put({
+      accountId: 'teacher-A', recordType: 'sem_content_plans', recordId: 'bad-row',
+      revision: -1, record: { id: 'bad-row', title: 'Corrupt revision' },
+      updatedAt: '2026-12-05T00:00:00.000Z'
+    });
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error || new Error('corruption fixture transaction aborted'));
+    tx.onerror = () => reject(tx.error || new Error('corruption fixture transaction failed'));
+  });
+  nativeDb.close();
+
+  const reader = createIndexedDbWorkspace({ indexedDB, dbName });
+  t.after(() => reader.close());
+  await assert.rejects(reader.exportBackup('teacher-A'), /invalid workspace record/);
+});
