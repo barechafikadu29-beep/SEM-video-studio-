@@ -166,12 +166,15 @@ function compareOperation(a, b) {
     a.type === b.type && a.expectedRevision === b.expectedRevision &&
     stableJson(a.payload) === stableJson(b.payload);
 }
+function compareText(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
 function sortClassifications(items) {
   return items.sort((a, b) =>
-    a.status.localeCompare(b.status) ||
-    (a.recordType || '').localeCompare(b.recordType || '') ||
-    (a.recordId || '').localeCompare(b.recordId || '') ||
-    (a.operationId || '').localeCompare(b.operationId || '')
+    compareText(a.status, b.status) ||
+    compareText(a.recordType || '', b.recordType || '') ||
+    compareText(a.recordId || '', b.recordId || '') ||
+    compareText(a.operationId || '', b.operationId || '')
   );
 }
 
