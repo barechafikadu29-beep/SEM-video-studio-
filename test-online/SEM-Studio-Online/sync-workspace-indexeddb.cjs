@@ -234,12 +234,22 @@ function createIndexedDbWorkspace(options = {}) {
           const operation = req.result;
           if (!operation || operation.type !== 'delete') { fail(new Error('delete operation not found')); return; }
           if (input.recordId !== operation.recordId || input.recordType !== operation.recordType ||
-              input.revision <= operation.expectedRevision || input.deleted !== true) {
+              !Number.isSafeInteger(input.revision) || input.revision !== operation.expectedRevision + 1 ||
+              input.deleted !== true || !['applied', 'replayed'].includes(input.outcome)) {
             fail(new Error('delete acknowledgement does not match operation'));
             return;
           }
-          s.operations.delete([accountId, operationId]);
-          set({ acknowledged: true, tombstoneRetained: true });
+          const key = [accountId, operation.recordType, operation.recordId];
+          const tomb = s.tombstones.get(key);
+          tomb.onsuccess = () => {
+            if (!tomb.result || tomb.result.operationId !== operationId ||
+                tomb.result.expectedRevision !== operation.expectedRevision) {
+              fail(new Error('matching durable tombstone is missing'));
+              return;
+            }
+            s.operations.delete([accountId, operationId]);
+            set({ acknowledged: true, tombstoneRetained: true, outcome: input.outcome });
+          };
         };
       });
     },
