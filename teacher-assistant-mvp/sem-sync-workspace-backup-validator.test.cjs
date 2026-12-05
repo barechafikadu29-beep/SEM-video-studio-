@@ -136,3 +136,13 @@ test('rejects internal lease recovery metadata in exported operations', () => {
   backup.pendingOperations[0]._leaseRecoveryReason = 'expired';
   assert.match(validate(backup).errors[0], /reusable delivery lease data/);
 });
+
+
+test('enforces the byte ceiling using UTF-8 length for non-ASCII input', () => {
+  const serialized = JSON.stringify(fixture()).replace('A lesson plan', 'A lesson 🚀');
+  const bytes = Buffer.byteLength(serialized, 'utf8');
+  assert.equal(validateBackup(serialized, 'teacher-A', { maxBytes: bytes }).valid, true);
+  const tooSmall = validateBackup(serialized, 'teacher-A', { maxBytes: bytes - 1 });
+  assert.equal(tooSmall.valid, false);
+  assert.match(tooSmall.errors[0], /configured size limit/);
+});
