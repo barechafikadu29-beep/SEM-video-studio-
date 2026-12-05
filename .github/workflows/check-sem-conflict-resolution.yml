@@ -4,6 +4,7 @@ on:
     paths:
       - 'test-online/SEM-Studio-Online/sync-conflict-resolution.cjs'
       - 'teacher-assistant-mvp/sem-sync-conflict-resolution.test.cjs'
+      - 'SEM_SYNC_CONFLICT_RESOLUTION_DESIGN.md'
       - '.github/workflows/check-sem-conflict-resolution.yml'
   pull_request:
     paths:
