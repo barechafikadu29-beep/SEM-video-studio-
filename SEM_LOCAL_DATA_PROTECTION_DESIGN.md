@@ -1,0 +1,146 @@
+# SEM local data protection: backup and recovery design
+
+**Status:** Design proposal only — not implemented or connected to the application  
+**Date:** 2026-12-05  
+**Scope:** Isolated SEM browser workspace and durable outbox prototype  
+**Safety:** No production Supabase changes, app integration, migration, deployment, or publication is authorized by this document.
+
+## 1. Objective
+
+Protect teacher-authored scripts, lesson plans, media metadata, approval records, pending operations, and deletion tombstones from accidental loss caused by browser storage eviction, private browsing behavior, device loss, profile reset, corruption, or an interrupted application update.
+
+IndexedDB is useful durable browser storage, but it is not a guaranteed backup. The browser or user can remove it, storage can become unavailable, and a successful local transaction does not prove that a cloud copy exists. SEM must communicate these distinctions clearly.
+
+## 2. Data safety principles
+
+1. **Local save is not cloud backup.** Show separate, truthful states for saved locally, queued for sync, acknowledged by server, and included in a verified backup.
+2. **Never silently discard unsynced work.** Logout, account switching, storage errors, restore, and cleanup must preserve pending operations and tombstones unless an authorized user explicitly chooses a documented destructive action.
+3. **Back up the whole recovery unit.** A workspace backup must include visible records, pending immutable operations, tombstones, and the metadata needed to interpret them together. Exporting only visible rows can resurrect deleted records or omit unsynced edits.
+4. **Account boundaries are strict.** A backup is scoped to one local account partition. Its account identifier is a partition label, not proof of identity or authorization. Never import one account's data into another account automatically.
+5. **Restore is non-destructive by default.** Preview and validate before writing. Do not overwrite existing records, clear a database, drop tombstones, or rebase operations implicitly.
+6. **Cloud authority remains server-side.** A local backup cannot establish ownership, server revision, or authorization. The server must continue to derive ownership from the authenticated principal.
+7. **No credentials in backups.** Never export access/refresh tokens, passwords, API keys, session cookies, or browser authentication state.
+
+## 3. Proposed backup envelope
+
+A future versioned JSON envelope should contain:
+
+- format: fixed identifier such as sem-workspace-backup.
+- formatVersion: positive integer for the envelope schema.
+- createdAt: diagnostic timestamp; never used to resolve concurrent edits.
+- productVersion: SEM application version, when available.
+- accountPartition: opaque local partition label, with clear warning that it is not authorization evidence.
+- records: validated visible workspace rows, including record type, record ID, local revision metadata, record payload, and update timestamp.
+- tombstones: all retained deletion tombstones.
+- pendingOperations: all pending/in-flight/blocked operations represented in a safe export state. An exported in-flight operation must be normalized to a recoverable pending state; never export a live lease token as reusable authority.
+- integrity: checksum or authenticated-encryption metadata for detecting accidental corruption or protecting confidentiality, depending on the selected implementation.
+
+The envelope must not contain browser database internals, raw IndexedDB keys beyond the defined schema, access tokens, lease secrets, or undocumented fields.
+
+## 4. Export requirements
+
+1. Read records, tombstones, and operations from one consistent IndexedDB read-only transaction covering all required stores.
+2. Validate every stored row before serialization. If any row is malformed, fail the export and identify the affected category without silently omitting it.
+3. Preserve exact JSON values, explicit nulls, record IDs, revisions, operation IDs, and tombstone linkage.
+4. Normalize in-flight delivery metadata for recovery while retaining immutable request identity and payload.
+5. Include a manifest with counts by category and a clear statement of whether pending operations exist.
+6. Do not mark the backup verified until serialization, size checks, integrity generation, and a read-back validation all succeed.
+7. Warn users to store backup files in a private, trusted location; school/student data may be sensitive.
+8. If encryption is offered, use a well-reviewed Web Crypto construction with a user-held passphrase, a unique random salt and nonce, and a deliberately selected password KDF. Never invent a custom cipher. Losing the passphrase means the encrypted backup cannot be recovered.
+9. A checksum detects accidental corruption but does not authenticate the file or prove who created it.
+
+## 5. Restore and import requirements
+
+Restore must initially be a preview-only operation:
+
+- Parse the envelope with strict size and structural limits before allocating large objects.
+- Validate format/version, required fields, JSON-only values, allowed record types, IDs, revisions, timestamps, and operation/tombstone relationships.
+- Reject duplicate composite keys, duplicate operation IDs with differing content, mismatched record identities, malformed tombstones, and unsupported future versions.
+- Clearly identify account-partition mismatch. Require explicit authenticated account selection and never silently merge across accounts.
+- Show counts for new records, already-existing records, pending operations, tombstones, and conflicts.
+- Never resolve same-ID conflicts by last-write-wins, timestamps, file order, or collection order.
+- Preserve the original immutable operation ID and payload when retrying an operation whose server outcome is unknown. Do not create a new operation or change its expected revision merely because a backup was restored.
+- Do not automatically replay restored operations until server idempotency, current authenticated ownership, and conflict state have been checked.
+- Do not remove tombstones because a backup is older or because a remote snapshot has a higher revision.
+- Commit a confirmed import atomically, or stage it in a separate isolated database and expose it only after validation succeeds. A partial import must never appear as a complete restore.
+- Keep a recovery copy of the pre-restore workspace until the new state has been verified and the user explicitly accepts finalization.
+
+## 6. Storage failure and quota behavior
+
+A future implementation should distinguish at least:
+
+- QuotaExceededError: transaction could not persist because storage quota was exceeded.
+- UnknownError / AbortError: transaction failed or was aborted; exact cause may not be knowable.
+- SecurityError / unavailable storage: browser context does not permit access.
+- Open/upgrade blocked: another tab may still hold a database connection.
+- Corrupt persisted data: data exists but fails schema/JSON validation.
+
+On any write failure:
+
+1. Report that the attempted change was not confirmed as saved.
+2. Do not update the UI to a saved/queued state before transaction completion.
+3. Preserve the last known committed state and pending operations.
+4. Do not automatically delete old records, tombstones, or pending operations to free space.
+5. Offer a safe export/recovery path only if reads still work; do not claim export succeeded until verified.
+6. Capture a bounded diagnostic code and safe metadata, not the teacher's full content or credentials.
+7. Retry only after an explicit, bounded policy and a fresh transaction; avoid infinite retry loops.
+
+Browser storage estimates and persistence requests may be useful signals, but neither guarantees that data will never be evicted. They must not be represented as a backup.
+
+## 7. Recovery scenarios to test
+
+### Unit and adapter tests
+- Export contains visible records, pending operations, and tombstones from a consistent snapshot.
+- Malformed persisted data causes export to fail rather than silently omit rows.
+- In-flight operation export is recoverable and does not preserve a live lease token.
+- Invalid envelope, unknown version, duplicate keys, oversized payload, and mismatched record IDs are rejected before writes.
+- Account-partition mismatch is never silently accepted.
+- Restore conflict preview leaves the destination unchanged.
+- Injected write failure leaves no partial imported state.
+- Restored unknown-outcome operations retain immutable IDs and payloads.
+- Tombstones survive backup/restore and continue blocking stale snapshots.
+
+### Real-browser tests
+- Browser storage API unavailable and private-context-like failures are reported truthfully.
+- Simulated quota failure does not produce a false saved indicator.
+- Export and read-back validation work after reload.
+- A second tab writing during export cannot produce a mixed-time backup.
+- Interrupted restore leaves the original workspace usable.
+- Multi-tab version changes close connections safely and do not corrupt recovery data.
+
+### Operational tests
+- Test manual backup before browser/profile/device replacement.
+- Test restore to a clean profile and verify counts/content.
+- Test backup containing unsynced operations without sending them automatically.
+- Test a backup from an older schema version using an explicit migration path.
+- Test a corrupted or truncated file and confirm the existing workspace is unchanged.
+
+## 8. User-facing status language
+
+Use precise states, for example:
+
+- **Saved on this device** — the local transaction completed.
+- **Waiting to sync** — a durable operation is queued locally.
+- **Synced** — the server returned and the client committed a matching acknowledgement.
+- **Backup verified** — a backup file was serialized and successfully read back and validated.
+- **Not saved** — the attempted local transaction failed.
+- **Recovery needed** — storage or persisted data could not be safely read.
+
+Never label local-only data as cloud-saved or backed up.
+
+## 9. Release gates
+
+Before implementing restore into the live SEM application:
+
+1. Define the final versioned envelope against the actual SEM table schemas.
+2. Implement export first and test consistency, privacy, and integrity.
+3. Implement preview-only import validation before any write capability.
+4. Add an isolated staging/restore path with atomic commit and rollback tests.
+5. Test browser quota, eviction signals, private-context behavior, and multi-tab access in supported browsers.
+6. Establish clear user consent, school data-retention rules, and encryption/passphrase recovery guidance.
+7. Keep the outbox disconnected from the current direct Supabase path until the separate server-contract, JWT/PostgREST, permissions, migration, and single-writer cutover gates pass.
+8. Require explicit human approval before production integration or deployment.
+
+## 10. Current implementation boundary
+
+The existing prototype has atomic local delete/tombstone/operation transactions, conservative remote snapshot insertion, account-local partitioning, and tests for rollback and malformed persisted rows. It does not yet provide a complete backup envelope, export, import, storage-quota recovery, encryption, or guaranteed persistence. This document defines candidate requirements only; it does not claim those capabilities exist.
