@@ -55,6 +55,17 @@ Given base snapshot B, local snapshot L, and latest server snapshot R:
 
 For fields with coupled meaning (for example script body plus language/format, or media URL plus media type), treat the group as one semantic unit unless a domain-specific merge rule is tested.
 
+### Isolated classifier guardrails and limits
+
+The current pure classifier prototype has deliberately narrow semantics:
+
+- Its built-in immutable identity set is `id`, `user_id`, `accountId`, `account_id`, `recordId`, `record_id`, `recordType`, and `record_type`. A caller may add identity fields but cannot remove these protections by supplying an empty or narrower policy.
+- Nested objects and arrays are compared as whole field values. The classifier does not recursively merge structured values; concurrent divergent edits to the same structured field remain conflicts.
+- Identical concurrent edits to the same field converge as one value, while any proposed candidate still requires human approval.
+- This helper does not model operation-level deletion, tombstones, or delete-versus-edit conflicts. Those must be detected by the sync/conflict orchestration layer before a candidate can be accepted. Do not infer delete safety from this field-level classifier.
+
+These are prototype guarantees verified by isolated Node tests only. They do not establish app integration or production sync safety.
+
 ## 5. Deletes and tombstones
 
 - Delete is a first-class immutable operation, not an inference from a missing collection row.
