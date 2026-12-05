@@ -248,7 +248,7 @@ function createIndexedDbWorkspace(options = {}) {
     async listVisible(accountIdInput, recordTypeInput) {
       const accountId = requiredText(accountIdInput, 'accountId');
       const recordType = requiredText(recordTypeInput, 'recordType');
-      return run([STORES.records], 'readonly', (s, set) => {
+      return run([STORES.records], 'readonly', (s, set, fail) => {
         const req = s.records.index('byAccount').getAll(accountId);
         req.onsuccess = () => {
           try { set(req.result.filter(row => row.recordType === recordType).map(row => jsonClone(row))); }
@@ -259,7 +259,7 @@ function createIndexedDbWorkspace(options = {}) {
 
     async listTombstones(accountIdInput) {
       const accountId = requiredText(accountIdInput, 'accountId');
-      return run([STORES.tombstones], 'readonly', (s, set) => {
+      return run([STORES.tombstones], 'readonly', (s, set, fail) => {
         const req = s.tombstones.index('byAccount').getAll(accountId);
         req.onsuccess = () => {
           try { set(req.result.map(row => jsonClone(row))); }
@@ -270,7 +270,7 @@ function createIndexedDbWorkspace(options = {}) {
 
     async listPendingOperations(accountIdInput) {
       const accountId = requiredText(accountIdInput, 'accountId');
-      return run([STORES.operations], 'readonly', (s, set) => {
+      return run([STORES.operations], 'readonly', (s, set, fail) => {
         const req = s.operations.index('byAccount').getAll(accountId);
         req.onsuccess = () => {
           try { set(req.result.map(row => jsonClone(row))); }
