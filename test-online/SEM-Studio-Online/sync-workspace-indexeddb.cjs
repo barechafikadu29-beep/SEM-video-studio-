@@ -250,7 +250,10 @@ function createIndexedDbWorkspace(options = {}) {
       const recordType = requiredText(recordTypeInput, 'recordType');
       return run([STORES.records], 'readonly', (s, set) => {
         const req = s.records.index('byAccount').getAll(accountId);
-        req.onsuccess = () => set(req.result.filter(row => row.recordType === recordType).map(row => jsonClone(row)));
+        req.onsuccess = () => {
+          try { set(req.result.filter(row => row.recordType === recordType).map(row => jsonClone(row))); }
+          catch (error) { fail(error); }
+        };
       });
     },
 
@@ -258,7 +261,10 @@ function createIndexedDbWorkspace(options = {}) {
       const accountId = requiredText(accountIdInput, 'accountId');
       return run([STORES.tombstones], 'readonly', (s, set) => {
         const req = s.tombstones.index('byAccount').getAll(accountId);
-        req.onsuccess = () => set(req.result.map(row => jsonClone(row)));
+        req.onsuccess = () => {
+          try { set(req.result.map(row => jsonClone(row))); }
+          catch (error) { fail(error); }
+        };
       });
     },
 
@@ -266,7 +272,10 @@ function createIndexedDbWorkspace(options = {}) {
       const accountId = requiredText(accountIdInput, 'accountId');
       return run([STORES.operations], 'readonly', (s, set) => {
         const req = s.operations.index('byAccount').getAll(accountId);
-        req.onsuccess = () => set(req.result.map(row => jsonClone(row)));
+        req.onsuccess = () => {
+          try { set(req.result.map(row => jsonClone(row))); }
+          catch (error) { fail(error); }
+        };
       });
     },
 
