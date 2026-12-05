@@ -545,7 +545,7 @@ test('readSnapshot returns one account-scoped read-only recovery snapshot and st
   assert.equal(snapshot.accountPartition, 'teacher-A');
   assert.equal(snapshot.snapshotVersion, 'sem-workspace-indexeddb-v1');
   assert.equal(snapshot.complete, true);
-  assert.match(snapshot.capturedAt, /^\\d{4}-\\d{2}-\\d{2}T/);
+  assert.match(snapshot.capturedAt, /^\d{4}-\d{2}-\d{2}T/);
   assert.deepEqual(snapshot.records.map(x => x.recordId), ['snapshot-visible']);
   assert.equal(snapshot.tombstones.length, 1);
   assert.equal(snapshot.pendingOperations.length, 1);
