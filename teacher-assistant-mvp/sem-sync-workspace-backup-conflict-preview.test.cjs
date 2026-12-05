@@ -174,6 +174,7 @@ test('classification order is deterministic regardless of array order', () => {
     accountId: 'teacher-A', recordType: 'sem_scripts', recordId: 'script-2',
     revision: 1, record: { id: 'script-2', title: 'Script' }, updatedAt: '2026-12-05T00:00:00.000Z'
   });
+  backup.manifest.recordCount = backup.records.length;
   const first = run(backup).preview.classifications;
   const reordered = structuredClone(backup);
   reordered.records.reverse();
