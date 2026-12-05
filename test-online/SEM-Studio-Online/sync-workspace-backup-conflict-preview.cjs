@@ -82,11 +82,12 @@ function identity(row) {
 }
 function validateDestination(snapshot, expectedAccount) {
   if (!isObject(snapshot)) throw new TypeError('destinationSnapshot must be an object');
-  onlyKeys(snapshot, ['accountPartition', 'snapshotVersion', 'complete', 'records', 'tombstones', 'pendingOperations'], 'Destination snapshot');
+  onlyKeys(snapshot, ['accountPartition', 'snapshotVersion', 'capturedAt', 'complete', 'records', 'tombstones', 'pendingOperations'], 'Destination snapshot');
   if (requiredText(snapshot.accountPartition, 'destination.accountPartition') !== expectedAccount) {
     throw new TypeError('Destination account partition does not match the selected account');
   }
   const snapshotVersion = requiredText(snapshot.snapshotVersion, 'destination.snapshotVersion');
+  if (snapshot.capturedAt !== undefined) validTimestamp(snapshot.capturedAt, 'destination.capturedAt');
   if (snapshot.complete !== true) throw new TypeError('Destination snapshot must be explicitly marked complete');
   for (const name of ['records', 'tombstones', 'pendingOperations']) {
     if (!Array.isArray(snapshot[name])) throw new TypeError('Destination ' + name + ' must be an array');
@@ -272,6 +273,7 @@ function previewBackupConflicts(serializedBackup, expectedAccountInput, destinat
         accountPartition: expectedAccount,
         backupFormatVersion: FORMAT_VERSION,
         destinationSnapshotVersion: destination.snapshotVersion,
+        ...(destination.capturedAt ? { destinationSnapshotCapturedAt: destination.capturedAt } : {}),
         counts,
         classifications
       },
