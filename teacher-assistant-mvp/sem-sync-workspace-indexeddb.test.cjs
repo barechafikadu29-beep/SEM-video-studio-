@@ -1,0 +1,123 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { indexedDB } = require('fake-indexeddb');
+const { createIndexedDbWorkspace } = require('../test-online/SEM-Studio-Online/sync-workspace-indexeddb.cjs');
+
+let counter = 0;
+function setup() {
+  let tick = 0;
+  const workspace = createIndexedDbWorkspace({
+    indexedDB,
+    dbName: 'sem-workspace-test-' + (++counter),
+    now: () => new Date(Date.UTC(2026, 11, 5, 0, 0, tick++)).toISOString()
+  });
+  return workspace;
+}
+const row = (recordId, title, revision = 4) => ({
+  accountId: 'teacher-A', recordType: 'sem_content_plans', recordId, revision,
+  record: { id: recordId, title }
+});
+
+test('delete atomically hides the row and persists tombstone plus retry operation', async t => {
+  const db = setup(); t.after(() => db.close());
+  await db.putRecord(row('plan-1', 'Unit plan'));
+  const result = await db.deleteRecord({
+    accountId: 'teacher-A', recordType: 'sem_content_plans', recordId: 'plan-1',
+    operationId: 'delete-1', expectedRevision: 4
+  });
+  assert.equal(result.queued, true);
+  assert.deepEqual(await db.listVisible('teacher-A', 'sem_content_plans'), []);
+  assert.equal((await db.listTombstones('teacher-A')).length, 1);
+  const ops = await db.listPendingOperations('teacher-A');
+  assert.equal(ops.length, 1);
+  assert.equal(ops[0].type, 'delete');
+  assert.equal(ops[0].expectedRevision, 4);
+  assert.equal(ops[0].payload, null);
+});
+
+test('tombstone survives reload and blocks stale cloud snapshot resurrection', async t => {
+  const first = setup();
+  const name = 'sem-workspace-reopen-' + (++counter);
+  // Use a stable database name for the close/reopen scenario.
+  await first.close();
+  const dbName = name;
+  const db1 = createIndexedDbWorkspace({ indexedDB, dbName });
+  t.after(() => db1.close());
+  await db1.putRecord(row('plan-2', 'Old plan'));
+  await db1.deleteRecord({
+    accountId: 'teacher-A', recordType: 'sem_content_plans', recordId: 'plan-2',
+    operationId: 'delete-2', expectedRevision: 4
+  });
+  await db1.close();
+  const db2 = createIndexedDbWorkspace({ indexedDB, dbName });
+  t.after(() => db2.close());
+  const applied = await db2.applyRemoteSnapshot('teacher-A', 'sem_content_plans', [
+    { recordId: 'plan-2', revision: 99, record: { id: 'plan-2', title: 'Stale cloud copy' } },
+    { recordId: 'plan-3', revision: 1, record: { id: 'plan-3', title: 'Another plan' } }
+  ]);
+  assert.deepEqual(applied, { accepted: 1, ignored: 1 });
+  assert.deepEqual((await db2.listVisible('teacher-A', 'sem_content_plans')).map(x => x.recordId), ['plan-3']);
+  assert.equal((await db2.listTombstones('teacher-A')).length, 1);
+});
+
+test('acknowledgement removes delivery item but never removes tombstone', async t => {
+  const db = setup(); t.after(() => db.close());
+  await db.putRecord(row('plan-4', 'Delete me'));
+  await db.deleteRecord({
+    accountId: 'teacher-A', recordType: 'sem_content_plans', recordId: 'plan-4',
+    operationId: 'delete-4', expectedRevision: 4
+  });
+  const result = await db.acknowledgeDelete({
+    accountId: 'teacher-A', operationId: 'delete-4', recordId: 'plan-4',
+    recordType: 'sem_content_plans', revision: 5, deleted: true
+  });
+  assert.deepEqual(result, { acknowledged: true, tombstoneRetained: true });
+  assert.equal((await db.listPendingOperations('teacher-A')).length, 0);
+  assert.equal((await db.listTombstones('teacher-A')).length, 1);
+  await assert.rejects(db.putRecord(row('plan-4', 'Stale restore')), /tombstoned/);
+});
+
+test('same operation retry is idempotent and changed key reuse is rejected', async t => {
+  const db = setup(); t.after(() => db.close());
+  await db.putRecord(row('plan-5', 'Retry me'));
+  const input = {
+    accountId: 'teacher-A', recordType: 'sem_content_plans', recordId: 'plan-5',
+    operationId: 'delete-5', expectedRevision: 4
+  };
+  assert.equal((await db.deleteRecord(input)).queued, true);
+  assert.equal((await db.deleteRecord(input)).queued, false);
+  await assert.rejects(db.deleteRecord({ ...input, expectedRevision: 3 }), /reused with different/);
+  assert.equal((await db.listPendingOperations('teacher-A')).length, 1);
+});
+
+test('account partitioning prevents one teacher from seeing or deleting another teacher record', async t => {
+  const db = setup(); t.after(() => db.close());
+  await db.putRecord(row('same-id', 'Teacher A'));
+  await db.putRecord({ ...row('same-id', 'Teacher B'), accountId: 'teacher-B' });
+  assert.equal((await db.listVisible('teacher-A', 'sem_content_plans')).length, 1);
+  assert.equal((await db.listVisible('teacher-B', 'sem_content_plans')).length, 1);
+  await assert.rejects(db.deleteRecord({
+    accountId: 'teacher-B', recordType: 'sem_content_plans', recordId: 'same-id',
+    operationId: 'wrong-owner', expectedRevision: 4
+  }), /not found/);
+  assert.equal((await db.listVisible('teacher-A', 'sem_content_plans')).length, 1);
+});
+
+test('delete rejects stale local revisions without changing any store', async t => {
+  const db = setup(); t.after(() => db.close());
+  await db.putRecord(row('plan-6', 'Keep me', 7));
+  await assert.rejects(db.deleteRecord({
+    accountId: 'teacher-A', recordType: 'sem_content_plans', recordId: 'plan-6',
+    operationId: 'stale-delete', expectedRevision: 6
+  }), /revision does not match/);
+  assert.equal((await db.listVisible('teacher-A', 'sem_content_plans')).length, 1);
+  assert.equal((await db.listTombstones('teacher-A')).length, 0);
+  assert.equal((await db.listPendingOperations('teacher-A')).length, 0);
+});
+
+test('rejects unsupported record types and malformed revision inputs', async t => {
+  const db = setup(); t.after(() => db.close());
+  await assert.rejects(db.putRecord({ ...row('bad', 'Bad'), recordType: 'users' }), /unsupported/);
+  await assert.rejects(db.putRecord({ ...row('bad', 'Bad'), revision: -1 }), /revision/);
+});
