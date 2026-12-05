@@ -122,6 +122,11 @@ function validateBackup(serializedInput, expectedAccountInput, options = {}) {
 
     for (const [index, operation] of backup.pendingOperations.entries()) {
       if (!isObject(operation)) throw new TypeError('Invalid pending operation at index ' + index);
+      // Give lease metadata an explicit security error before the general
+      // metadata allowlist rejects the same unknown keys.
+      if (['leaseToken', 'leaseUntil', '_leaseRecoveryReason'].some(key => Object.hasOwn(operation, key))) {
+        throw new TypeError('Backup must not contain reusable delivery lease data');
+      }
       onlyKeys(operation, ['accountId', 'operationId', 'recordType', 'recordId', 'type', 'expectedRevision', 'payload', 'state', 'attempts', 'createdAt'], 'Pending operation metadata');
       if (requiredText(operation.accountId, 'operation.accountId') !== accountPartition) throw new TypeError('Pending operation account partition mismatch');
       if (!RECORD_TYPES.has(operation.recordType)) throw new TypeError('Pending operation has unsupported recordType');
@@ -132,9 +137,6 @@ function validateBackup(serializedInput, expectedAccountInput, options = {}) {
       if (operation.state !== 'pending') throw new TypeError('Exported pending operations must use the pending state');
       if (!Number.isSafeInteger(operation.attempts) || operation.attempts < 0) throw new TypeError('Pending operation attempts must be a non-negative safe integer');
       validDate(operation.createdAt, 'operation.createdAt');
-      if (Object.hasOwn(operation, 'leaseToken') || Object.hasOwn(operation, 'leaseUntil') || Object.hasOwn(operation, '_leaseRecoveryReason')) {
-        throw new TypeError('Backup must not contain reusable delivery lease data');
-      }
     }
     uniqueBy(backup.pendingOperations, row => row.operationId, 'pending operationId');
 
