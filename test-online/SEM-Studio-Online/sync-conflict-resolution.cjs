@@ -77,7 +77,8 @@ function analyzeThreeWayConflict({ base, local, remote, mergeableFields = [], id
     throw new TypeError('identityFields must be an array of field names');
   }
   const allowed = new Set(mergeableFields);
-  const identity = new Set(identityFields);
+  // Built-in identity fields are invariant; caller policy may add, never remove, them.
+  const identity = new Set(['id', 'user_id', 'accountId', 'account_id', 'recordId', 'record_id', 'recordType', 'record_type', ...identityFields]);
   const keys = [...new Set([...Object.keys(base), ...Object.keys(local), ...Object.keys(remote)])].sort();
   const localChangedFields = keys.filter(key => fieldChanged(local, base, key));
   const remoteChangedFields = keys.filter(key => fieldChanged(remote, base, key));
