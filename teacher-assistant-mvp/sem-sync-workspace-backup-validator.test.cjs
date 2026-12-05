@@ -116,3 +116,23 @@ test('acknowledged tombstones without pending operations remain valid', () => {
   backup.manifest.hasPendingOperations = false;
   assert.equal(validate(backup).valid, true);
 });
+
+
+test('rejects a visible record that is also tombstoned', () => {
+  const backup = fixture();
+  backup.records[0].recordId = 'deleted-1';
+  backup.records[0].record.id = 'deleted-1';
+  assert.match(validate(backup).errors[0], /visible record that is also tombstoned/);
+});
+
+test('rejects account partition values padded with whitespace', () => {
+  const backup = fixture();
+  backup.accountPartition = ' teacher-A ';
+  assert.match(validate(backup).errors[0], /surrounding whitespace/);
+});
+
+test('rejects internal lease recovery metadata in exported operations', () => {
+  const backup = fixture();
+  backup.pendingOperations[0]._leaseRecoveryReason = 'expired';
+  assert.match(validate(backup).errors[0], /reusable delivery lease data/);
+});
