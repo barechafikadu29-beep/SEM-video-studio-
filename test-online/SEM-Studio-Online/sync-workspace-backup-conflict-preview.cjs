@@ -159,7 +159,7 @@ function validateDestination(snapshot, expectedAccount) {
       throw new TypeError('Destination pending delete is missing its exact tombstone');
     }
   }
-  return { snapshotVersion, recordMap, tombstoneMap, tombstoneOperationMap, operationMap };
+  return { snapshotVersion, capturedAt: snapshot.capturedAt, recordMap, tombstoneMap, tombstoneOperationMap, operationMap };
 }
 function compareOperation(a, b) {
   return a.accountId === b.accountId && a.operationId === b.operationId &&
