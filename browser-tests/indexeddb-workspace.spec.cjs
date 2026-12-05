@@ -151,3 +151,53 @@ test('acknowledging a workspace delete retains its tombstone across tabs', async
   expect(finalState.pending).toHaveLength(0);
   await context.close();
 });
+
+test('workspace connection releases its database handle for a later version upgrade', async ({ browser }) => {
+  const context = await browser.newContext();
+  const first = await context.newPage();
+  const second = await context.newPage();
+  await Promise.all([
+    first.goto('http://127.0.0.1:4173'),
+    second.goto('http://127.0.0.1:4173')
+  ]);
+  const dbName = 'sem-workspace-versionchange-' + Date.now();
+
+  await first.evaluate(async dbName => {
+    window.workspace = window.SEMWorkspace.createIndexedDbWorkspace({ dbName });
+    await window.workspace.putRecord({
+      accountId: 'teacher-A',
+      recordType: 'sem_content_plans',
+      recordId: 'version-plan',
+      revision: 1,
+      record: { id: 'version-plan', title: 'Version-change test' }
+    });
+  }, dbName);
+
+  const upgraded = await second.evaluate(dbName => new Promise((resolve, reject) => {
+    const request = indexedDB.open(dbName, 2);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore('upgradeProbe');
+    };
+    request.onsuccess = () => {
+      const db = request.result;
+      const result = { version: db.version, hasProbe: db.objectStoreNames.contains('upgradeProbe') };
+      db.close();
+      resolve(result);
+    };
+    request.onerror = () => reject(request.error || new Error('version upgrade failed'));
+  }), dbName);
+
+  expect(upgraded).toEqual({ version: 2, hasProbe: true });
+
+  const reopened = await first.evaluate(dbName => new Promise((resolve, reject) => {
+    const request = indexedDB.open(dbName, 2);
+    request.onsuccess = () => {
+      const db = request.result;
+      resolve(db.version);
+      db.close();
+    };
+    request.onerror = () => reject(request.error || new Error('reopen after version change failed'));
+  }), dbName);
+  expect(reopened).toBe(2);
+  await context.close();
+});
