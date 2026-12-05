@@ -151,3 +151,26 @@ test('built-in identity fields cannot be removed by caller policy', () => {
   assert.equal(result.status, 'conflict');
   assert.ok(result.conflicts.some(x => x.field === 'id' && x.reason === 'identity-field-changed'));
 });
+
+
+test('every built-in identity alias remains protected when caller policy is empty', () => {
+  const identityFields = [
+    'id', 'user_id', 'accountId', 'account_id',
+    'recordId', 'record_id', 'recordType', 'record_type'
+  ];
+  for (const field of identityFields) {
+    const base = { [field]: 'stable', title: 'Base' };
+    const local = { [field]: 'changed', title: 'Local' };
+    const remote = { [field]: 'stable', title: 'Base' };
+    const result = analyzeThreeWayConflict({
+      base, local, remote,
+      mergeableFields: [field, 'title'],
+      identityFields: []
+    });
+    assert.equal(result.status, 'conflict', field + ' must remain immutable');
+    assert.ok(
+      result.conflicts.some(x => x.field === field && x.reason === 'identity-field-changed'),
+      field + ' must be reported as an identity-field conflict'
+    );
+  }
+});
