@@ -4,6 +4,8 @@ on:
     paths:
       - 'test-online/SEM-Studio-Online/sync-outbox-indexeddb.cjs'
       - 'test-online/SEM-Studio-Online/sync-outbox-core.cjs'
+      - 'test-online/SEM-Studio-Online/sync-workspace-indexeddb.cjs'
+      - 'teacher-assistant-mvp/sem-sync-workspace-indexeddb.test.cjs'
       - 'test-online/SEM-Studio-Online/index.html'
       - 'teacher-assistant-mvp/sem-sync-outbox-indexeddb.test.cjs'
       - 'browser-tests/**'
@@ -37,5 +39,7 @@ jobs:
         run: npx playwright install --with-deps chromium firefox webkit
       - name: Test durable outbox unit behavior
         run: node --test teacher-assistant-mvp/sem-sync-outbox-indexeddb.test.cjs
+      - name: Test atomic workspace and tombstone prototype
+        run: node --test teacher-assistant-mvp/sem-sync-workspace-indexeddb.test.cjs
       - name: Test real-browser IndexedDB behavior in Chromium, Firefox and WebKit
         run: npx playwright test --config browser-tests/playwright.config.cjs
