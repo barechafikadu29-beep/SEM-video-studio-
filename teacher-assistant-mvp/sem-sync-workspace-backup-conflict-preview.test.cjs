@@ -184,6 +184,25 @@ test('classification order is deterministic regardless of array order', () => {
   assert.deepEqual(second, first);
 });
 
+test('uses locale-independent code-point ordering for report identifiers', () => {
+  const backup = backupFixture();
+  backup.records.push({
+    accountId: 'teacher-A', recordType: 'sem_scripts', recordId: 'a',
+    revision: 1, record: { id: 'a', title: 'Lowercase' }, updatedAt: '2026-12-05T00:00:00.000Z'
+  });
+  backup.records.push({
+    accountId: 'teacher-A', recordType: 'sem_scripts', recordId: 'B',
+    revision: 1, record: { id: 'B', title: 'Uppercase' }, updatedAt: '2026-12-05T00:00:00.000Z'
+  });
+  backup.manifest.recordCount = backup.records.length;
+  const result = run(backup);
+  assert.equal(result.valid, true);
+  const scriptIds = result.preview.classifications
+    .filter(x => x.category === 'record' && x.recordType === 'sem_scripts')
+    .map(x => x.recordId);
+  assert.deepEqual(scriptIds, ['B', 'a']);
+});
+
 test('report excludes record payloads and does not mutate supplied destination', () => {
   const backup = backupFixture();
   const destination = destinationFixture();
