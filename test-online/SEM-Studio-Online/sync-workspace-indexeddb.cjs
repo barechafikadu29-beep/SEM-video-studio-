@@ -2,6 +2,7 @@
 
 // Isolated atomic workspace/tombstone/outbox prototype.
 // No network access, Supabase calls, or application integration.
+const { createOperation } = require('./sync-outbox-core.cjs');
 const RECORD_TYPES = new Set([
   'sem_scripts', 'sem_content_plans', 'sem_media_assets', 'sem_approval_items'
 ]);
@@ -17,10 +18,21 @@ function validRevision(value) {
   return value;
 }
 function jsonClone(value) {
-  const clone = structuredClone(value);
-  const json = JSON.stringify(clone);
-  if (json === undefined) throw new TypeError('value must be JSON-compatible');
-  return JSON.parse(json);
+  const validated = createOperation({
+    operationId: 'workspace-validation',
+    accountId: 'workspace-validation',
+    recordId: 'workspace-validation',
+    type: 'upsert',
+    expectedRevision: 0,
+    payload: value
+  });
+  return structuredClone(validated.payload);
+}
+function validTimestamp(value) {
+  if (typeof value !== 'string' || !Number.isFinite(Date.parse(value))) {
+    throw new TypeError('clock must return a valid date string');
+  }
+  return value;
 }
 function requestResult(request) {
   return new Promise((resolve, reject) => {
@@ -104,11 +116,13 @@ function createIndexedDbWorkspace(options = {}) {
       const revision = validRevision(input.revision);
       const record = jsonClone(input.record);
       if (!record || typeof record !== 'object' || Array.isArray(record)) throw new TypeError('record must be an object');
+      if (record.id != null && record.id !== recordId) throw new TypeError('record.id must match recordId');
+      const timestamp = validTimestamp(now());
       return run([STORES.records, STORES.tombstones], 'readwrite', (s, set, fail) => {
         const tomb = s.tombstones.get([accountId, recordType, recordId]);
         tomb.onsuccess = () => {
           if (tomb.result) { fail(new Error('record is tombstoned; explicit restore is not supported')); return; }
-          s.records.put({ accountId, recordType, recordId, revision, record, updatedAt: now() });
+          s.records.put({ accountId, recordType, recordId, revision, record, updatedAt: timestamp });
           set({ stored: true, revision });
         };
       });
@@ -122,7 +136,7 @@ function createIndexedDbWorkspace(options = {}) {
       const operationId = requiredText(input.operationId, 'operationId');
       if (!RECORD_TYPES.has(recordType)) throw new TypeError('unsupported recordType');
       const expectedRevision = validRevision(input.expectedRevision);
-      const timestamp = now();
+      const timestamp = validTimestamp(now());
       return run([STORES.records, STORES.tombstones, STORES.operations], 'readwrite', (s, set, fail) => {
         const key = [accountId, recordType, recordId];
         const existingOp = s.operations.get([accountId, operationId]);
@@ -195,7 +209,7 @@ function createIndexedDbWorkspace(options = {}) {
             const existing = s.records.get(key);
             existing.onsuccess = () => {
               if (!existing.result) {
-                s.records.put({ accountId, recordType, recordId: row.recordId, revision: row.revision, record: row.record, updatedAt: now() });
+                s.records.put({ accountId, recordType, recordId: row.recordId, revision: row.revision, record: row.record, updatedAt: validTimestamp(now()) });
                 accepted++;
               }
               next();
