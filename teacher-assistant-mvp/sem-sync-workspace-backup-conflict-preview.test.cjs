@@ -2,6 +2,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { previewBackupConflicts } = require('../test-online/SEM-Studio-Online/sync-workspace-backup-conflict-preview.cjs');
+const { indexedDB } = require('fake-indexeddb');
+const { createIndexedDbWorkspace } = require('../test-online/SEM-Studio-Online/sync-workspace-indexeddb.cjs');
 
 function backupFixture() {
   return {
@@ -32,6 +34,7 @@ function destinationFixture() {
   return {
     accountPartition: 'teacher-A',
     snapshotVersion: 'local-snapshot-v1',
+    capturedAt: '2026-12-05T00:00:00.000Z',
     complete: true,
     records: [],
     tombstones: [],
@@ -41,6 +44,34 @@ function destinationFixture() {
 const run = (backup, destination = destinationFixture(), account = 'teacher-A') =>
   previewBackupConflicts(JSON.stringify(backup), account, destination);
 const statuses = result => result.preview.classifications.map(x => x.status);
+
+test('conflict preview accepts the workspace adapter single-transaction snapshot', async t => {
+  const dbName = 'sem-backup-conflict-preview-integration-' + Date.now();
+  const workspace = createIndexedDbWorkspace({
+    indexedDB,
+    dbName,
+    now: () => '2026-12-05T00:00:00.000Z'
+  });
+  t.after(() => workspace.close());
+  await workspace.putRecord({
+    accountId: 'teacher-A', recordType: 'sem_content_plans', recordId: 'plan-1',
+    revision: 3, record: { id: 'plan-1', title: 'A lesson plan' }
+  });
+  await workspace.putRecord({
+    accountId: 'teacher-A', recordType: 'sem_content_plans', recordId: 'local-deleted',
+    revision: 4, record: { id: 'local-deleted', title: 'Deleted locally' }
+  });
+  await workspace.deleteRecord({
+    accountId: 'teacher-A', recordType: 'sem_content_plans', recordId: 'local-deleted',
+    operationId: 'local-delete-op', expectedRevision: 4
+  });
+  const snapshot = await workspace.readSnapshot('teacher-A');
+  const result = run(backupFixture(), snapshot);
+  assert.equal(result.valid, true);
+  assert.equal(result.preview.destinationSnapshotVersion, 'sem-workspace-indexeddb-v1');
+  assert.equal(result.preview.destinationSnapshotCapturedAt, '2026-12-05T00:00:00.000Z');
+  assert.ok(result.preview.classifications.some(x => x.recordId === 'plan-1' && x.status === 'already-present'));
+});
 
 test('empty complete destination reports candidates without writes or dispatch', () => {
   const result = run(backupFixture());
