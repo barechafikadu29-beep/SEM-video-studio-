@@ -146,3 +146,15 @@ test('enforces the byte ceiling using UTF-8 length for non-ASCII input', () => {
   assert.equal(tooSmall.valid, false);
   assert.match(tooSmall.errors[0], /configured size limit/);
 });
+
+
+test('rejects unexpected envelope and metadata fields rather than accepting hidden metadata', () => {
+  const envelope = fixture(); envelope.accessToken = 'should-not-be-here';
+  assert.match(validate(envelope).errors[0], /unsupported field: accessToken/);
+  const record = fixture(); record.records[0].leaseToken = 'unexpected';
+  assert.match(validate(record).errors[0], /Workspace record metadata contains unsupported field/);
+  const operation = fixture(); operation.pendingOperations[0].debugSecret = 'unexpected';
+  assert.match(validate(operation).errors[0], /Pending operation metadata contains unsupported field/);
+  const integrity = fixture(); integrity.integrity.extra = true;
+  assert.match(validate(integrity).errors[0], /Backup integrity metadata contains unsupported field/);
+});
