@@ -6,6 +6,8 @@ on:
       - 'test-online/SEM-Studio-Online/sync-outbox-core.cjs'
       - 'test-online/SEM-Studio-Online/sync-workspace-indexeddb.cjs'
       - 'test-online/SEM-Studio-Online/sync-workspace-backup-validator.cjs'
+      - 'test-online/SEM-Studio-Online/sync-workspace-backup-conflict-preview.cjs'
+      - 'teacher-assistant-mvp/sem-sync-workspace-backup-conflict-preview.test.cjs'
       - 'teacher-assistant-mvp/sem-sync-workspace-backup-validator.test.cjs'
       - 'teacher-assistant-mvp/sem-sync-workspace-indexeddb.test.cjs'
       - 'browser-tests/indexeddb-workspace.spec.cjs'
@@ -20,6 +22,8 @@ on:
       - 'test-online/SEM-Studio-Online/sync-outbox-core.cjs'
       - 'test-online/SEM-Studio-Online/sync-workspace-indexeddb.cjs'
       - 'test-online/SEM-Studio-Online/sync-workspace-backup-validator.cjs'
+      - 'test-online/SEM-Studio-Online/sync-workspace-backup-conflict-preview.cjs'
+      - 'teacher-assistant-mvp/sem-sync-workspace-backup-conflict-preview.test.cjs'
       - 'teacher-assistant-mvp/sem-sync-workspace-backup-validator.test.cjs'
       - 'teacher-assistant-mvp/sem-sync-workspace-indexeddb.test.cjs'
       - 'test-online/SEM-Studio-Online/index.html'
@@ -52,5 +56,7 @@ jobs:
         run: node --test teacher-assistant-mvp/sem-sync-workspace-indexeddb.test.cjs
       - name: Test preview-only backup import validator
         run: node --test teacher-assistant-mvp/sem-sync-workspace-backup-validator.test.cjs
+      - name: Test read-only backup conflict preview
+        run: node --test teacher-assistant-mvp/sem-sync-workspace-backup-conflict-preview.test.cjs
       - name: Test real-browser IndexedDB outbox and workspace behavior in Chromium, Firefox and WebKit
         run: npx playwright test --config browser-tests/playwright.config.cjs
