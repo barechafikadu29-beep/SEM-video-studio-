@@ -14,7 +14,8 @@ function isObject(value) {
 }
 function requiredText(value, field) {
   if (typeof value !== 'string' || !value.trim()) throw new TypeError(field + ' must be a non-empty string');
-  return value.trim();
+  if (value !== value.trim()) throw new TypeError(field + ' must not contain surrounding whitespace');
+  return value;
 }
 function validDate(value, field) {
   if (typeof value !== 'string' || !Number.isFinite(Date.parse(value))) {
@@ -98,7 +99,7 @@ function validateBackup(serializedInput, expectedAccountInput, options = {}) {
       if (operation.state !== 'pending') throw new TypeError('Exported pending operations must use the pending state');
       if (!Number.isSafeInteger(operation.attempts) || operation.attempts < 0) throw new TypeError('Pending operation attempts must be a non-negative safe integer');
       validDate(operation.createdAt, 'operation.createdAt');
-      if (Object.hasOwn(operation, 'leaseToken') || Object.hasOwn(operation, 'leaseUntil')) {
+      if (Object.hasOwn(operation, 'leaseToken') || Object.hasOwn(operation, 'leaseUntil') || Object.hasOwn(operation, '_leaseRecoveryReason')) {
         throw new TypeError('Backup must not contain reusable delivery lease data');
       }
     }
