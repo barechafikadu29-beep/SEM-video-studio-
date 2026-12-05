@@ -379,6 +379,144 @@ function createIndexedDbWorkspace(options = {}) {
       });
     },
 
+    // Read-only, single-transaction snapshot for conflict previews.
+    // This is a local partition label, not authentication or authorization.
+    async readSnapshot(accountIdInput) {
+      const accountId = requiredText(accountIdInput, 'accountId');
+      const capturedAt = validTimestamp(now());
+      return run([STORES.records, STORES.tombstones, STORES.operations], 'readonly', (s, set, fail) => {
+        const requests = {
+          records: s.records.getAll(),
+          tombstones: s.tombstones.getAll(),
+          operations: s.operations.getAll()
+        };
+        const values = {};
+        let completed = 0;
+        let stopped = false;
+        const onlyKeys = (value, allowed, label) => {
+          for (const key of Object.keys(value)) {
+            if (!allowed.includes(key)) throw new TypeError(label + ' contains unsupported field: ' + key);
+          }
+        };
+        const rowsForAccount = (rows, label) => rows.map(row => {
+          if (!row || typeof row !== 'object' || Array.isArray(row)) {
+            throw new TypeError('Snapshot contains a row without a valid account partition');
+          }
+          const owner = requiredText(row.accountId, 'stored accountId');
+          if (owner !== row.accountId) throw new TypeError('Snapshot contains a padded account partition');
+          return owner === accountId ? jsonClone(row) : null;
+        }).filter(Boolean);
+        const finish = () => {
+          if (stopped || ++completed !== 3) return;
+          try {
+            const records = rowsForAccount(values.records, 'records').map(copy => {
+              onlyKeys(copy, ['accountId', 'recordType', 'recordId', 'revision', 'record', 'updatedAt'], 'Snapshot record metadata');
+              if (copy.accountId !== accountId || !RECORD_TYPES.has(copy.recordType) ||
+                  requiredText(copy.recordId, 'snapshot.recordId') !== copy.recordId ||
+                  !Number.isSafeInteger(copy.revision) || copy.revision < 0 ||
+                  !copy.record || typeof copy.record !== 'object' || Array.isArray(copy.record) ||
+                  (copy.record.id != null && copy.record.id !== copy.recordId) ||
+                  !isValidTimestamp(copy.updatedAt)) {
+                throw new TypeError('Snapshot contains an invalid workspace record');
+              }
+              return copy;
+            });
+            const tombstones = rowsForAccount(values.tombstones, 'tombstones').map(copy => {
+              onlyKeys(copy, ['accountId', 'recordType', 'recordId', 'operationId', 'expectedRevision', 'createdAt'], 'Snapshot tombstone metadata');
+              if (copy.accountId !== accountId || !RECORD_TYPES.has(copy.recordType) ||
+                  !copy.recordId || requiredText(copy.recordId, 'snapshot.tombstone.recordId') !== copy.recordId ||
+                  !copy.operationId || requiredText(copy.operationId, 'snapshot.tombstone.operationId') !== copy.operationId ||
+                  !Number.isSafeInteger(copy.expectedRevision) || copy.expectedRevision < 0 ||
+                  !isValidTimestamp(copy.createdAt)) {
+                throw new TypeError('Snapshot contains an invalid tombstone');
+              }
+              return copy;
+            });
+            const pendingOperations = rowsForAccount(values.operations, 'operations').map(copy => {
+              if (['leaseToken', 'leaseUntil', '_leaseRecoveryReason'].some(key => Object.hasOwn(copy, key))) {
+                // Recovery snapshots never transfer active delivery lease metadata.
+                const { leaseToken, leaseUntil, _leaseRecoveryReason, ...safe } = copy;
+                copy = safe;
+              }
+              onlyKeys(copy, ['accountId', 'operationId', 'recordType', 'recordId', 'type', 'expectedRevision', 'payload', 'state', 'attempts', 'createdAt'], 'Snapshot pending operation metadata');
+              if (copy.accountId !== accountId || !copy.operationId ||
+                  requiredText(copy.operationId, 'snapshot.operationId') !== copy.operationId ||
+                  !RECORD_TYPES.has(copy.recordType) || !copy.recordId ||
+                  requiredText(copy.recordId, 'snapshot.operation.recordId') !== copy.recordId ||
+                  copy.type !== 'delete' || copy.payload !== null ||
+                  !Number.isSafeInteger(copy.expectedRevision) || copy.expectedRevision < 0 ||
+                  !['pending', 'retry', 'in-flight', 'blocked'].includes(copy.state) ||
+                  !Number.isSafeInteger(copy.attempts) || copy.attempts < 0 ||
+                  !isValidTimestamp(copy.createdAt)) {
+                throw new TypeError('Snapshot contains an invalid pending operation');
+              }
+              copy.state = 'pending';
+              return copy;
+            });
+
+            const recordKeys = new Set();
+            for (const row of records) {
+              const key = JSON.stringify([row.accountId, row.recordType, row.recordId]);
+              if (recordKeys.has(key)) throw new TypeError('Snapshot contains duplicate record identities');
+              recordKeys.add(key);
+            }
+            const tombstoneKeys = new Set();
+            const tombstoneOperationIds = new Set();
+            for (const row of tombstones) {
+              const key = JSON.stringify([row.accountId, row.recordType, row.recordId]);
+              if (tombstoneKeys.has(key)) throw new TypeError('Snapshot contains duplicate tombstone identities');
+              if (tombstoneOperationIds.has(row.operationId)) throw new TypeError('Snapshot contains duplicate tombstone operation IDs');
+              tombstoneKeys.add(key);
+              tombstoneOperationIds.add(row.operationId);
+              if (recordKeys.has(key)) throw new TypeError('Snapshot contains a visible record that is also tombstoned');
+            }
+            const operationIds = new Set();
+            for (const operation of pendingOperations) {
+              if (operationIds.has(operation.operationId)) throw new TypeError('Snapshot contains duplicate pending operation IDs');
+              operationIds.add(operation.operationId);
+              const matching = tombstones.some(tombstone =>
+                tombstone.accountId === operation.accountId &&
+                tombstone.recordType === operation.recordType &&
+                tombstone.recordId === operation.recordId &&
+                tombstone.operationId === operation.operationId &&
+                tombstone.expectedRevision === operation.expectedRevision
+              );
+              if (!matching) throw new TypeError('Snapshot contains a pending delete without its matching tombstone');
+            }
+            const lexical = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+            records.sort((a, b) => lexical(
+              JSON.stringify([a.recordType, a.recordId]),
+              JSON.stringify([b.recordType, b.recordId])
+            ));
+            tombstones.sort((a, b) => lexical(
+              JSON.stringify([a.recordType, a.recordId]),
+              JSON.stringify([b.recordType, b.recordId])
+            ));
+            pendingOperations.sort((a, b) => lexical(a.operationId, b.operationId));
+            set({
+              accountPartition: accountId,
+              snapshotVersion: 'sem-workspace-indexeddb-v1',
+              capturedAt,
+              complete: true,
+              records,
+              tombstones,
+              pendingOperations
+            });
+          } catch (error) {
+            stopped = true;
+            fail(error);
+          }
+        };
+        for (const name of Object.keys(requests)) {
+          requests[name].onsuccess = () => { values[name] = requests[name].result; finish(); };
+          requests[name].onerror = () => {
+            stopped = true;
+            fail(requests[name].error || new Error('Workspace snapshot read failed'));
+          };
+        }
+      });
+    },
+
     async listVisible(accountIdInput, recordTypeInput) {
       const accountId = requiredText(accountIdInput, 'accountId');
       const recordType = requiredText(recordTypeInput, 'recordType');
