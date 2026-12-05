@@ -156,3 +156,52 @@ A separate pure validator now accepts serialized JSON text and an explicitly sel
 A successful result is a count-and-status preview only. The validator reports `importMode: preview-only` and `writesPerformed: false`; it does not open IndexedDB, mutate storage, authenticate the backup creator, prove cryptographic integrity, authorize the selected account, resolve conflicts, replay operations, or restore data. The default serialized-input ceiling is currently 25 MiB and is a prototype limit, not yet a user-facing product commitment.
 
 The prototype accepts the current version-1 export envelope, whose integrity metadata explicitly uses `algorithm: none` and structural JSON read-back validation only. It is not a cryptographic authenticity or corruption-detection mechanism. This validator currently covers the isolated workspace export format, which still models pending delete operations rather than every production SEM workflow.
+
+
+## 12. Read-only restore conflict report (next isolated milestone)
+
+After the pure envelope validator succeeds, the next safe milestone is a separate comparison function that accepts the validated backup preview plus an explicitly supplied, read-only snapshot of the destination workspace. It must not open IndexedDB, perform writes, contact Supabase, authenticate a user, or replay pending operations. The caller is responsible for obtaining the destination snapshot from an isolated test adapter; no production application integration is implied.
+
+### Required comparison outcomes
+
+Classify each item by its composite identity and relevant immutable metadata. The report should distinguish:
+
+- **New record candidate:** the backup contains a visible record and the destination has neither that record nor a tombstone for the same identity.
+- **Already present:** the destination has the same record identity and equivalent content/revision, or already contains the exact same tombstone/operation.
+- **Record conflict:** the same record identity exists with different content or incompatible revision metadata. Do not select a winner.
+- **Tombstone protection:** a destination tombstone exists for a record identity in the backup. Never propose restoring that visible record over the tombstone.
+- **Delete review required:** the backup contains a tombstone while the destination still has a visible record for that identity. Do not delete it automatically.
+- **Tombstone conflict:** the same tombstone identity exists with incompatible operation ID or expected revision. Do not replace either version.
+- **Pending operation candidate:** a validated pending operation is absent from the destination. Report it as unsent recovery data only; never dispatch it.
+- **Operation conflict:** the same operation ID exists with different immutable request content, scope, or expected revision. Never reuse an operation ID for different content.
+
+The comparison must use the full identity tuple (account partition, record type, record ID) for records and tombstones, and immutable operation ID plus full request identity for operations. It must not rely on timestamps, array order, file order, last-write-wins, or a higher revision alone to resolve a conflict.
+
+### Report shape and privacy
+
+Return a deterministic, versioned summary containing the selected account partition, backup format version, destination snapshot version, per-category counts, and a list of classifications. Each classification may expose the minimum identifiers needed for a user to locate an item, but must not include lesson text, student information, credentials, tokens, lease data, or full record payloads by default. Do not log payloads. If a destination snapshot is incomplete or cannot be validated, fail the entire comparison rather than report a misleading clean preview.
+
+The report must state explicitly:
+
+- `previewOnly: true`
+- `writesPerformed: false`
+- `networkRequestsPerformed: false`
+- `pendingOperationsDispatched: false`
+- `conflictsAutomaticallyResolved: 0`
+
+A report is advisory, not an authorization decision or proof that the destination can safely accept a restore. The selected local account partition remains a scope label, not authentication evidence.
+
+### Tests required before any write-capable restore work
+
+- Identical record and operation snapshots are classified as already present.
+- Same record identity with changed payload or revision is classified as a conflict.
+- A local tombstone blocks a backup record even when the backup record has a higher revision or later timestamp.
+- A backup tombstone against a visible destination record is review-required and causes no deletion.
+- Matching tombstones and pending operations are recognized without replay.
+- Reused operation ID with changed payload, scope, or expected revision is an operation conflict.
+- Cross-account input, malformed destination snapshots, duplicate identities, and incomplete snapshots fail closed.
+- Output is deterministic regardless of input array order.
+- Report output contains no record payloads, student content, credentials, or delivery lease metadata.
+- The comparison leaves both supplied input objects unchanged.
+
+This milestone is deliberately read-only. Any future restore writer requires a separate design review, atomic staging/commit and rollback tests, explicit user confirmation, and the release gates in Section 9.
