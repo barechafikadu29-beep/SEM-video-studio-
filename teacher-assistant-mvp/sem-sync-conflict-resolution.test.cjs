@@ -202,3 +202,17 @@ test('identical concurrent edits converge without a divergent-field conflict', (
   });
   assert.equal(result.requiresHumanApproval, true);
 });
+
+
+test('arrays are atomic conflict units and are never merged by index', () => {
+  const result = analyzeThreeWayConflict({
+    base: { id: 'r1', tags: ['alpha', 'beta'] },
+    local: { id: 'r1', tags: ['local', 'beta'] },
+    remote: { id: 'r1', tags: ['alpha', 'remote'] },
+    mergeableFields: ['tags']
+  });
+  assert.equal(result.status, 'conflict');
+  assert.deepEqual(result.conflicts, [
+    { field: 'tags', reason: 'both-sides-changed-field' }
+  ]);
+});
