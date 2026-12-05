@@ -507,3 +507,82 @@ test('backup export rejects a pending delete whose tombstone linkage is missing'
     /pending delete without its matching tombstone/
   );
 });
+
+
+test('readSnapshot returns one account-scoped read-only recovery snapshot and strips delivery leases', async t => {
+  const dbName = 'sem-workspace-read-snapshot-' + (++counter);
+  const db = createIndexedDbWorkspace({ indexedDB, dbName });
+  t.after(() => db.close());
+  await db.putRecord(row('snapshot-visible', 'Visible local plan'));
+  await db.putRecord(row('snapshot-deleted', 'Deleted local plan'));
+  await db.putRecord({ ...row('foreign-plan', 'Other account'), accountId: 'teacher-B' });
+  await db.deleteRecord({
+    accountId: 'teacher-A', recordType: 'sem_content_plans', recordId: 'snapshot-deleted',
+    operationId: 'snapshot-delete-op', expectedRevision: 4
+  });
+
+  const nativeDb = await new Promise((resolve, reject) => {
+    const request = indexedDB.open(dbName, 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('could not open test database'));
+  });
+  await new Promise((resolve, reject) => {
+    const tx = nativeDb.transaction(['operations'], 'readwrite');
+    const store = tx.objectStore('operations');
+    const request = store.get(['teacher-A', 'snapshot-delete-op']);
+    request.onsuccess = () => store.put({
+      ...request.result, state: 'in-flight',
+      leaseToken: 'snapshot-secret-lease',
+      leaseUntil: '2026-12-05T01:00:00.000Z'
+    });
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error || new Error('snapshot lease fixture aborted'));
+    tx.onerror = () => reject(tx.error || new Error('snapshot lease fixture failed'));
+  });
+  nativeDb.close();
+
+  const snapshot = await db.readSnapshot('teacher-A');
+  assert.equal(snapshot.accountPartition, 'teacher-A');
+  assert.equal(snapshot.snapshotVersion, 'sem-workspace-indexeddb-v1');
+  assert.equal(snapshot.complete, true);
+  assert.match(snapshot.capturedAt, /^\\d{4}-\\d{2}-\\d{2}T/);
+  assert.deepEqual(snapshot.records.map(x => x.recordId), ['snapshot-visible']);
+  assert.equal(snapshot.tombstones.length, 1);
+  assert.equal(snapshot.pendingOperations.length, 1);
+  assert.equal(snapshot.pendingOperations[0].state, 'pending');
+  assert.equal(Object.hasOwn(snapshot.pendingOperations[0], 'leaseToken'), false);
+  assert.equal(Object.hasOwn(snapshot.pendingOperations[0], 'leaseUntil'), false);
+
+  const stored = await db.listPendingOperations('teacher-A');
+  assert.equal(stored[0].state, 'in-flight');
+  assert.equal(stored[0].leaseToken, 'snapshot-secret-lease');
+});
+
+test('readSnapshot fails closed when any stored row has an unknown account partition', async t => {
+  const dbName = 'sem-workspace-read-snapshot-bad-owner-' + (++counter);
+  const db = createIndexedDbWorkspace({ indexedDB, dbName });
+  t.after(() => db.close());
+  await db.putRecord(row('snapshot-seed', 'Seed'));
+  await db.close();
+
+  const nativeDb = await new Promise((resolve, reject) => {
+    const request = indexedDB.open(dbName, 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('could not open test database'));
+  });
+  await new Promise((resolve, reject) => {
+    const tx = nativeDb.transaction(['records'], 'readwrite');
+    tx.objectStore('records').put({
+      accountId: '', recordType: 'sem_content_plans', recordId: 'unscoped',
+      revision: 1, record: { id: 'unscoped' }, updatedAt: '2026-12-05T00:00:00.000Z'
+    });
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error || new Error('bad owner fixture aborted'));
+    tx.onerror = () => reject(tx.error || new Error('bad owner fixture failed'));
+  });
+  nativeDb.close();
+
+  const reader = createIndexedDbWorkspace({ indexedDB, dbName });
+  t.after(() => reader.close());
+  await assert.rejects(reader.readSnapshot('teacher-A'), /stored accountId is required/);
+});
