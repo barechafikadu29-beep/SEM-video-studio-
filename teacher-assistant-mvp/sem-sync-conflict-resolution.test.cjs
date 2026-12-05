@@ -174,3 +174,31 @@ test('every built-in identity alias remains protected when caller policy is empt
     );
   }
 });
+
+
+test('nested structured values are atomic conflict units, not deep-merged', () => {
+  const result = analyzeThreeWayConflict({
+    base: { id: 'r1', settings: { theme: 'light', layout: 'list' } },
+    local: { id: 'r1', settings: { theme: 'dark', layout: 'list' } },
+    remote: { id: 'r1', settings: { theme: 'light', layout: 'grid' } },
+    mergeableFields: ['settings']
+  });
+  assert.equal(result.status, 'conflict');
+  assert.deepEqual(result.conflicts, [
+    { field: 'settings', reason: 'both-sides-changed-field' }
+  ]);
+});
+
+test('identical concurrent edits converge without a divergent-field conflict', () => {
+  const result = analyzeThreeWayConflict({
+    base: { id: 'r1', title: 'Base', notes: 'Base' },
+    local: { id: 'r1', title: 'Agreed', notes: 'Base' },
+    remote: { id: 'r1', title: 'Agreed', notes: 'Remote notes' },
+    mergeableFields: ['title', 'notes']
+  });
+  assert.equal(result.status, 'merge-candidate');
+  assert.deepEqual(result.candidate, {
+    id: 'r1', title: 'Agreed', notes: 'Remote notes'
+  });
+  assert.equal(result.requiresHumanApproval, true);
+});
