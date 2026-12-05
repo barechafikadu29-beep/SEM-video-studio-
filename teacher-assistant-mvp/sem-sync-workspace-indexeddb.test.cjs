@@ -470,3 +470,40 @@ test('backup export refuses rows whose account partition cannot be established',
   t.after(() => reader.close());
   await assert.rejects(reader.exportBackup('teacher-A'), /stored accountId is required/);
 });
+
+
+test('backup export rejects a pending delete whose tombstone linkage is missing', async t => {
+  const dbName = 'sem-workspace-backup-missing-tombstone-' + (++counter);
+  const db = createIndexedDbWorkspace({ indexedDB, dbName });
+  t.after(() => db.close());
+  await db.putRecord(row('missing-tombstone-plan', 'Delete this'));
+  await db.deleteRecord({
+    accountId: 'teacher-A', recordType: 'sem_content_plans',
+    recordId: 'missing-tombstone-plan', operationId: 'missing-tombstone-op',
+    expectedRevision: 4
+  });
+  await db.close();
+
+  const nativeDb = await new Promise((resolve, reject) => {
+    const request = indexedDB.open(dbName, 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('could not open test database'));
+  });
+  await new Promise((resolve, reject) => {
+    const tx = nativeDb.transaction(['tombstones'], 'readwrite');
+    tx.objectStore('tombstones').delete([
+      'teacher-A', 'sem_content_plans', 'missing-tombstone-plan'
+    ]);
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error || new Error('tombstone fixture transaction aborted'));
+    tx.onerror = () => reject(tx.error || new Error('tombstone fixture transaction failed'));
+  });
+  nativeDb.close();
+
+  const reader = createIndexedDbWorkspace({ indexedDB, dbName });
+  t.after(() => reader.close());
+  await assert.rejects(
+    reader.exportBackup('teacher-A'),
+    /pending delete without its matching tombstone/
+  );
+});
