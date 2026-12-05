@@ -211,6 +211,8 @@ test('read rejects malformed persisted rows instead of silently resolving withou
 test('all workspace listing paths reject malformed persisted data', async t => {
   const dbName = 'sem-workspace-corrupt-lists-' + (++counter);
   const writer = createIndexedDbWorkspace({ indexedDB, dbName });
+  // Opening is lazy; create the database and all stores before raw corruption.
+  await writer.putRecord(row('seed-plan', 'Schema seed'));
   await writer.close();
 
   const nativeDb = await new Promise((resolve, reject) => {
