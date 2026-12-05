@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { indexedDB } = require('fake-indexeddb');
+const { indexedDB, IDBObjectStore } = require('fake-indexeddb');
 const { createIndexedDbWorkspace } = require('../test-online/SEM-Studio-Online/sync-workspace-indexeddb.cjs');
 
 let counter = 0;
@@ -295,4 +295,43 @@ test('rejects non-JSON workspace records and mismatched record identity', async 
     record: { id: 'different-id', title: 'Wrong identity' }
   }), /record.id must match/);
   assert.deepEqual(await db.listVisible('teacher-A', 'sem_content_plans'), []);
+});
+
+
+test('aborted multi-store delete rolls back record, tombstone, and operation together', async t => {
+  const db = setup();
+  t.after(() => db.close());
+  await db.putRecord(row('plan-abort', 'Must remain visible'));
+
+  const originalAdd = IDBObjectStore.prototype.add;
+  let injected = false;
+  IDBObjectStore.prototype.add = function(value, ...args) {
+    const request = originalAdd.call(this, value, ...args);
+    if (!injected && this.name === 'operations' && value?.operationId === 'delete-abort') {
+      injected = true;
+      // Abort after all three writes have been queued but before commit.
+      this.transaction.abort();
+    }
+    return request;
+  };
+
+  try {
+    await assert.rejects(db.deleteRecord({
+      accountId: 'teacher-A',
+      recordType: 'sem_content_plans',
+      recordId: 'plan-abort',
+      operationId: 'delete-abort',
+      expectedRevision: 4
+    }));
+  } finally {
+    IDBObjectStore.prototype.add = originalAdd;
+  }
+
+  assert.equal(injected, true, 'failure injection must reach the operation write');
+  const visible = await db.listVisible('teacher-A', 'sem_content_plans');
+  assert.equal(visible.length, 1);
+  assert.equal(visible[0].recordId, 'plan-abort');
+  assert.equal(visible[0].record.title, 'Must remain visible');
+  assert.deepEqual(await db.listTombstones('teacher-A'), []);
+  assert.deepEqual(await db.listPendingOperations('teacher-A'), []);
 });
