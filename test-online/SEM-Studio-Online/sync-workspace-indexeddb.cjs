@@ -197,7 +197,15 @@ function createIndexedDbWorkspace(options = {}) {
         if (record.id != null && record.id !== recordId) {
           throw new TypeError('remote record.id must match recordId');
         }
-        return { recordId, revision: validRevision(row.revision), record };
+        return {
+          recordId,
+          revision: validRevision(row.revision),
+          record,
+          // Validate clocks before opening the transaction. An exception inside
+          // an IndexedDB request callback must not leave a partially applied
+          // snapshot with an ambiguous completion result.
+          updatedAt: validTimestamp(now())
+        };
       });
       return run([STORES.records, STORES.tombstones], 'readwrite', (s, set) => {
         let index = 0;
@@ -215,7 +223,7 @@ function createIndexedDbWorkspace(options = {}) {
             const existing = s.records.get(key);
             existing.onsuccess = () => {
               if (!existing.result) {
-                s.records.put({ accountId, recordType, recordId: row.recordId, revision: row.revision, record: row.record, updatedAt: validTimestamp(now()) });
+                s.records.put({ accountId, recordType, recordId: row.recordId, revision: row.revision, record: row.record, updatedAt: row.updatedAt });
                 accepted++;
               }
               next();
