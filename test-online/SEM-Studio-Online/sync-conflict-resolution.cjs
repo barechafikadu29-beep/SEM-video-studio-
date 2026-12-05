@@ -16,9 +16,26 @@ function normalizeJson(value, seen = new Set()) {
     return value;
   }
   if (Array.isArray(value)) {
+    if (Object.getPrototypeOf(value) !== Array.prototype) throw new TypeError('snapshots must contain plain JSON arrays');
     if (seen.has(value)) throw new TypeError('cyclic snapshots are not supported');
     seen.add(value);
-    const result = value.map(item => normalizeJson(item, seen));
+    const ownKeys = Reflect.ownKeys(value);
+    if (ownKeys.some(key => typeof key === 'symbol')) throw new TypeError('symbol snapshot keys are not supported');
+    for (const key of ownKeys) {
+      if (key === 'length') continue;
+      const index = Number(key);
+      if (!Number.isInteger(index) || index < 0 || String(index) !== key || index >= value.length) {
+        throw new TypeError('arrays must not contain extra properties');
+      }
+    }
+    const result = [];
+    for (let index = 0; index < value.length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, 'value')) {
+        throw new TypeError('arrays must be dense JSON arrays with data elements');
+      }
+      result.push(normalizeJson(descriptor.value, seen));
+    }
     seen.delete(value);
     return result;
   }
@@ -26,9 +43,15 @@ function normalizeJson(value, seen = new Set()) {
   if (seen.has(value)) throw new TypeError('cyclic snapshots are not supported');
   seen.add(value);
   const result = {};
-  for (const key of Object.keys(value).sort()) {
-    if (value[key] === undefined) throw new TypeError('undefined snapshot fields are not supported');
-    Object.defineProperty(result, key, { value: normalizeJson(value[key], seen), enumerable: true, configurable: true, writable: true });
+  const ownKeys = Reflect.ownKeys(value);
+  if (ownKeys.some(key => typeof key === 'symbol')) throw new TypeError('symbol snapshot keys are not supported');
+  for (const key of ownKeys.sort()) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !descriptor.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, 'value')) {
+      throw new TypeError('snapshot fields must be enumerable data properties');
+    }
+    if (descriptor.value === undefined) throw new TypeError('undefined snapshot fields are not supported');
+    Object.defineProperty(result, key, { value: normalizeJson(descriptor.value, seen), enumerable: true, configurable: true, writable: true });
   }
   seen.delete(value);
   return result;
