@@ -27,6 +27,24 @@ function validRevision(value, field) {
     throw new TypeError(field + ' must be a non-negative safe integer');
   }
 }
+// Count UTF-8 bytes without allocating a second buffer proportional to the input.
+// Stop as soon as the configured ceiling is exceeded.
+function utf8ByteLengthAtMost(value, ceiling) {
+  let bytes = 0;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x7f) bytes += 1;
+    else if (code <= 0x7ff) bytes += 2;
+    else if (code >= 0xd800 && code <= 0xdbff && i + 1 < value.length &&
+             value.charCodeAt(i + 1) >= 0xdc00 && value.charCodeAt(i + 1) <= 0xdfff) {
+      bytes += 4;
+      i += 1;
+    } else bytes += 3; // Includes lone surrogates, matching TextEncoder replacement behavior.
+    if (bytes > ceiling) return ceiling + 1;
+  }
+  return bytes;
+}
+
 function uniqueBy(items, keyOf, label) {
   const seen = new Set();
   for (const item of items) {
@@ -42,7 +60,7 @@ function validateBackup(serializedInput, expectedAccountInput, options = {}) {
     if (typeof serializedInput !== 'string') throw new TypeError('backup input must be serialized JSON text');
     const maxBytes = options.maxBytes === undefined ? DEFAULT_MAX_BYTES : options.maxBytes;
     if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) throw new TypeError('maxBytes must be a positive safe integer');
-    const byteLength = new TextEncoder().encode(serializedInput).byteLength;
+    const byteLength = utf8ByteLengthAtMost(serializedInput, maxBytes);
     if (byteLength > maxBytes) throw new TypeError('Backup exceeds the configured size limit');
     let backup;
     try { backup = JSON.parse(serializedInput); }
