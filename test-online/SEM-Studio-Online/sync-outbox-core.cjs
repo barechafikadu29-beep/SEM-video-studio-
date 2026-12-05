@@ -2,6 +2,7 @@
 
 // Pure queue helpers. This module has no browser, network, or Supabase dependency.
 const VALID_TYPES = new Set(['upsert', 'delete']);
+const MAX_PAYLOAD_BYTES = 2 * 1024 * 1024;
 function validRevision(value) { return Number.isSafeInteger(value) && value >= 0; }
 function cloneJson(value, path = 'payload', seen = new WeakSet(), depth = 0) {
   if (depth > 100) throw new TypeError(path + ' exceeds maximum nesting depth');
@@ -53,6 +54,10 @@ function createOperation(input) {
   if (input.type === 'upsert' && (!input.payload || typeof input.payload !== 'object' || Array.isArray(input.payload))) throw new TypeError('upsert payload must be an object');
   if (input.type === 'delete' && input.payload !== undefined && input.payload !== null) throw new TypeError('delete payload must be empty');
   const payload = input.type === 'upsert' ? cloneJson(input.payload) : null;
+  if (payload !== null) {
+    const payloadBytes = new TextEncoder().encode(JSON.stringify(payload)).byteLength;
+    if (payloadBytes > MAX_PAYLOAD_BYTES) throw new TypeError('payload exceeds maximum size of 2 MiB');
+  }
   return deepFreeze({ operationId: input.operationId.trim(), accountId: input.accountId.trim(), recordId: input.recordId.trim(), type: input.type, expectedRevision: input.expectedRevision, payload, state: 'pending', attempts: 0, createdAt: input.createdAt || null, lastError: null });
 }
 function enqueue(queue, operation) {
@@ -81,6 +86,7 @@ function acknowledge(queue, operationId, result) {
   if (item.state !== 'in-flight') return { queue: queue.slice(), acknowledged: false, reason: 'not-in-flight' };
   if (result.accountId !== item.accountId || result.recordId !== item.recordId) return { queue: queue.slice(), acknowledged: false, reason: 'scope-mismatch' };
   if (result.revision <= item.expectedRevision) return { queue: queue.slice(), acknowledged: false, reason: 'revision-not-advanced' };
+  if (typeof result.deleted !== 'boolean' || result.deleted !== (item.type === 'delete')) return { queue: queue.slice(), acknowledged: false, reason: 'result-type-mismatch' };
   return { queue: queue.filter((_, i) => i !== index), acknowledged: true, revision: result.revision };
 }
 function fail(queue, operationId, error, options = {}) {

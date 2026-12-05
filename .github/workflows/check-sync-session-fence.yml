@@ -1,0 +1,23 @@
+name: SEM sync session fence
+on:
+  pull_request:
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-session-fence.cjs'
+      - 'teacher-assistant-mvp/sem-sync-session-fence.test.cjs'
+      - '.github/workflows/check-sync-session-fence.yml'
+  push:
+    branches: [sem-indexeddb-outbox-adapter]
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-session-fence.cjs'
+      - 'teacher-assistant-mvp/sem-sync-session-fence.test.cjs'
+      - '.github/workflows/check-sync-session-fence.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test session fencing and drain behavior
+        run: node --test teacher-assistant-mvp/sem-sync-session-fence.test.cjs
