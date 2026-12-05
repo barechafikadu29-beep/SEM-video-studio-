@@ -261,11 +261,19 @@ function createIndexedDbWorkspace(options = {}) {
         };
         const values = {};
         let completed = 0;
+        // Validate the partition key before filtering. A malformed/missing owner
+        // cannot safely be assumed to belong to another account.
+        const rowsForAccount = rows => rows.map(row => {
+          if (!row || typeof row !== 'object' || Array.isArray(row)) {
+            throw new TypeError('Backup contains a row without a valid account partition');
+          }
+          const owner = requiredText(row.accountId, 'stored accountId');
+          return owner === accountId ? jsonClone(row) : null;
+        }).filter(Boolean);
         const finish = () => {
           if (++completed !== 3) return;
           try {
-            const records = values.records.filter(row => row.accountId === accountId).map(row => {
-              const copy = jsonClone(row);
+            const records = rowsForAccount(values.records).map(copy => {
               if (!RECORD_TYPES.has(copy.recordType) || requiredText(copy.recordId, 'recordId') !== copy.recordId ||
                   !Number.isSafeInteger(copy.revision) || copy.revision < 0 ||
                   !copy.record || typeof copy.record !== 'object' || Array.isArray(copy.record) ||
@@ -275,8 +283,7 @@ function createIndexedDbWorkspace(options = {}) {
               }
               return copy;
             });
-            const tombstones = values.tombstones.filter(row => row.accountId === accountId).map(row => {
-              const copy = jsonClone(row);
+            const tombstones = rowsForAccount(values.tombstones).map(copy => {
               if (!RECORD_TYPES.has(copy.recordType) || !copy.recordId || !copy.operationId ||
                   !Number.isSafeInteger(copy.expectedRevision) || copy.expectedRevision < 0 ||
                   !Number.isFinite(Date.parse(copy.createdAt))) {
@@ -284,8 +291,7 @@ function createIndexedDbWorkspace(options = {}) {
               }
               return copy;
             });
-            const pendingOperations = values.operations.filter(row => row.accountId === accountId).map(row => {
-              const copy = jsonClone(row);
+            const pendingOperations = rowsForAccount(values.operations).map(copy => {
               if (!RECORD_TYPES.has(copy.recordType) || !copy.operationId || !copy.recordId ||
                   copy.type !== 'delete' || copy.payload !== null ||
                   !Number.isSafeInteger(copy.expectedRevision) || copy.expectedRevision < 0 ||
