@@ -245,6 +245,108 @@ function createIndexedDbWorkspace(options = {}) {
       });
     },
 
+    // Read-only, single-transaction export of the complete local recovery unit.
+    // The account partition is a local label, never authorization evidence.
+    async exportBackup(accountIdInput, productVersion = 'unknown') {
+      const accountId = requiredText(accountIdInput, 'accountId');
+      if (typeof productVersion !== 'string' || !productVersion.trim()) {
+        throw new TypeError('productVersion must be a non-empty string');
+      }
+      const createdAt = validTimestamp(now());
+      return run([STORES.records, STORES.tombstones, STORES.operations], 'readonly', (s, set, fail) => {
+        const requests = {
+          records: s.records.getAll(),
+          tombstones: s.tombstones.getAll(),
+          operations: s.operations.getAll()
+        };
+        const values = {};
+        let completed = 0;
+        const finish = () => {
+          if (++completed !== 3) return;
+          try {
+            const records = values.records.filter(row => row.accountId === accountId).map(row => {
+              const copy = jsonClone(row);
+              if (!RECORD_TYPES.has(copy.recordType) || requiredText(copy.recordId, 'recordId') !== copy.recordId ||
+                  !Number.isSafeInteger(copy.revision) || copy.revision < 0 ||
+                  !copy.record || typeof copy.record !== 'object' || Array.isArray(copy.record) ||
+                  (copy.record.id != null && copy.record.id !== copy.recordId) ||
+                  !Number.isFinite(Date.parse(copy.updatedAt))) {
+                throw new TypeError('Backup contains an invalid workspace record');
+              }
+              return copy;
+            });
+            const tombstones = values.tombstones.filter(row => row.accountId === accountId).map(row => {
+              const copy = jsonClone(row);
+              if (!RECORD_TYPES.has(copy.recordType) || !copy.recordId || !copy.operationId ||
+                  !Number.isSafeInteger(copy.expectedRevision) || copy.expectedRevision < 0 ||
+                  !Number.isFinite(Date.parse(copy.createdAt))) {
+                throw new TypeError('Backup contains an invalid tombstone');
+              }
+              return copy;
+            });
+            const pendingOperations = values.operations.filter(row => row.accountId === accountId).map(row => {
+              const copy = jsonClone(row);
+              if (!RECORD_TYPES.has(copy.recordType) || !copy.operationId || !copy.recordId ||
+                  copy.type !== 'delete' || copy.payload !== null ||
+                  !Number.isSafeInteger(copy.expectedRevision) || copy.expectedRevision < 0 ||
+                  !['pending', 'retry', 'in-flight', 'blocked'].includes(copy.state) ||
+                  !Number.isSafeInteger(copy.attempts) || copy.attempts < 0 ||
+                  !Number.isFinite(Date.parse(copy.createdAt))) {
+                throw new TypeError('Backup contains an invalid pending operation');
+              }
+              // A backup is a recovery copy, not a transferable delivery lease.
+              // Preserve immutable operation identity/payload; normalize delivery state.
+              const { leaseToken, leaseUntil, _leaseRecoveryReason, ...safe } = copy;
+              safe.state = 'pending';
+              return safe;
+            });
+            const envelope = {
+              format: 'sem-workspace-backup',
+              formatVersion: 1,
+              createdAt,
+              productVersion: productVersion.trim(),
+              accountPartition: accountId,
+              records,
+              tombstones,
+              pendingOperations,
+              manifest: {
+                recordCount: records.length,
+                tombstoneCount: tombstones.length,
+                pendingOperationCount: pendingOperations.length,
+                hasPendingOperations: pendingOperations.length > 0
+              },
+              integrity: {
+                algorithm: 'none',
+                readBackValidated: false,
+                note: 'No checksum, encryption, authenticity, or cloud-backup claim is provided.'
+              }
+            };
+            const serialized = JSON.stringify(envelope);
+            const parsed = JSON.parse(serialized);
+            // Validate the serialized representation before reporting export success.
+            if (JSON.stringify(parsed) !== serialized ||
+                parsed.format !== 'sem-workspace-backup' ||
+                parsed.formatVersion !== 1 ||
+                parsed.accountPartition !== accountId ||
+                parsed.records.length !== records.length ||
+                parsed.tombstones.length !== tombstones.length ||
+                parsed.pendingOperations.length !== pendingOperations.length) {
+              throw new Error('Backup read-back validation failed');
+            }
+            parsed.integrity.readBackValidated = true;
+            const verifiedJson = JSON.stringify(parsed);
+            set({ envelope: parsed, serialized: verifiedJson, verified: true });
+          } catch (error) {
+            fail(error);
+          }
+        };
+        for (const name of Object.keys(requests)) {
+          requests[name].onsuccess = () => { values[name] = requests[name].result; finish(); };
+          requests[name].onerror = () => fail(requests[name].error || new Error('Backup read failed'));
+        }
+      });
+    },
+
     async listVisible(accountIdInput, recordTypeInput) {
       const accountId = requiredText(accountIdInput, 'accountId');
       const recordType = requiredText(recordTypeInput, 'recordType');
