@@ -123,3 +123,34 @@ The existing outbox must remain disconnected until:
 - a human explicitly approves production migration/deployment.
 
 **Current status:** The delete path is not recovery-safe. The outbox can store delete operations in isolation, but the app still performs direct deletes and has no durable local tombstone/reconciliation lifecycle. Keep PR #30 Draft and unmerged. No production Supabase changes, deployment or publication are authorized.
+
+
+## 8. Isolated shared IndexedDB prototype (2026-12-05)
+
+A first local-only prototype now exists in:
+
+- `test-online/SEM-Studio-Online/sync-workspace-indexeddb.cjs`
+- `teacher-assistant-mvp/sem-sync-workspace-indexeddb.test.cjs`
+
+It uses one IndexedDB database and three object stores:
+
+- `records`, keyed by account + record type + record ID.
+- `tombstones`, keyed by the same identity.
+- `operations`, keyed by account + operation ID.
+
+The local delete path runs one read-write transaction across all three stores. It verifies the current local revision, removes the visible record, writes a durable tombstone, and writes an immutable delete operation. A retry with the same operation ID and identical delete scope is idempotent; reuse with changed revision/scope is rejected.
+
+The prototype deliberately retains the tombstone after a validated delete receipt removes the pending delivery operation. Receipt validation requires the exact record scope, the next revision, `deleted: true`, an `applied` or `replayed` outcome, and a matching durable tombstone. Stale cloud snapshots are ignored for tombstoned records.
+
+The cloud snapshot importer is intentionally conservative: it inserts only records not already present locally and never overwrites an existing local row. This avoids destroying a possible unsynced edit, but it is **not** a complete conflict-resolution strategy; it cannot yet distinguish clean local rows from dirty rows or safely accept legitimate remote updates to existing records. Base snapshots, dirty state, and revision-aware reconciliation remain required before app integration.
+
+### Prototype limits and release gates
+
+- This is isolated local persistence code, not connected to the live SEM app, Supabase, or any network sender.
+- It does not yet implement migration from the existing localStorage workspace or upgrade from the existing outbox database.
+- It does not define tombstone garbage collection, restore/recreate, or conflict resolution.
+- It has not yet demonstrated quota exhaustion, forced transaction abort, browser crash, multi-tab upgrade contention, or full Chromium/Firefox/WebKit behavior.
+- Account IDs partition local storage only; server-side authorization must still derive identity from the authenticated session.
+- The acknowledgement method is a test seam for the future server receipt contract, not a real server endpoint.
+
+The CI workflow now includes the new Node test file. The latest branch head is being checked; do not describe tests as passing until GitHub reports completion for the exact head SHA.
