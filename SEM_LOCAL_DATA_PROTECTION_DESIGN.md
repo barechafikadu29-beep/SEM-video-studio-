@@ -171,6 +171,7 @@ Classify each item by its composite identity and relevant immutable metadata. Th
 - **Record conflict:** the same record identity exists with different content or incompatible revision metadata. Do not select a winner.
 - **Tombstone protection:** a destination tombstone exists for a record identity in the backup. Never propose restoring that visible record over the tombstone.
 - **Delete review required:** the backup contains a tombstone while the destination still has a visible record for that identity. Do not delete it automatically.
+- **New tombstone candidate:** the backup contains a tombstone and the destination has neither a matching tombstone nor a visible record for that identity. This is only a preview classification, not permission to write it.
 - **Tombstone conflict:** the same tombstone identity exists with incompatible operation ID or expected revision. Do not replace either version.
 - **Pending operation candidate:** a validated pending operation is absent from the destination. Report it as unsent recovery data only; never dispatch it.
 - **Operation conflict:** the same operation ID exists with different immutable request content, scope, or expected revision. Never reuse an operation ID for different content.
@@ -205,3 +206,14 @@ A report is advisory, not an authorization decision or proof that the destinatio
 - The comparison leaves both supplied input objects unchanged.
 
 This milestone is deliberately read-only. Any future restore writer requires a separate design review, atomic staging/commit and rollback tests, explicit user confirmation, and the release gates in Section 9.
+
+
+## 13. Read-only conflict preview prototype boundary
+
+A pure comparison module now implements the Section 12 preview milestone. It validates the serialized backup with the existing preview-only envelope validator, then compares it with a caller-supplied destination snapshot that must explicitly identify the same account partition and declare itself complete. The destination snapshot is structurally checked for supported record types, valid identities/revisions/timestamps, duplicate keys, visible-record/tombstone overlap, and exact pending-delete/tombstone linkage.
+
+The report classifies new record candidates, already-present records/tombstones/operations, record conflicts, tombstone protections, delete-review-required cases, new tombstone candidates, tombstone conflicts, pending-operation candidates, and operation conflicts. It uses stable JSON comparison for record payloads and immutable delete-request identity for operations. Classification order uses locale-independent code-point comparison so report ordering does not depend on the machine's locale.
+
+The report contains identifiers and category/status labels only; it does not return record payloads. It explicitly reports preview-only status, no writes, no network requests, no pending-operation dispatch, and zero automatically resolved conflicts. Inputs are not intentionally mutated. The test suite covers account mismatch, incomplete/malformed snapshots, duplicates, operation-ID collisions, tombstone protections, record conflicts, deterministic ordering, and payload omission.
+
+This remains an isolated pure function. It does not read IndexedDB itself, establish that the supplied destination snapshot is truly complete or current, authenticate the user, authorize a restore, write records, replay operations, contact Supabase, or integrate with the SEM application. A caller must obtain a consistent local snapshot safely; a future restore writer remains out of scope and requires separate design and release approval.
