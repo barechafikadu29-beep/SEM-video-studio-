@@ -45,6 +45,11 @@ function utf8ByteLengthAtMost(value, ceiling) {
   return bytes;
 }
 
+function onlyKeys(value, allowed, label) {
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) throw new TypeError(label + ' contains unsupported field: ' + key);
+  }
+}
 function uniqueBy(items, keyOf, label) {
   const seen = new Set();
   for (const item of items) {
@@ -66,6 +71,7 @@ function validateBackup(serializedInput, expectedAccountInput, options = {}) {
     try { backup = JSON.parse(serializedInput); }
     catch (_) { throw new TypeError('Backup is not valid JSON'); }
     if (!isObject(backup)) throw new TypeError('Backup envelope must be an object');
+    onlyKeys(backup, ['format', 'formatVersion', 'createdAt', 'productVersion', 'accountPartition', 'records', 'tombstones', 'pendingOperations', 'manifest', 'integrity'], 'Backup envelope');
     if (backup.format !== FORMAT) throw new TypeError('Unsupported backup format');
     if (backup.formatVersion !== FORMAT_VERSION) throw new TypeError('Unsupported backup format version');
     const accountPartition = requiredText(backup.accountPartition, 'accountPartition');
@@ -77,13 +83,16 @@ function validateBackup(serializedInput, expectedAccountInput, options = {}) {
       throw new TypeError('Backup records, tombstones, and pendingOperations must be arrays');
     }
     if (!isObject(backup.manifest)) throw new TypeError('Backup manifest must be an object');
+    onlyKeys(backup.manifest, ['recordCount', 'tombstoneCount', 'pendingOperationCount', 'hasPendingOperations'], 'Backup manifest');
     if (!isObject(backup.integrity) || backup.integrity.algorithm !== 'none' ||
         backup.integrity.readBackValidated !== true) {
       throw new TypeError('Backup integrity metadata is unsupported or not read-back validated');
     }
+    onlyKeys(backup.integrity, ['algorithm', 'readBackValidated', 'note'], 'Backup integrity metadata');
 
     for (const [index, row] of backup.records.entries()) {
       if (!isObject(row)) throw new TypeError('Invalid workspace record at index ' + index);
+      onlyKeys(row, ['accountId', 'recordType', 'recordId', 'revision', 'record', 'updatedAt'], 'Workspace record metadata');
       if (requiredText(row.accountId, 'record.accountId') !== accountPartition) throw new TypeError('Workspace record account partition mismatch');
       if (!RECORD_TYPES.has(row.recordType)) throw new TypeError('Workspace record has unsupported recordType');
       const recordId = requiredText(row.recordId, 'record.recordId');
@@ -96,6 +105,7 @@ function validateBackup(serializedInput, expectedAccountInput, options = {}) {
 
     for (const [index, tombstone] of backup.tombstones.entries()) {
       if (!isObject(tombstone)) throw new TypeError('Invalid tombstone at index ' + index);
+      onlyKeys(tombstone, ['accountId', 'recordType', 'recordId', 'operationId', 'expectedRevision', 'createdAt'], 'Tombstone metadata');
       if (requiredText(tombstone.accountId, 'tombstone.accountId') !== accountPartition) throw new TypeError('Tombstone account partition mismatch');
       if (!RECORD_TYPES.has(tombstone.recordType)) throw new TypeError('Tombstone has unsupported recordType');
       requiredText(tombstone.recordId, 'tombstone.recordId');
@@ -112,6 +122,7 @@ function validateBackup(serializedInput, expectedAccountInput, options = {}) {
 
     for (const [index, operation] of backup.pendingOperations.entries()) {
       if (!isObject(operation)) throw new TypeError('Invalid pending operation at index ' + index);
+      onlyKeys(operation, ['accountId', 'operationId', 'recordType', 'recordId', 'type', 'expectedRevision', 'payload', 'state', 'attempts', 'createdAt'], 'Pending operation metadata');
       if (requiredText(operation.accountId, 'operation.accountId') !== accountPartition) throw new TypeError('Pending operation account partition mismatch');
       if (!RECORD_TYPES.has(operation.recordType)) throw new TypeError('Pending operation has unsupported recordType');
       requiredText(operation.operationId, 'operation.operationId');
