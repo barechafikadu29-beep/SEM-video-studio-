@@ -161,7 +161,7 @@ test('invalid snapshot clock rejects before any row is committed', async t => {
   const db = createIndexedDbWorkspace({
     indexedDB,
     dbName,
-    now: () => (++calls === 1 ? '2026-12-05T00:00:00.000Z' : 'not-a-date')
+    now: () => (++calls === 1 ? '2026-12-05T00:00:00.000Z' : '0')
   });
   t.after(() => db.close());
 
