@@ -208,6 +208,46 @@ test('read rejects malformed persisted rows instead of silently resolving withou
   );
 });
 
+test('all workspace listing paths reject malformed persisted data', async t => {
+  const dbName = 'sem-workspace-corrupt-lists-' + (++counter);
+  const writer = createIndexedDbWorkspace({ indexedDB, dbName });
+  await writer.close();
+
+  const nativeDb = await new Promise((resolve, reject) => {
+    const request = indexedDB.open(dbName, 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('could not open test database'));
+  });
+  await new Promise((resolve, reject) => {
+    const tx = nativeDb.transaction(['records', 'tombstones', 'operations'], 'readwrite');
+    tx.objectStore('records').put({
+      accountId: 'teacher-A', recordType: 'sem_content_plans', recordId: 'bad-record',
+      revision: 1, record: { title: undefined }, updatedAt: '2026-12-05T00:00:00.000Z'
+    });
+    tx.objectStore('tombstones').put({
+      accountId: 'teacher-A', recordType: 'sem_content_plans', recordId: 'bad-tombstone',
+      expectedRevision: 1, operationId: 'bad-delete', createdAt: '2026-12-05T00:00:00.000Z',
+      extra: undefined
+    });
+    tx.objectStore('operations').put({
+      accountId: 'teacher-A', operationId: 'bad-operation', recordType: 'sem_content_plans',
+      recordId: 'bad-operation', type: 'delete', expectedRevision: 1, payload: null,
+      state: 'pending', attempts: 0, createdAt: '2026-12-05T00:00:00.000Z',
+      extra: undefined
+    });
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error || new Error('corruption setup aborted'));
+    tx.onerror = () => reject(tx.error || new Error('corruption setup failed'));
+  });
+  nativeDb.close();
+
+  const reader = createIndexedDbWorkspace({ indexedDB, dbName });
+  t.after(() => reader.close());
+  await assert.rejects(reader.listVisible('teacher-A', 'sem_content_plans'));
+  await assert.rejects(reader.listTombstones('teacher-A'));
+  await assert.rejects(reader.listPendingOperations('teacher-A'));
+});
+
 test('rejects remote snapshot rows whose record identity does not match the row key', async t => {
   const db = setup(); t.after(() => db.close());
   await assert.rejects(db.applyRemoteSnapshot('teacher-A', 'sem_content_plans', [
