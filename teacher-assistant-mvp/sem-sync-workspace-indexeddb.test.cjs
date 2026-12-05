@@ -250,6 +250,32 @@ test('all workspace listing paths reject malformed persisted data', async t => {
   await assert.rejects(reader.listPendingOperations('teacher-A'));
 });
 
+
+test('workspace fails closed when browser IndexedDB is unavailable', async () => {
+  assert.throws(
+    () => createIndexedDbWorkspace({ indexedDB: null }),
+    /IndexedDB is not available/
+  );
+});
+
+test('workspace open failures reject reads and allow a later open attempt', async () => {
+  let attempts = 0;
+  const db = createIndexedDbWorkspace({
+    indexedDB: {
+      open() {
+        attempts++;
+        if (attempts === 1) throw new Error('simulated storage open failure');
+        return indexedDB.open('sem-workspace-retry-open-' + counter, 1);
+      }
+    }
+  });
+  await assert.rejects(db.listVisible('teacher-A', 'sem_content_plans'), /simulated storage open failure/);
+  // The failed open promise must be cleared; a subsequent attempt can recover.
+  assert.deepEqual(await db.listVisible('teacher-A', 'sem_content_plans'), []);
+  assert.equal(attempts, 2);
+  await db.close();
+});
+
 test('rejects remote snapshot rows whose record identity does not match the row key', async t => {
   const db = setup(); t.after(() => db.close());
   await assert.rejects(db.applyRemoteSnapshot('teacher-A', 'sem_content_plans', [
