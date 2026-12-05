@@ -153,3 +153,16 @@ test('cloud snapshot does not overwrite an existing local row without conflict m
   assert.equal(visible.length, 1);
   assert.equal(visible[0].record.title, 'Local unsynced edit');
 });
+
+test('rejects non-JSON workspace records and mismatched record identity', async t => {
+  const db = setup(); t.after(() => db.close());
+  await assert.rejects(db.putRecord({
+    ...row('bad-json', 'Bad JSON'),
+    record: { id: 'bad-json', title: undefined }
+  }));
+  await assert.rejects(db.putRecord({
+    ...row('wrong-id', 'Wrong identity'),
+    record: { id: 'different-id', title: 'Wrong identity' }
+  }), /record.id must match/);
+  assert.deepEqual(await db.listVisible('teacher-A', 'sem_content_plans'), []);
+});
