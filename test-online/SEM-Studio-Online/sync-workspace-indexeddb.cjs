@@ -28,8 +28,20 @@ function jsonClone(value) {
   });
   return structuredClone(validated.payload);
 }
+function isValidTimestamp(value) {
+  if (typeof value !== 'string') return false;
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,9}))?(Z|[+-](?:0\\d|1\\d|2[0-3]):[0-5]\\d)$/.exec(value);
+  if (!match) return false;
+  const [, yearText, monthText, dayText, hourText, minuteText, secondText] = match;
+  const year = Number(yearText), month = Number(monthText), day = Number(dayText);
+  const hour = Number(hourText), minute = Number(minuteText), second = Number(secondText);
+  if (year < 1 || month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59) return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day >= 1 && day <= days[month - 1] && Number.isFinite(Date.parse(value));
+}
 function validTimestamp(value) {
-  if (typeof value !== 'string' || !Number.isFinite(Date.parse(value))) {
+  if (!isValidTimestamp(value)) {
     throw new TypeError('clock must return a valid date string');
   }
   return value;
@@ -278,7 +290,7 @@ function createIndexedDbWorkspace(options = {}) {
                   !Number.isSafeInteger(copy.revision) || copy.revision < 0 ||
                   !copy.record || typeof copy.record !== 'object' || Array.isArray(copy.record) ||
                   (copy.record.id != null && copy.record.id !== copy.recordId) ||
-                  !Number.isFinite(Date.parse(copy.updatedAt))) {
+                  !isValidTimestamp(copy.updatedAt)) {
                 throw new TypeError('Backup contains an invalid workspace record');
               }
               return copy;
@@ -286,7 +298,7 @@ function createIndexedDbWorkspace(options = {}) {
             const tombstones = rowsForAccount(values.tombstones).map(copy => {
               if (!RECORD_TYPES.has(copy.recordType) || !copy.recordId || !copy.operationId ||
                   !Number.isSafeInteger(copy.expectedRevision) || copy.expectedRevision < 0 ||
-                  !Number.isFinite(Date.parse(copy.createdAt))) {
+                  !isValidTimestamp(copy.createdAt)) {
                 throw new TypeError('Backup contains an invalid tombstone');
               }
               return copy;
