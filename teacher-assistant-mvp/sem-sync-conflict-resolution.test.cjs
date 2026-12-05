@@ -216,3 +216,48 @@ test('arrays are atomic conflict units and are never merged by index', () => {
     { field: 'tags', reason: 'both-sides-changed-field' }
   ]);
 });
+
+
+test('rejects sparse arrays instead of silently treating holes as JSON null', () => {
+  const sparse = [];
+  sparse.length = 1;
+  assert.throws(
+    () => analyzeThreeWayConflict({ base: { value: sparse }, local: {}, remote: {} }),
+    /dense JSON arrays/
+  );
+});
+
+test('rejects accessor fields without invoking user-defined getters', () => {
+  let getterCalled = false;
+  const snapshot = { id: 'r1' };
+  Object.defineProperty(snapshot, 'title', {
+    enumerable: true,
+    get() {
+      getterCalled = true;
+      return 'unexpected';
+    }
+  });
+  assert.throws(
+    () => analyzeThreeWayConflict({ base: snapshot, local: {}, remote: {} }),
+    /enumerable data properties/
+  );
+  assert.equal(getterCalled, false);
+});
+
+test('rejects symbol-keyed fields rather than silently dropping them', () => {
+  const snapshot = { id: 'r1' };
+  snapshot[Symbol('hidden')] = 'not-json';
+  assert.throws(
+    () => analyzeThreeWayConflict({ base: snapshot, local: {}, remote: {} }),
+    /symbol snapshot keys/
+  );
+});
+
+test('rejects extra non-index properties on arrays', () => {
+  const values = ['a'];
+  values.metadata = 'not-json';
+  assert.throws(
+    () => analyzeThreeWayConflict({ base: { values }, local: {}, remote: {} }),
+    /extra properties/
+  );
+});
