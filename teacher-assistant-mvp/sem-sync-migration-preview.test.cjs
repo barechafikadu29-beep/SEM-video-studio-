@@ -47,6 +47,7 @@ test('account-scoped keys are candidates only and other accounts remain separate
 
 test('legacy archive remains a separate candidate', () => {
   const report = run([entry(KEYS.archivePrefix + 'account-A')], { activeAccountId: 'account-A' });
+  assert.equal(report.sources.length, 1, 'archive key must be reported exactly once');
   assert.equal(report.sources[0].ownership.kind, 'archived_candidate');
   assert.equal(report.migrationReadiness, 'review_required');
 });
@@ -139,14 +140,14 @@ test('cloud matching compares stable UUIDs and preserves missing cloud snapshot 
 test('same UUID with changed cloud payload is a conflict candidate, not a merge', () => {
   const data = workspace();
   const remote = { ...data.episodes[0], title: 'Remote edit' };
-  const report = run([entry(KEYS.global, data)], { cloudSnapshot: { sem_scripts: [remote] } });
+  const report = run([entry(KEYS.global, data)], { cloudSnapshot: { sem_scripts: [remote], sem_content_plans: [], sem_media_assets: [] } });
   assert.equal(report.records.find(r => r.collection === 'episodes').cloudMatch, 'same_id_different_payload');
   assert.ok(report.warnings.some(x => x.code === 'cloud_payload_conflicts_require_human_review'));
 });
 
 test('cloud-only rows are reported and never treated as local deletions', () => {
   const report = run([entry(KEYS.global, workspace({ episodes: [], plans: [], media: [] }))], {
-    cloudSnapshot: { sem_scripts: [{ id: uuidB, title: 'Remote only' }] }
+    cloudSnapshot: { sem_scripts: [{ id: uuidB, title: 'Remote only' }], sem_content_plans: [], sem_media_assets: [] }
   });
   assert.equal(report.records[0].cloudMatch, 'cloud_only');
   assert.equal(report.records[0].validation, 'cloud_only');
@@ -182,4 +183,28 @@ test('empty input produces a safe preview-only report with no migration authoriz
   assert.equal(report.migrationReadiness, 'preview_only');
   assert.equal(report.previewOnly, true);
   assert.equal(report.warnings[0].code, 'cloud_snapshot_not_supplied');
+});
+
+
+test('UUID case variants are flagged as potential duplicate identities', () => {
+  const data = workspace();
+  data.episodes.push({ ...data.episodes[0], id: uuidA.toUpperCase() });
+  const report = run([entry(KEYS.global, data)]);
+  const matches = report.records.filter(r => r.collection === 'episodes');
+  assert.equal(matches.length, 2);
+  assert.ok(matches.every(r => r.duplicateGroup));
+});
+
+test('cloud comparison requires all three explicitly supplied collection arrays', () => {
+  assert.throws(
+    () => run([entry(KEYS.global)], { cloudSnapshot: { sem_scripts: [] } }),
+    /must include an array for sem_content_plans/
+  );
+});
+
+test('numeric IDs are malformed rather than treated as missing', () => {
+  const data = workspace();
+  data.episodes[0].id = 123;
+  const report = run([entry(KEYS.global, data)]);
+  assert.equal(report.records[0].idType, 'malformed');
 });
