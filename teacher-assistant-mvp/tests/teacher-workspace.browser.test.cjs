@@ -249,3 +249,37 @@ test('lesson planner produces a clean A4 print layout without controls or side p
     assert.equal(printState.inputColor, 'rgb(17, 17, 17)');
   });
 });
+
+
+test('teacher can duplicate a lesson plan without changing the original', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/planner');
+    await page.locator('#title').fill('Original Grade 6 lesson');
+    await page.locator('#grade').fill('Grade 6');
+    await page.locator('#subject').fill('Science');
+    await page.locator('#objectives').fill('Explain a scientific concept with evidence.');
+    await page.locator('#activities').fill('Observe, discuss and explain.');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+
+    const original = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1'))[0]);
+    await page.locator('#savedList button[data-action="duplicate"]').click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved.length, 2);
+    const duplicate = saved[0];
+    const preserved = saved.find(plan => plan.id === original.id);
+    assert.notEqual(duplicate.id, original.id);
+    assert.equal(duplicate.title, 'Copy of Original Grade 6 lesson');
+    assert.equal(duplicate.status, 'Draft');
+    assert.equal(duplicate.objectives, original.objectives);
+    assert.equal(duplicate.activities, original.activities);
+    assert.deepEqual(preserved, original);
+    assert.equal(await page.locator('#title').inputValue(), duplicate.title);
+
+    await page.locator('#title').fill('Adapted Grade 6 lesson');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+    const afterEdit = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(afterEdit.find(plan => plan.id === original.id).title, original.title);
+    assert.equal(afterEdit.find(plan => plan.id === duplicate.id).title, 'Adapted Grade 6 lesson');
+  });
+});
