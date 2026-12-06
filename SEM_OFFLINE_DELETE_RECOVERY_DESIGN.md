@@ -154,3 +154,12 @@ The cloud snapshot importer is intentionally conservative: it inserts only recor
 - The acknowledgement method is a test seam for the future server receipt contract, not a real server endpoint.
 
 The CI workflow now includes the new Node test file. The latest branch head is being checked; do not describe tests as passing until GitHub reports completion for the exact head SHA.
+
+
+## 9. Cross-browser verification update (2026-12-06)
+
+The isolated shared-workspace prototype now includes a read-only `readSnapshot(accountId)` spanning records, tombstones, and pending operations in one readonly IndexedDB transaction. A real-browser two-tab race test seeds 40 records, races deletes from one tab against a snapshot read in another, and checks that every record identity is represented as either visible or as a matching tombstone plus pending delete operation.
+
+The complete Playwright workflow reported **81 passed (28.2s)** on commit `847f356e9c1c4f36bc49a4856c7581508f5df8bc`. The new race test passed in Chromium, Firefox, and WebKit. All five PR workflows passed on that exact commit.
+
+This updates the earlier statement that cross-browser behavior had not yet been demonstrated. Only the scenarios actually covered by the current suite are verified. Quota exhaustion, forced transaction abort, abrupt browser/process termination, browser eviction, storage corruption recovery, and the full application migration path remain unverified. The prototype remains isolated and is not connected to the active localStorage app or live Supabase.
