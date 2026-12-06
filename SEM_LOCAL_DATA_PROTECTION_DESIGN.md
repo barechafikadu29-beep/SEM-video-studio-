@@ -288,3 +288,11 @@ The following are mandatory design and test gates. Passing the isolated adapter 
 - **Use a staged, reversible rollout.** Back up and inventory existing local/cloud records, provide a read-only migration preview, compare counts and identities, preserve rollback data, and require an explicit release approval before deployment or production writes.
 
 **Current decision:** keep the IndexedDB workspace, outbox, snapshot, backup validator, and conflict preview isolated. Do not import application localStorage automatically, do not wire a sender, and do not modify the current application sync code until the gates above have individual implementation plans and tests. PR #30 remains a Draft engineering prototype, not a production-ready migration.
+
+### 16. Cross-tab recovery snapshot verification — 2026-12-06
+
+The isolated workspace adapter's read-only snapshot has now been exercised while a second browser tab concurrently commits 40 individual delete transactions. The test verifies that each record is represented either as a visible pre-delete record with no tombstone/delete operation, or as a tombstone paired with its matching pending delete operation; mixed per-record states fail the test.
+
+On commit `5e884afc339f3ef8a3bc355e16a3a254db1d73fe`, the durable IndexedDB workflow completed successfully: **26/26 outbox unit tests, 24/24 workspace unit tests, 18/18 backup-validator tests, 15/15 conflict-preview tests, and 81/81 Playwright browser tests**. The Playwright suite included the cross-tab recovery snapshot scenario in Chromium, Firefox, and WebKit. All seven workflows attached to that PR commit completed successfully.
+
+This is evidence for the isolated prototype and tested scenarios only. It does not establish browser quota/eviction recovery, crash injection at every write boundary, localStorage migration, a production sender, Supabase authorization, or application integration. Keep the current app writers and production Supabase configuration unchanged. PR #30 remains Draft and unmerged.
