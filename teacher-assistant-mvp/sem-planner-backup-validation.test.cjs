@@ -5,7 +5,9 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-const script = html.match(/<script>([\\s\\S]*?)<\\/script>/i)?.[1];
+const scriptStart = html.indexOf('<script>');
+const scriptEnd = html.indexOf('</script>', scriptStart);
+const script = scriptStart >= 0 && scriptEnd > scriptStart ? html.slice(scriptStart + 8, scriptEnd) : null;
 assert.ok(script, 'planner application script exists');
 
 function makeApp(initialPlans = [], opts = {}) {
