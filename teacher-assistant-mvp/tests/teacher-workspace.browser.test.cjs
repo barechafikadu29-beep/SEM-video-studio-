@@ -428,11 +428,13 @@ test('material workspace requires source permission and safely renders hostile s
     await page.goto(origin + '/materials');
     await page.locator('#sourceTitle').fill('<img src=x onerror="window.__semSourceInjected=1">');
     await page.locator('#sourceText').fill('A teacher-authored source passage.');
-    const permissionDialogPromise = page.waitForEvent('dialog');
+    let permissionMessage = '';
+    page.once('dialog', async dialog => {
+      permissionMessage = dialog.message();
+      await dialog.accept();
+    });
     await page.locator('#createBtn').click();
-    const permissionDialog = await permissionDialogPromise;
-    assert.match(permissionDialog.message(), /authorized to use/);
-    await permissionDialog.accept();
+    assert.match(permissionMessage, /authorized to use/);
     assert.equal(await page.evaluate(() => window.__semSourceInjected || 0), 0);
 
     await page.locator('#permission').check();
