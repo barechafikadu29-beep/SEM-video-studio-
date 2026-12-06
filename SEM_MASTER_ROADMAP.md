@@ -119,7 +119,28 @@ Every new idea is a candidate requirement, not an automatic implementation. Eval
 - No cloud sync, production database, permissions, merge, or deployment changes were made.
 - This branch remains isolated and is not merged. PR #30 was rechecked on 2026-12-06: open, draft, not merged.
 
-### Archive inspection status
+### Archive inspection and cloud prototype security review
 
-The two root ZIP files remain uninspected. GitHub's connected file retrieval returned base64 text for both, but the available retrieval path did not provide a binary download/decompression capability in this run. Do not treat archive contents as reviewed. Continue when a supported binary materialization route is available.
+Both root ZIP archives were decoded and their complete file contents inspected in memory without modifying the archives.
+
+- `SEM-Studio-Online.zip`: one README and one 26.5 KB single-page Supabase-connected HTML prototype.
+- `SEM-Video-Studio-Starter.zip`: six documentation/script files covering architecture, workflow, assets, production checklist and the English Episode 001 narration. It contains no generated video, portrait asset or reviewed translations.
+- Detailed static findings are recorded in `SEM_CLOUD_PROTOTYPE_SECURITY_REVIEW.md`.
+
+**Release blockers for the cloud prototype:**
+1. Critical: browser-global localStorage data can be uploaded to a different signed-in account when that account's cloud workspace is empty.
+2. Critical: backup import deletes all existing cloud rows before full validation and replacement, without an atomic transaction or rollback.
+3. Critical: Supabase schema, grants and RLS policies are absent from the ZIP and have not been independently verified.
+4. High: deletes are not consistently reconciled; concurrent saves during an active sync can be skipped; approval status has no role-based reviewer or audit event.
+5. Medium: Supabase JS dependency is loaded from a floating major-version CDN URL.
+
+Do not deploy this prototype or enter real school, teacher or learner data until the critical findings are remediated and cross-account/RLS tests pass. The review was static only; no live Supabase project was queried or changed.
+
+### Next implementation priorities
+
+1. Design and test account-scoped local cache isolation, including sign-out, account switching and empty-cloud onboarding.
+2. Replace destructive backup import with strict versioned validation, preview, snapshot, atomic restore and rollback.
+3. Obtain a read-only review of the actual Supabase schema, grants, RLS and Auth configuration; then add synthetic cross-user denial tests.
+4. Fix sync coalescing and deletion reconciliation for every resource type.
+5. Add browser-level planner regression tests and continue teacher workspace implementation only on isolated branches.
 
