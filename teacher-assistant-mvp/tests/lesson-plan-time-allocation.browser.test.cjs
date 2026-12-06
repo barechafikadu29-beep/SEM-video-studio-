@@ -71,3 +71,59 @@ test('lesson plan rejects mismatched activity minutes and saves a matching alloc
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+
+test('activity time allocation survives backup export and import', async () => {
+  const server = http.createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(html);
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext({ acceptDownloads: true });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('http://127.0.0.1:' + server.address().port + '/');
+    await page.locator('#title').fill('Backup allocation lesson');
+    await page.locator('#objectives').fill('Learners explain the lesson sequence.');
+    await page.locator('#duration').fill('30');
+    const allocation = 'Opening: 5\nModeling: 10\nPractice: 10\nReflection: 5';
+    await page.locator('#timeAllocation').fill(allocation);
+    await page.locator('#lessonForm button[type="submit"]').click();
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export backup' }).click();
+    const download = await downloadPromise;
+    const backupBuffer = fs.readFileSync(await download.path());
+    const exported = JSON.parse(backupBuffer.toString('utf8'));
+    assert.equal(exported.length, 1);
+    assert.equal(exported[0].timeAllocation, allocation);
+
+    await page.evaluate(() => localStorage.setItem('sem_teacher_plans_mvp_v1', '[]'));
+    await page.reload();
+    const confirmationPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'time-allocation-round-trip.json',
+      mimeType: 'application/json',
+      buffer: backupBuffer
+    });
+    const confirmation = await confirmationPromise;
+    assert.equal(confirmation.type(), 'confirm');
+    const successPromise = page.waitForEvent('dialog');
+    await confirmation.accept();
+    const success = await successPromise;
+    assert.equal(success.type(), 'alert');
+    assert.match(success.message(), /Backup merged successfully/);
+    await success.accept();
+
+    const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(restored.length, 1);
+    assert.equal(restored[0].timeAllocation, allocation);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
