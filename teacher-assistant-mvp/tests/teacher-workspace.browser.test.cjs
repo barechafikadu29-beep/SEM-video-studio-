@@ -553,13 +553,13 @@ test('material backup rejects files larger than 2 MB without replacing saved pac
       { id: 'keep-after-large-file', source: { title: 'Existing', sourceText: 'Keep.' }, outputs: {} }
     ])));
     const alertPromise = page.waitForEvent('dialog');
-    const chooserPromise = page.waitForEvent('filechooser');
-    await page.locator('#importBtn').click();
-    const chooser = await chooserPromise;
-    await chooser.setFiles({
-      name: 'oversized.json',
-      mimeType: 'application/json',
-      buffer: Buffer.alloc(2 * 1024 * 1024 + 1, 32)
+    await page.evaluate(() => {
+      const input = document.querySelector('#importFile');
+      const oversized = new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'oversized.json', { type: 'application/json' });
+      const transfer = new DataTransfer();
+      transfer.items.add(oversized);
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
     });
     const alert = await alertPromise;
     assert.match(alert.message(), /too large.*2 MB/i);
@@ -643,6 +643,10 @@ test('material backup export can be imported again without losing source text or
       name: 'round-trip.json',
       mimeType: 'application/json',
       buffer: backupBuffer
+    });
+    await page.waitForFunction(() => {
+      const saved = JSON.parse(localStorage.getItem('sem_material_packages_v1') || '[]');
+      return saved.length === 1 && saved[0].source?.sourceText === 'Bishaan ni hurka; booda duumessa ta’a.';
     });
     const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
     assert.equal(restored.length, 1);
