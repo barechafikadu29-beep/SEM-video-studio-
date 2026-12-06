@@ -206,18 +206,26 @@ The current unclaimed-legacy prompt also moves an unclaimed source into an accou
 These are preview-order and preservation requirements only. This document does not authorize changes to sign-in, startup, legacy claiming, or cloud reconciliation.
 
 
-## Implementation status update (2026-12-06)
+## Implementation status update (2026-12-06, latest)
 
-The first isolated implementation is now present:
+The isolated implementation and safety tests are now complete for the preview-only stage:
 
-- \`test-online/SEM-Studio-Online/sync-migration-preview.cjs\` — pure preview function with no browser storage, IndexedDB, authentication, Supabase, or network dependencies.
-- \`teacher-assistant-mvp/sem-sync-migration-preview.test.cjs\` — 26 deterministic unit tests.
-- \`.github/workflows/check-sem-migration-preview.yml\` — dedicated Node 22 workflow.
+- `test-online/SEM-Studio-Online/sync-migration-preview.cjs` — pure preview function; no browser storage, IndexedDB, authentication, Supabase, or network dependencies.
+- `teacher-assistant-mvp/sem-sync-migration-preview.test.cjs` — **30 deterministic unit tests**.
+- `teacher-assistant-mvp/sem-sync-migration-preview.browser.test.cjs` — Chromium harness that seeds synthetic localStorage and IndexedDB, verifies the module does not read either browser store, verifies no writes occur, and checks that both snapshots remain unchanged.
+- `.github/workflows/check-sem-migration-preview.yml` — dedicated Node 22 unit workflow.
+- `.github/workflows/check-sem-migration-preview-browser.yml` — dedicated Chromium storage-safety workflow.
 
-The preview reports recognized global, account-scoped, owner-marker, and archived workspace keys; unrecognized key count without exposing their values; collection/record validation; missing, null, and empty required fields; legacy/malformed IDs; exact duplicate IDs and case-insensitive UUID collisions; optional cloud snapshot matches; and a read-only side-effect declaration.
+The preview reports global legacy, account-scoped, other-account, owner-marker, and archived candidates; it treats owner markers as unverified claims; validates supported collection shapes and required fields; identifies legacy/malformed/duplicate identities; optionally compares local rows with complete cloud snapshots; and never deduplicates, rewrites, migrates, or deletes records.
 
-Latest verified implementation commit: \`b9199aa83f8b079b8c92c130075e917b9d6a1442\`.
+Verification on PR #30 commit `5e884afc339f3ef8a3bc355e16a3a254db1d73fe`:
 
-Dedicated workflow run [47618881909](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47618881909) completed successfully: **26 tests passed, 0 failed**.
+- Unit workflow [47619852703](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47619852703): **30 passed, 0 failed**.
+- Chromium browser-safety workflow [47619856722](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/47619856722): passed.
+- All six other workflows on that commit also passed: outbox core [47619856753](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/47619856753), conflict resolution [47619856880](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47619856880), session fence [47619856743](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47619856743), disposable PostgreSQL contract [47619856755](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47619856755), durable IndexedDB outbox [47619856776](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47619856776), and the latest local migration-preview run [47619856822](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47619856822).
 
-This is a pure-module unit-test milestone only. The preview is not wired into the app UI and has not inspected any actual user's browser storage or live cloud data. The browser-level non-mutation harness, app integration review, and any migration execution remain future work. No records were read from a user's device, copied, migrated, deleted, or changed. PR #30 remains Draft and unmerged.
+Two additional unit tests explicitly verify that Account A, Account B, and archived candidates remain separate when IDs collide, and that scoped records remain ambiguous without an active account.
+
+**Limits:** the browser test uses synthetic fixtures only. It does not inspect any user's actual browser storage. The preview is not integrated into the application UI, has not been run against live cloud data, and has not moved or modified any data. The active app still needs a pre-reconciliation capture design because startup cloud reconciliation can overwrite same-ID local conflicts before a later preview; malformed scoped source bytes also need preservation before startup fallback writes.
+
+**Current decision:** keep PR #30 Draft and unmerged. The preview-only milestone is complete; application integration and any migration execution remain separate, gated work requiring independent review and explicit authorization. No live Supabase schema, policy, grant, data, or production configuration has been changed.
