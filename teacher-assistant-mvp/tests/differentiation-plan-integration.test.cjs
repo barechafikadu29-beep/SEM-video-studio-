@@ -34,3 +34,6 @@ test('backup import allowlists and validates optional differentiation before mer
 test('legacy backups without differentiation remain compatible',()=>{
  assert.match(html,/if\(row\.differentiation!==undefined\)/);
 });
+test('restored multiline editors join entries with real newline characters',()=>{
+ assert.equal((html.match(/\.join\('\n'\)/g)||[]).length,3);
+});
