@@ -8,6 +8,7 @@ const routes = new Map([
   ['/', path.join(root, 'index.html')],
   ['/sync-outbox.bundle.js', path.join(root, 'sync-outbox.bundle.js')],
   ['/sync-workspace.bundle.js', path.join(root, 'sync-workspace.bundle.js')],
+  ['/sync-migration-lease.bundle.js', path.join(root, 'sync-migration-lease.bundle.js')],
   ['/sem-studio.html', path.join(appRoot, 'index.html')],
   ['/sync-session-fence.cjs', path.join(appRoot, 'sync-session-fence.cjs')]
 ]);
