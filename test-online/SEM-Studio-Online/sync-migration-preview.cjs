@@ -104,8 +104,54 @@ function canonical(value) {
   return JSON.stringify(value);
 }
 
-function payloadStatus(local, remote) {
-  return canonical(local) === canonical(remote) ? 'same_id_same_payload' : 'same_id_different_payload';
+function localCloudPayload(local, collection) {
+  if (collection === 'episodes') {
+    return [
+      ['title', local.title],
+      ['category', local.category || null],
+      ['language', local.language || 'English'],
+      ['format', local.format || '9:16'],
+      ['script_text', local.body || ''],
+      ['status', local.status || 'Draft']
+    ];
+  }
+  if (collection === 'plans') {
+    return [
+      ['title', local.title],
+      ['platform', local.platform || null],
+      ['language', local.language || null],
+      ['planned_date', local.date || null],
+      ['status', local.status || 'Idea'],
+      ['notes', local.notes || '']
+    ];
+  }
+  return [
+    ['title', local.title],
+    ['media_type', local.type || null],
+    ['language', local.language || null],
+    ['file_url', local.url || null],
+    ['notes', local.notes || '']
+  ];
+}
+
+function remoteCloudPayload(remote, collection) {
+  const fields = collection === 'episodes'
+    ? ['title', 'category', 'language', 'format', 'script_text', 'status']
+    : collection === 'plans'
+      ? ['title', 'platform', 'language', 'planned_date', 'status', 'notes']
+      : ['title', 'media_type', 'language', 'file_url', 'notes'];
+  // Presence is represented separately so an omitted field is not confused
+  // with an explicit SQL NULL.
+  return fields.map(field => [field, Object.prototype.hasOwnProperty.call(remote, field),
+    Object.prototype.hasOwnProperty.call(remote, field) ? remote[field] : null]);
+}
+
+function payloadStatus(local, remote, collection) {
+  const localPairs = localCloudPayload(local, collection).map(([field, value]) => [field, true, value]);
+  const remotePairs = remoteCloudPayload(remote, collection);
+  return canonical(localPairs) === canonical(remotePairs)
+    ? 'same_id_same_payload'
+    : 'same_id_different_payload';
 }
 
 function sourceKind(key, activeAccountId) {
@@ -303,9 +349,10 @@ function previewWorkspaceMigration({ storageEntries, activeAccountId = null, clo
       if (!matches.length) record.cloudMatch = 'local_only';
       else if (matches.length > 1) record.cloudMatch = 'same_id_different_payload';
       else record.cloudMatch = payloadStatus(
-        // Compare original workspace record payload to the cloud row as supplied.
+        // Compare using the active app's exact local-to-cloud field mapping and defaults.
         findRecord(entries, record.sourceKey, record.collection, record.index),
-        matches[0]
+        matches[0],
+        record.collection
       );
     }
     for (const [key, rows] of cloudSeen) {
