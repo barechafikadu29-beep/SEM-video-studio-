@@ -283,3 +283,31 @@ test('teacher can duplicate a lesson plan without changing the original', async 
     assert.equal(afterEdit.find(plan => plan.id === duplicate.id).title, 'Adapted Grade 6 lesson');
   });
 });
+
+
+test('lesson planner preserves Afaan Oromoo and Ethiopic-script lesson content through save, reload and print', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/planner');
+    const title = 'Marsaa bishaanii • የውሃ ዑደት • ዑደት ማይ';
+    const objectives = 'Barattoonni marsaa bishaanii ibsu. ተማሪዎች የውሃ ዑደትን ያብራራሉ። ተማሃሮ ዑደት ማይ ይገልጹ።';
+    await page.locator('#title').fill(title);
+    await page.locator('#language').selectOption('Other / multilingual');
+    await page.locator('#objectives').fill(objectives);
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+
+    let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved[0].title, title);
+    assert.equal(saved[0].objectives, objectives);
+    assert.match(saved[0].objectives, /ተማሪዎች/);
+    assert.match(saved[0].objectives, /ተማሃሮ/);
+
+    await page.reload();
+    await page.getByRole('button', { name: 'Open' }).click();
+    assert.equal(await page.locator('#title').inputValue(), title);
+    assert.equal(await page.locator('#objectives').inputValue(), objectives);
+    await page.emulateMedia({ media: 'print' });
+    const printText = await page.locator('#objectives').inputValue();
+    assert.equal(printText, objectives);
+  });
+});
