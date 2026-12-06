@@ -113,7 +113,9 @@ function sourceKind(key, activeAccountId) {
   if (key === KEYS.owner) return { kind: 'owner_marker', accountClaim: null };
   if (key.startsWith(KEYS.archivePrefix)) {
     const suffix = key.slice(KEYS.archivePrefix.length);
-    return { kind: 'archived_candidate', accountClaim: suffix || null };
+    return suffix && !suffix.includes(':')
+      ? { kind: 'archived_candidate', accountClaim: suffix }
+      : { kind: 'ownership_ambiguous', accountClaim: suffix || null };
   }
   if (key.startsWith(KEYS.scopedPrefix)) {
     const suffix = key.slice(KEYS.scopedPrefix.length);
@@ -184,7 +186,10 @@ function previewWorkspaceMigration({ storageEntries, activeAccountId = null, clo
   if (typeof policyVersion !== 'string' || !policyVersion.trim()) throw new TypeError('policyVersion is required');
   const entries = cloneStrict(storageEntries);
   if (!Array.isArray(entries)) throw new TypeError('storageEntries must be an array');
-  const accountId = activeAccountId === null ? null : String(activeAccountId);
+  if (activeAccountId !== null && (typeof activeAccountId !== 'string' || !activeAccountId.trim())) {
+    throw new TypeError('activeAccountId must be null or a non-empty string');
+  }
+  const accountId = activeAccountId;
   const cloud = cloudSnapshot === null ? null : cloneStrict(cloudSnapshot);
   if (cloud !== null && !isPlainRecord(cloud)) throw new TypeError('cloudSnapshot must be a plain object');
 
@@ -320,6 +325,7 @@ function previewWorkspaceMigration({ storageEntries, activeAccountId = null, clo
     policyVersion, previewOnly: true, migrationReadiness: readiness,
     notice: 'Preview only — no data has been moved or changed.',
     activeAccountId: accountId,
+    ignoredStorageKeyCount: [...entryMap.keys()].filter(k => !recognized.includes(k)).length,
     sources: sourceReports,
     records,
     totals,
