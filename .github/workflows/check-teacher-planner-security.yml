@@ -39,3 +39,7 @@ jobs:
         run: node --test teacher-assistant-mvp/tests/lesson-plan-backup-validation.test.cjs
       - name: Test backup import preservation in Chromium
         run: node --test teacher-assistant-mvp/tests/lesson-plan-backup-validation.browser.test.cjs
+      - name: Run time-allocation validation tests
+        run: node --test teacher-assistant-mvp/tests/lesson-plan-time-allocation.test.cjs
+      - name: Test time allocation in Chromium
+        run: node --test teacher-assistant-mvp/tests/lesson-plan-time-allocation.browser.test.cjs
