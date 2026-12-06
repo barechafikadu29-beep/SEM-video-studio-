@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - sem-cloud-prototype-inline-handler-hardening-v2
+      - sem-backup-import-validation
     paths:
       - "test-online/SEM-Studio-Online/index.html"
       - "test-online/SEM-Studio-Online/tests/**"
+      - "test-online/SEM-Studio-Online/sync-backup-validator.js"
       - "teacher-assistant-mvp/index.html"
       - "teacher-assistant-mvp/tests/lesson-plan-id-security.browser.test.cjs"
       - ".github/workflows/check-cloud-prototype-security.yml"
@@ -14,9 +16,11 @@ on:
     branches:
       - sem-development
       - sem-fix-template-json-ci-tests
+      - sem-cloud-prototype-inline-handler-hardening-v2
     paths:
       - "test-online/SEM-Studio-Online/index.html"
       - "test-online/SEM-Studio-Online/tests/**"
+      - "test-online/SEM-Studio-Online/sync-backup-validator.js"
       - "teacher-assistant-mvp/index.html"
       - "teacher-assistant-mvp/tests/lesson-plan-id-security.browser.test.cjs"
       - ".github/workflows/check-cloud-prototype-security.yml"
@@ -38,5 +42,9 @@ jobs:
         run: node --test test-online/SEM-Studio-Online/tests/inline-handler-security.test.cjs
       - name: Test malicious IDs in cloud-prototype controls
         run: node --test test-online/SEM-Studio-Online/tests/inline-handler-security.browser.test.cjs
+      - name: Test backup validator
+        run: node --test test-online/SEM-Studio-Online/tests/backup-validator.test.cjs
+      - name: Test backup import preserves data on rejection
+        run: node --test test-online/SEM-Studio-Online/tests/backup-import.browser.test.cjs
       - name: Test malicious IDs in local lesson-planner controls
         run: node --test teacher-assistant-mvp/tests/lesson-plan-id-security.browser.test.cjs
