@@ -715,9 +715,8 @@ test('material backup storage failure preserves the previous package list in mem
     });
     const confirmation = await confirmPromise;
     assert.equal(confirmation.type(), 'confirm');
-    await confirmation.accept();
-
     const alertPromise = page.waitForEvent('dialog');
+    await confirmation.accept();
     const alert = await alertPromise;
     assert.match(alert.message(), /could not be saved.*previous package list has been retained in memory/i);
     await alert.accept();
