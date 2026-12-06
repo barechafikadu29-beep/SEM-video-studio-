@@ -1,6 +1,6 @@
 'use strict';
 
-const LIMITS = Object.freeze({ objectives: 50, activities: 100, assessments: 100, id: 128, text: 500, notes: 2000 });
+const LIMITS = Object.freeze({ objectives: 50, activities: 100, assessments: 100, notAssessed: 50, id: 128, text: 500, notes: 2000 });
 
 function fail(message) { throw new TypeError(message); }
 function isPlainObject(value) {
@@ -54,7 +54,7 @@ function validateRows(rows, kind, allowedFields, objectiveIds) {
 
 function validateObjectiveAlignment(value) {
   if (!isPlainObject(value)) fail('objectiveAlignment must be a plain object.');
-  exactKeys(value, ['version', 'objectives', 'activities', 'assessments', 'reviewNotes'], 'objectiveAlignment');
+  exactKeys(value, ['version', 'objectives', 'activities', 'assessments', 'notAssessed', 'reviewNotes'], 'objectiveAlignment');
   if (value.version !== 1) fail('Unsupported objectiveAlignment version.');
   if (!Array.isArray(value.objectives)) fail('objectives must be an array.');
   if (value.objectives.length > LIMITS.objectives) fail('objectives exceeds the limit of ' + LIMITS.objectives + '.');
@@ -70,8 +70,26 @@ function validateObjectiveAlignment(value) {
   });
   const activities = validateRows(value.activities, 'activities', ['id', 'title', 'objectiveIds'], objectiveIds);
   const assessments = validateRows(value.assessments, 'assessments', ['id', 'title', 'objectiveIds', 'evidenceType'], objectiveIds);
+  const assessedObjectiveIds = new Set();
+  assessments.forEach(row => row.objectiveIds.forEach(id => assessedObjectiveIds.add(id)));
+  const notAssessedRows = value.notAssessed === undefined ? [] : value.notAssessed;
+  if (!Array.isArray(notAssessedRows)) fail('notAssessed must be an array.');
+  if (notAssessedRows.length > LIMITS.notAssessed) fail('notAssessed exceeds the limit of ' + LIMITS.notAssessed + '.');
+  const intentionallyNotAssessed = [];
+  const explainedObjectiveIds = new Set();
+  notAssessedRows.forEach((row, index) => {
+    const label = 'notAssessed[' + index + ']';
+    if (!isPlainObject(row)) fail(label + ' must be a plain object.');
+    exactKeys(row, ['objectiveId', 'reason'], label);
+    const objectiveId = stableId(row.objectiveId, label + '.objectiveId');
+    if (!objectiveIds.has(objectiveId)) fail(label + ' references unknown objective: ' + objectiveId);
+    if (explainedObjectiveIds.has(objectiveId)) fail('notAssessed contains duplicate objective: ' + objectiveId);
+    if (assessedObjectiveIds.has(objectiveId)) fail(label + ' conflicts with linked assessment evidence for objective: ' + objectiveId);
+    explainedObjectiveIds.add(objectiveId);
+    intentionallyNotAssessed.push({ objectiveId, reason: boundedText(row.reason, label + '.reason', true, LIMITS.text) });
+  });
   const reviewNotes = value.reviewNotes === undefined ? '' : boundedText(value.reviewNotes, 'reviewNotes', false, LIMITS.notes);
-  return { version: 1, objectives, activities, assessments, reviewNotes };
+  return { version: 1, objectives, activities, assessments, notAssessed: intentionallyNotAssessed, reviewNotes };
 }
 
 const objectiveAlignmentApi = { validateObjectiveAlignment, LIMITS };
