@@ -16,7 +16,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: sem-migration-capture-${{ github.head_ref || github.ref_name }}
+  group: sem-migration-capture-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 jobs:
   test:
