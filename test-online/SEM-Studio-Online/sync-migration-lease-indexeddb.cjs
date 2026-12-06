@@ -12,7 +12,7 @@ const {
   checkFence
 } = require('./sync-migration-lease.cjs');
 
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const LEASE_STORE = 'migrationLeases';
 const STAGE_STORE = 'protectedStages';
 
@@ -60,8 +60,20 @@ function createIndexedDbMigrationLease(options = {}) {
         if (!db.objectStoreNames.contains(LEASE_STORE)) {
           db.createObjectStore(LEASE_STORE, { keyPath: 'accountId' });
         }
+        let stageStore;
         if (!db.objectStoreNames.contains(STAGE_STORE)) {
-          db.createObjectStore(STAGE_STORE, { keyPath: ['accountId', 'migrationId', 'stageId'] });
+          stageStore = db.createObjectStore(STAGE_STORE, {
+            keyPath: ['accountId', 'migrationId', 'stageId']
+          });
+        } else {
+          stageStore = request.transaction.objectStore(STAGE_STORE);
+        }
+        // Bound stage reads by both account and migration instead of scanning
+        // every account's protected-stage records and filtering in JavaScript.
+        if (!stageStore.indexNames.contains('byAccountMigration')) {
+          stageStore.createIndex('byAccountMigration', ['accountId', 'migrationId'], {
+            unique: false
+          });
         }
       };
       request.onblocked = () => {
@@ -223,11 +235,11 @@ function createIndexedDbMigrationLease(options = {}) {
     requiredText(accountId, 'accountId');
     requiredText(migrationId, 'migrationId');
     return transact([STAGE_STORE], 'readonly', (tx, setResult, fail) => {
-      const request = tx.objectStore(STAGE_STORE).getAll();
+      const request = tx.objectStore(STAGE_STORE)
+        .index('byAccountMigration')
+        .getAll([accountId, migrationId]);
       request.onerror = () => fail(request.error || new Error('Unable to read protected stages'));
-      request.onsuccess = () => setResult(request.result.filter(row =>
-        row.accountId === accountId && row.migrationId === migrationId
-      ));
+      request.onsuccess = () => setResult(request.result);
     });
   }
 
