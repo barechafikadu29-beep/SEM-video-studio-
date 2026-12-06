@@ -68,3 +68,11 @@ Idempotent event replays now re-check their verification evidence before returni
 Regression coverage includes oversized persisted identity fields, nested failure-metadata immutability and invalid evidence on duplicate events. CI run [47642449763](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47642449763) passed all **26 Node tests** on code commit `60395e00466602a22486a5485654014080a9e2ee`.
 
 This remains a pure isolated state machine. The hardening does not connect it to browser storage, sign-in, IndexedDB, the application sync path or Supabase.
+
+## Stage-to-identity validation hardening (2026-12-06)
+
+Persisted state validation now rejects identity fields that appear before their corresponding verified stage. Capture identity is forbidden before capture; archive identity is forbidden before archive verification; workspace identity is forbidden before workspace preparation; and completion-marker identity is forbidden until the state is completed. A completed state must contain a marker version, while every earlier stage must have a null marker version.
+
+The validator also rejects unknown top-level state fields and requires persisted failure metadata to identify the current retained stage. This prevents a malformed or forged persisted record from claiming future-stage progress or carrying a failure attributed to a different stage.
+
+Regression tests cover premature capture/archive/workspace/marker identities, missing completion marker, unknown state fields and mismatched failure-stage metadata. These are pure state-validation tests; they do not demonstrate durable storage or real adapter evidence.
