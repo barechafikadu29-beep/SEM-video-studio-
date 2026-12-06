@@ -141,3 +141,24 @@ The DOCX XML security review explicitly says the parser is development-only and 
 5. Keep DOCX parser research isolated and the upload feature disabled until its release gates pass.
 
 No PR was merged, retargeted or modified during this audit. No deployment, publishing, production database write or paid infrastructure action was performed.
+
+
+## Planner and cloud click-handler review — 2026-12-06
+
+### PR #4 local planner
+
+The current PR #4 branch removes dynamic inline JavaScript from saved-plan Open/Delete controls. It escapes displayed text and IDs, uses `data-action`/`data-id` attributes and delegated click handling. Remaining inline `onclick` attributes found in the inspected file are static page controls (New plan, Clear form, Import backup), not interpolated imported IDs. This is a meaningful XSS fix.
+
+The import path is still permissive: it parses the entire selected JSON file without a byte cap, accepts any non-array object as a plan record, does not enforce a versioned schema or field/type/length bounds, and merges arbitrary properties into local records. Therefore PR #4's renderer fix should not be described as complete backup-import hardening. Reconcile the stricter versioned validation and bounded/atomic local restore ideas from the existing `sem-teacher-planner-hardening` branch into this existing PR #4/#15 work; do not open a duplicate PR. PR #4's current head has no workflow run associated with it in the latest status snapshot.
+
+### PR #15 cloud prototype
+
+The PR #15 branch removes dynamic inline handlers from the cloud prototype's plan removal and approval-queue status controls. Its renderer escapes IDs into data attributes and a delegated listener accepts only the known remove action and the two allowed status values. A scan of the inspected branch file found no remaining inline `onclick` attributes. Its tests cover malicious imported IDs in local planner Open/Delete and cloud prototype Remove/Approve controls; the PR's dynamic-handler security workflow currently succeeds.
+
+The cloud prototype still uses `innerHTML` for several rendered lists. In the inspected paths, displayed data and data attributes are escaped and no dynamic inline handlers remain; this is not equivalent to proving every HTML sink safe under future changes. Keep the static/browser regression tests and expand them when new renderers/actions are added.
+
+The cloud prototype's “Approved” value remains a client-side status label, not an authenticated approval event. It does not prove reviewer identity, role authorization, immutable audit history or server-side enforcement. Do not present it as a production approval workflow.
+
+### Adoption recommendation
+
+Adopt PR #4/#15 as focused dynamic-handler security work only after the remaining import-validation gap is addressed and their branch dependencies are reconciled. Preserve the existing tests and add tests for malformed/oversized backups, duplicate/missing IDs, unsupported fields, atomic failure behavior and malicious metadata. Keep all data synthetic during tests. No PR was changed or merged during this review.
