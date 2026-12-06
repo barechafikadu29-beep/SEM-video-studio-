@@ -14,6 +14,7 @@ function exactKeys(value, allowed, label) {
   }
 }
 function boundedText(value, label, required = true, max = LIMITS.text) {
+  if (value === undefined || value === null) { if (required) fail(label + ' is required.'); return ''; }
   if (typeof value !== 'string') fail(label + ' must be text.');
   const text = value.trim();
   if (required && !text) fail(label + ' is required.');
