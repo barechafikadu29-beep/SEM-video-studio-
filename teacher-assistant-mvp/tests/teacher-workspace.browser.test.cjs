@@ -514,3 +514,97 @@ test('material backup rejects prototype-pollution keys before confirmation', asy
     assert.equal(await page.evaluate(() => localStorage.getItem('sem_material_packages_v1')), null);
   });
 });
+
+function validMaterialBackupPackage(id = 'valid-package') {
+  return {
+    id,
+    createdAt: '2026-12-06T10:00:00.000Z',
+    updatedAt: '2026-12-06T10:10:00.000Z',
+    reviewStatus: 'Draft',
+    source: {
+      title: 'Teacher science notes',
+      sourceType: 'Teacher-written notes',
+      sourceLanguage: 'English',
+      lessonLanguage: 'Afaan Oromoo',
+      grade: 'Grade 5',
+      subject: 'Science',
+      topic: 'Water cycle',
+      duration: 40,
+      sourceText: 'Water moves through evaporation, condensation and precipitation.'
+    },
+    outputs: {
+      keyIdeas: 'Water changes state.',
+      objectives: 'Explain the water cycle.',
+      vocabulary: '',
+      lessonFlow: '',
+      differentiation: '',
+      assessment: '',
+      mediaBrief: '',
+      reflection: ''
+    }
+  };
+}
+
+test('material backup rejects files larger than 2 MB without replacing saved packages', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/materials');
+    await page.evaluate(() => localStorage.setItem('sem_material_packages_v1', JSON.stringify([
+      { id: 'keep-after-large-file', source: { title: 'Existing', sourceText: 'Keep.' }, outputs: {} }
+    ])));
+    const alertPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'oversized.json',
+      mimeType: 'application/json',
+      buffer: Buffer.alloc(2 * 1024 * 1024 + 1, 32)
+    });
+    const alert = await alertPromise;
+    assert.match(alert.message(), /too large.*2 MB/i);
+    await alert.accept();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
+    assert.equal(saved[0].id, 'keep-after-large-file');
+  });
+});
+
+test('material backup rejects duplicate package IDs before asking to replace saved data', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/materials');
+    const duplicate = validMaterialBackupPackage('duplicate-id');
+    const backup = { format: 'sem-material-packages', version: 1, packages: [duplicate, { ...duplicate }] };
+    const alertPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'duplicate-ids.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup))
+    });
+    const alert = await alertPromise;
+    assert.match(alert.message(), /duplicate identifiers/i);
+    await alert.accept();
+    assert.equal(await page.evaluate(() => localStorage.getItem('sem_material_packages_v1')), null);
+  });
+});
+
+test('material backup rejects malformed source metadata before changing local packages', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/materials');
+    await page.evaluate(() => localStorage.setItem('sem_material_packages_v1', JSON.stringify([
+      { id: 'preserve-malformed', source: { title: 'Existing', sourceText: 'Keep.' }, outputs: {} }
+    ])));
+    const invalid = validMaterialBackupPackage('bad-source');
+    invalid.source.title = 42;
+    const backup = { format: 'sem-material-packages', version: 1, packages: [invalid] };
+    const alertPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'malformed-source.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup))
+    });
+    const alert = await alertPromise;
+    assert.match(alert.message(), /source field is invalid or too long: title/i);
+    await alert.accept();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
+    assert.equal(saved[0].id, 'preserve-malformed');
+  });
+});
