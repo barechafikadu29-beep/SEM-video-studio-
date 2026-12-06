@@ -13,8 +13,9 @@ test('browser loads validator before planner code', () => {
   assert.ok(planner > script);
 });
 test('editing preserves validated objective alignment', () => {
-  assert.match(html, /existing\?\.objectiveAlignment!==undefined/);
-  assert.match(html, /p\.objectiveAlignment=SemObjectiveAlignment\.validateObjectiveAlignment\(existing\.objectiveAlignment\)/);
+  assert.match(html, /function writeForm\(p\).*alignmentNotAssessed/s);
+  assert.match(html, /function alignmentFromForm\(\).*SemObjectiveAlignment\.validateObjectiveAlignment/s);
+  assert.match(html, /const alignment=alignmentFromForm\(\);if\(alignment\)p\.objectiveAlignment=alignment/);
 });
 test('backup import allowlists and validates optional objective alignment before confirmation', () => {
   assert.match(html, /'objectiveAlignment'/);
