@@ -1,0 +1,125 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { indexedDB } = require('fake-indexeddb');
+const {
+  createIndexedDbMigrationLease,
+  LEASE_STORE,
+  STAGE_STORE
+} = require('../test-online/SEM-Studio-Online/sync-migration-lease-indexeddb.cjs');
+
+let sequence = 0;
+function setup(start = 10000) {
+  let now = start;
+  const dbName = 'sem-migration-lease-unit-' + (++sequence);
+  const adapter = createIndexedDbMigrationLease({
+    indexedDB,
+    dbName,
+    now: () => now
+  });
+  return {
+    adapter,
+    dbName,
+    setNow(value) { now = value; }
+  };
+}
+
+test('two concurrent IndexedDB acquisitions serialize and exactly one tab wins', async () => {
+  const a = setup();
+  const b = createIndexedDbMigrationLease({
+    indexedDB,
+    dbName: a.dbName,
+    now: () => 10000
+  });
+  const [one, two] = await Promise.all([
+    a.adapter.acquire({ accountId: 'A', migrationId: 'migration-1', holderId: 'tab-1', durationMs: 30000 }),
+    b.acquire({ accountId: 'A', migrationId: 'migration-2', holderId: 'tab-2', durationMs: 30000 })
+  ]);
+  assert.deepEqual([one.status, two.status].sort(), ['acquired', 'busy']);
+  a.adapter.close();
+  b.close();
+});
+
+test('lease is isolated by account and same-account migration IDs are mutually exclusive', async () => {
+  const a = setup();
+  const first = await a.adapter.acquire({ accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 30000 });
+  const otherAccount = await a.adapter.acquire({ accountId: 'B', migrationId: 'm2', holderId: 'tab-2', durationMs: 30000 });
+  const competing = await a.adapter.acquire({ accountId: 'A', migrationId: 'm3', holderId: 'tab-3', durationMs: 30000 });
+  assert.equal(first.status, 'acquired');
+  assert.equal(otherAccount.status, 'acquired');
+  assert.equal(competing.status, 'busy');
+  a.adapter.close();
+});
+
+test('expired lease takeover increments the fence and blocks stale protected writes', async () => {
+  const a = setup(1000);
+  const first = await a.adapter.acquire({ accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 1000 });
+  a.setNow(2000);
+  const second = await a.adapter.acquire({ accountId: 'A', migrationId: 'm2', holderId: 'tab-2', durationMs: 5000 });
+  assert.equal(second.record.fence, first.record.fence + 1);
+
+  const stale = await a.adapter.commitProtectedStage(
+    { accountId: 'A', migrationId: 'm1', holderId: 'tab-1', fence: first.record.fence },
+    { accountId: 'A', migrationId: 'm1', stageId: 'captured', value: 'stale' }
+  );
+  const current = await a.adapter.commitProtectedStage(
+    { accountId: 'A', migrationId: 'm2', holderId: 'tab-2', fence: second.record.fence },
+    { accountId: 'A', migrationId: 'm2', stageId: 'captured', value: 'current' }
+  );
+  assert.deepEqual(stale, { committed: false, status: 'stale_lease' });
+  assert.equal(current.committed, true);
+  const rows = await a.adapter.readProtectedStages('A', 'm2');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].value, 'current');
+  a.adapter.close();
+});
+
+test('transaction abort rejects instead of reporting a protected stage commit', async () => {
+  const a = setup();
+  const lease = await a.adapter.acquire({ accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 30000 });
+  await assert.rejects(a.adapter.commitProtectedStage(
+    { accountId: 'A', migrationId: 'm1', holderId: 'tab-1', fence: lease.record.fence },
+    { accountId: 'A', migrationId: 'm1', stageId: 'bad-clone', value: () => 'not cloneable' }
+  ));
+  assert.deepEqual(await a.adapter.readProtectedStages('A', 'm1'), []);
+  a.adapter.close();
+});
+
+test('malformed proof and mismatched stage identity fail closed', async () => {
+  const a = setup();
+  await assert.rejects(a.adapter.commitProtectedStage(
+    { accountId: 'A', migrationId: 'm1', holderId: 'tab-1', fence: 1 },
+    { accountId: 'B', migrationId: 'm1', stageId: 'wrong-account' }
+  ));
+  await assert.rejects(a.adapter.acquire({
+    accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 500
+  }));
+  a.adapter.close();
+});
+
+test('adapter reports unavailable IndexedDB and supports explicit close', async () => {
+  assert.throws(() => createIndexedDbMigrationLease({ indexedDB: null }), /unavailable/);
+  const a = setup();
+  a.adapter.close();
+  await assert.rejects(a.adapter.acquire({
+    accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 1000
+  }), /closed/);
+});
+
+test('adapter creates only its isolated lease and protected-stage stores', async () => {
+  const a = setup();
+  await a.adapter.acquire({ accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 30000 });
+  const request = indexedDB.open(a.dbName);
+  const names = await new Promise((resolve, reject) => {
+    request.onsuccess = () => {
+      const db = request.result;
+      const result = Array.from(db.objectStoreNames).sort();
+      db.close();
+      resolve(result);
+    };
+    request.onerror = () => reject(request.error);
+  });
+  assert.deepEqual(names, [LEASE_STORE, STAGE_STORE].sort());
+  a.adapter.close();
+});
