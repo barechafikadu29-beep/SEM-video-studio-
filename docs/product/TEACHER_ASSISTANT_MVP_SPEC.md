@@ -355,3 +355,26 @@ The owner and language leads must set numerical pass thresholds after inspecting
 - Keep source and translated versions linked; do not silently replace reviewed translations.
 - If a change causes regression in one language, disable that affected capability or revert to the last reviewed version while retaining manual editing.
 - Store only the minimum prompt/output data needed for quality review, with approved retention and access controls.
+
+### 4.3.2 Objective-alignment acceptance scenarios
+
+These are proposed acceptance tests for implementation; they do not claim the feature already exists.
+
+| ID | Scenario | Expected behavior |
+|---|---|---|
+| ALIGN-001 | Objective linked to an activity and formative check | Both links are visible and teacher-editable |
+| ALIGN-002 | Objective has no learning activity | Show a clear missing-learning-opportunity warning |
+| ALIGN-003 | Objective has an activity but no formative check | Show a separate missing-check warning |
+| ALIGN-004 | Assessment item has no objective link | Flag it; never silently assign an objective |
+| ALIGN-005 | One activity or check supports multiple objectives | Preserve each teacher-confirmed link |
+| ALIGN-006 | Objective wording changes after linking | Mark dependent content for review; do not silently assert continued alignment |
+| ALIGN-007 | Teacher marks an objective intentionally not assessed | Preserve the teacher's note; do not claim achievement |
+| ALIGN-008 | Objective with linked content is removed | Explain affected links and request a teacher decision |
+| ALIGN-009 | Alignment is saved, exported and imported | Preserve stable IDs and valid links without duplication |
+| ALIGN-010 | Imported alignment has duplicate or dangling IDs | Reject or quarantine before changing saved lesson data |
+| ALIGN-011 | Objective and assessment use Afaan Oromoo or Amharic | Preserve meaning, script, numerals and teacher wording; no silent translation |
+| ALIGN-012 | No learner evidence has been entered | Show planned checks only; no mastery or progress claims |
+
+Implementation evidence should include unit tests for link integrity and invalidation, browser tests for editing and backup round-trips, accessibility checks for warnings, and separate human-reviewed language results for English, Afaan Oromoo and Amharic.
+
+The system must distinguish planned evidence from observed evidence. A lesson plan describes intended learning opportunities and checks; it is not evidence that learners achieved the objective. These checks must not introduce mandatory pedagogy, learner diagnoses, automatic high-stakes grading or numeric teacher/learner ratings.
