@@ -204,3 +204,20 @@ A focused review of `activateUserStorage()`, `startAuth()`, and `loadCloud()` in
 The current unclaimed-legacy prompt also moves an unclaimed source into an account-specific archive and removes the global legacy key when the user declines import. That archive must be inventoried as a separate source, and its key suffix must remain an unverified local association rather than proof of account ownership.
 
 These are preview-order and preservation requirements only. This document does not authorize changes to sign-in, startup, legacy claiming, or cloud reconciliation.
+
+
+## Implementation status update (2026-12-06)
+
+The first isolated implementation is now present:
+
+- \`test-online/SEM-Studio-Online/sync-migration-preview.cjs\` — pure preview function with no browser storage, IndexedDB, authentication, Supabase, or network dependencies.
+- \`teacher-assistant-mvp/sem-sync-migration-preview.test.cjs\` — 26 deterministic unit tests.
+- \`.github/workflows/check-sem-migration-preview.yml\` — dedicated Node 22 workflow.
+
+The preview reports recognized global, account-scoped, owner-marker, and archived workspace keys; unrecognized key count without exposing their values; collection/record validation; missing, null, and empty required fields; legacy/malformed IDs; exact duplicate IDs and case-insensitive UUID collisions; optional cloud snapshot matches; and a read-only side-effect declaration.
+
+Latest verified implementation commit: \`b9199aa83f8b079b8c92c130075e917b9d6a1442\`.
+
+Dedicated workflow run [47618881909](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47618881909) completed successfully: **26 tests passed, 0 failed**.
+
+This is a pure-module unit-test milestone only. The preview is not wired into the app UI and has not inspected any actual user's browser storage or live cloud data. The browser-level non-mutation harness, app integration review, and any migration execution remain future work. No records were read from a user's device, copied, migrated, deleted, or changed. PR #30 remains Draft and unmerged.
