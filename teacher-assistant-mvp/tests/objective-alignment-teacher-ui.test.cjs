@@ -1,0 +1,74 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const SemObjectiveAlignment = require('../objective-alignment-validator');
+
+function buildAlignment(values, editing = null, plans = []) {
+  const start = html.indexOf('function alignmentFromForm()');
+  const end = html.indexOf('\nfunction readForm()', start);
+  assert.ok(start >= 0 && end > start, 'alignment builder must be present');
+  const source = html.slice(start, end);
+  const get = id => ({ value: values[id] || '' });
+  return new Function('SemObjectiveAlignment', '$', 'editing', 'plans', source + '; return alignmentFromForm;')(
+    SemObjectiveAlignment, get, editing, plans
+  )();
+}
+
+test('teacher-facing fields build a validated objective, activity and evidence graph', () => {
+  const result = buildAlignment({
+    alignmentObjectives: 'Compare two fractions\nExplain the comparison',
+    alignmentActivities: 'Fraction strips | 1,2\nPair discussion | 2',
+    alignmentAssessments: 'Explain which is larger | oral explanation | 1,2',
+    alignmentNotes: 'Review learner explanations'
+  });
+  assert.equal(result.objectives.length, 2);
+  assert.equal(result.activities[0].objectiveIds.length, 2);
+  assert.deepEqual(result.activities[1].objectiveIds, [result.objectives[1].id]);
+  assert.deepEqual(result.assessments[0].objectiveIds, result.objectives.map(x => x.id));
+  assert.equal(result.reviewNotes, 'Review learner explanations');
+});
+
+test('multilingual objective text is preserved exactly', () => {
+  const text = 'Barattoonni walbira qabanii haa ibsan — የውሃ ዑደት';
+  const result = buildAlignment({ alignmentObjectives: text });
+  assert.equal(result.objectives[0].text, text);
+});
+
+test('invalid objective references and malformed lines fail before save', () => {
+  assert.throws(() => buildAlignment({
+    alignmentObjectives: 'One objective',
+    alignmentActivities: 'Group work | 2'
+  }), /not in the objective list/);
+  assert.throws(() => buildAlignment({
+    alignmentObjectives: 'One objective',
+    alignmentActivities: 'Malformed activity row'
+  }), /must be:/);
+  assert.throws(() => buildAlignment({
+    alignmentObjectives: 'One objective',
+    alignmentAssessments: 'Exit ticket | 1'
+  }), /must be:/);
+});
+
+test('editing preserves stable IDs when labels remain unchanged', () => {
+  const previous = { id: 'lesson-1', objectiveAlignment: {
+    version: 1,
+    objectives: [{ id: 'objective-stable', text: 'Compare fractions' }],
+    activities: [{ id: 'activity-stable', title: 'Use fraction strips', objectiveIds: ['objective-stable'] }],
+    assessments: [{ id: 'evidence-stable', title: 'Explain comparison', evidenceType: 'oral', objectiveIds: ['objective-stable'] }]
+  }};
+  const result = buildAlignment({
+    alignmentObjectives: 'Compare fractions',
+    alignmentActivities: 'Use fraction strips | 1',
+    alignmentAssessments: 'Explain comparison | oral | 1'
+  }, 'lesson-1', [previous]);
+  assert.equal(result.objectives[0].id, 'objective-stable');
+  assert.equal(result.activities[0].id, 'activity-stable');
+  assert.equal(result.assessments[0].id, 'evidence-stable');
+});
+
+test('empty optional alignment fields do not create alignment metadata', () => {
+  assert.equal(buildAlignment({}), null);
+});

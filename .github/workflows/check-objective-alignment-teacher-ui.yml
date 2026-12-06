@@ -1,0 +1,24 @@
+name: Check Teacher Assistant objective alignment UI
+
+on:
+  pull_request:
+    branches:
+      - sem-objective-alignment-backup-integration
+      - sem-objective-alignment-teacher-ui
+  push:
+    branches:
+      - sem-objective-alignment-teacher-ui
+
+permissions:
+  contents: read
+
+jobs:
+  objective-alignment-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test teacher-facing objective alignment editor
+        run: node --test teacher-assistant-mvp/tests/objective-alignment-teacher-ui.test.cjs
