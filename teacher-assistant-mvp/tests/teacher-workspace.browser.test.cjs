@@ -683,6 +683,52 @@ test('a confirmed empty material backup intentionally clears the local package l
 });
 
 
+
+test('material backup storage failure preserves the previous package list in memory and on disk', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    const existing = validMaterialBackupPackage('keep-on-quota-error');
+    existing.source.title = 'Existing teacher material';
+    await page.addInitScript((packageRecord) => {
+      localStorage.setItem('sem_material_packages_v1', JSON.stringify([packageRecord]));
+    }, existing);
+    await page.goto(origin + '/materials');
+
+    await page.evaluate(() => {
+      const originalSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'sem_material_packages_v1') {
+          throw new DOMException('Simulated storage quota exceeded', 'QuotaExceededError');
+        }
+        return originalSetItem.call(this, key, value);
+      };
+    });
+
+    const replacement = validMaterialBackupPackage('replacement-package');
+    replacement.source.title = 'Replacement that must not be saved';
+    const backup = { format: 'sem-material-packages', version: 1, packages: [replacement] };
+    const confirmPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'quota-failure.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup))
+    });
+    const confirmation = await confirmPromise;
+    assert.equal(confirmation.type(), 'confirm');
+    await confirmation.accept();
+
+    const alertPromise = page.waitForEvent('dialog');
+    const alert = await alertPromise;
+    assert.match(alert.message(), /could not be saved.*previous package list has been retained in memory/i);
+    await alert.accept();
+
+    assert.equal(await page.locator('#count').textContent(), '1 saved');
+    assert.match(await page.locator('#savedList').textContent(), /Existing teacher material/);
+    assert.doesNotMatch(await page.locator('#savedList').textContent(), /Replacement that must not be saved/);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1'))[0].id), 'keep-on-quota-error');
+  });
+});
+
 test('material backup enforces the 1,000-package limit before asking to replace saved data', async () => {
   await withBrowser(async (browser, origin) => {
     const page = await browser.newPage();
