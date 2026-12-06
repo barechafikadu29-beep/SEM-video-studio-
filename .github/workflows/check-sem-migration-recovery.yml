@@ -14,13 +14,6 @@ on:
       - 'test-online/SEM-Studio-Online/sync-migration-lease.cjs'
       - 'teacher-assistant-mvp/sem-sync-migration-lease.test.cjs'
       - '.github/workflows/check-sem-migration-recovery.yml'
-      - 'test-online/SEM-Studio-Online/sync-migration-lease-indexeddb.cjs'
-      - 'teacher-assistant-mvp/sem-sync-migration-lease-indexeddb.test.cjs'
-      - 'browser-tests/migration-lease-indexeddb.spec.cjs'
-      - 'browser-tests/index.html'
-      - 'browser-tests/playwright.config.cjs'
-      - 'browser-tests/server.cjs'
-      - '.github/workflows/check-sem-migration-lease-indexeddb.yml'
   workflow_dispatch:
 
 permissions:
