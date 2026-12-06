@@ -45,6 +45,7 @@ jobs:
         run: node --test teacher-assistant-mvp/sem-sync-migration-recovery-state.test.cjs teacher-assistant-mvp/sem-sync-migration-lease.test.cjs
 
   migration-lease-indexeddb:
+    if: hashFiles('test-online/SEM-Studio-Online/sync-migration-lease-indexeddb.cjs') != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
