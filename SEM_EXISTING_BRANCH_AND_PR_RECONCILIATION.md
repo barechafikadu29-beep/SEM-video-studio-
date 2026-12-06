@@ -1,0 +1,81 @@
+# SEM Existing Branch and Pull Request Reconciliation
+
+**Review date:** 2026-12-06  
+**Purpose:** identify existing parallel implementation work, avoid duplicate changes, and establish a safe integration order.  
+**Scope:** GitHub default branch, open pull requests and selected branch contents. This is a source-control review, not a deployment or live database audit.
+
+## Current repository reality
+
+The default branch `main` remains a small baseline:
+- `README.md`
+- `SEM-Studio-Online.zip`
+- `SEM-Video-Studio-Starter.zip`
+- `SEM_SYNC_OUTBOX_RISK_REGISTER.md`
+- `teacher-assistant-mvp/index.html` (local-only lesson planner)
+
+The broader teacher-template, DOCX parsing, cloud sync and security work is distributed across open draft pull requests and their feature branches. These are not part of `main` and must not be described as released or deployed.
+
+## Relevant open pull requests
+
+| PR | Workstream | Verified scope / contribution | Integration note |
+|---|---|---|---|
+| #2 | MVP foundation | Product README, requirements, architecture, privacy/QA docs, template builder and DOCX parsing work | Broad candidate foundation; still draft and not merged. Review its code and tests as a coherent slice before selecting a canonical app base. |
+| #4 | Local planner XSS | Replaces dynamic inline handlers in the local lesson planner with escaped data attributes and delegated clicks | Direct overlap with `sem-teacher-planner-hardening`. Do not open a duplicate PR. Compare and consolidate the stronger import validation with this existing fix. |
+| #15 | Dynamic-handler security | Cloud-prototype and local-planner delegated handlers, browser regression tests and a focused CI workflow | Existing browser-test work should be preferred over duplicating the same XSS tests. It targets feature branches, not a production release. |
+| #16–17 | Teacher templates | Template backup/portability, review and release checklist | Keep aligned with the parser and template-builder work in #2. |
+| #18 | Repository overview | Restores a project-level README | Reconcile with the more complete product README in #2; avoid competing root README versions. |
+| #20 | Sync merge characterization | Synthetic tests for existing merge behavior | Required evidence before selecting a sync policy. |
+| #21 | Supabase baseline | Read-only baseline recovery and migration evidence | Treat as historical/read-only evidence; independently re-check the live project before relying on it. |
+| #22 | Legacy workspace consent | Account-scoped browser storage and explicit consent/archive behavior, with synthetic account-switch tests | Directly addresses the localStorage cross-account adoption risk found in the ZIP. Open draft; not released. |
+| #24–26 | Conflict/outbox foundations | Conflict decision core, outbox core, server-authoritative sync contract and rollout gates | Keep as isolated prototypes until disposable database tests and RLS verification pass. |
+| #27 | Schema mapping | Recovered migration and documented table/RLS mapping, plus recommended revision/tombstone/receipt design | Mapping says existing policies are user-scoped; no live verification was performed in this review. It is not an additive migration or production change. |
+| #28 | Outbox immutability | Deeply immutable operation snapshots | Dependency for reliable outbox behavior; still draft. |
+| #29 | Sync coalescing | Queues a second sync pass when edits occur during an active request; synthetic tests cover latest snapshot, failure and account switch | Addresses the dropped-overlapping-save risk. It does not provide conflict-safe offline sync or deletion tombstones. |
+| #30 | Durable IndexedDB outbox | Account-scoped durable outbox prototype and tests | Keep draft and unmerged. Do not merge or connect to production without separate approval and all release gates. |
+
+Other open work includes identity/access-control architecture (#13), sync recovery plan (#14), notification centre (#12) and tutor marketplace (#10). These remain planning or isolated work and should not outrank core teacher workflow, privacy, template import, account isolation and recovery.
+
+## Branch relationships and integration order
+
+The cloud-prototype branches form a dependency chain:
+1. #20 characterizes current merge behavior.
+2. #22 adds explicit legacy import consent and account-scoped local browser storage.
+3. #29 adds sync coalescing on top of #22.
+4. #24/#25/#26/#28 build conflict/outbox/server-contract components in dependent branches.
+5. #30 adds the durable IndexedDB outbox on the deeper outbox branch.
+
+The template/document branches are another workstream:
+1. #2 introduces the MVP foundation and document/template work.
+2. #16/#17 add template portability and release/QA work.
+3. #11 supports test extraction for the template JSON parser.
+4. #15 includes browser tests for dynamic-handler safety.
+
+Review dependencies in order. Do not cherry-pick a downstream branch into `main` without its prerequisite commits and tests.
+
+## Findings from the ZIP review and their existing fixes
+
+- The root `SEM-Studio-Online.zip` contains an older cloud prototype with a global localStorage key and a destructive backup import. PR #22 contains a consent-based account-storage migration safeguard; PR #29 includes that branch and improves sync coalescing. The current root ZIP itself is unchanged and does not contain those fixes.
+- The ZIP's plan and approval list actions used dynamic inline handlers. PR #15 changes the working `test-online/SEM-Studio-Online/index.html` branch source and adds static/browser tests. The root ZIP remains unchanged.
+- The local lesson planner on `main` has the same imported-ID inline-handler risk. PR #4 addresses it; PR #15 also adds a browser regression test for the local planner.
+- The separate `sem-teacher-planner-hardening` branch adds stricter versioned backup validation and atomic local persistence on top of a similar renderer fix. It is not a replacement for PR #4/#15 and should not become a duplicate PR. Reconcile its import-validation ideas into the existing planner security work after review.
+
+## Supabase evidence boundary
+
+PR #27's schema mapping branch includes a recovered historical migration with four user-owned tables and RLS policies, and its document records a read-only baseline from 2026-12-04. That is stronger evidence than the ZIP alone, but this review did not connect to or query the live Supabase project. Confirm current live schema, grants, policies, Auth settings and storage configuration in a separate read-only audit before declaring account isolation verified.
+
+The current schema mapping also documents important limits: no revision columns, no consistent updated_at fields, no deletion tombstones, and per-user policies rather than future school/workspace membership. Therefore the existence of RLS policies does not make the present direct-upsert sync protocol conflict-safe or ready for multi-school use.
+
+## Recommended canonicalization decision
+
+Do not choose the ZIP, the local planner, or one cloud branch as the production source of truth yet.
+
+Use `mvp-foundation-2026-12-03` as the leading candidate for a consolidated teacher-workspace foundation because it contains requirements, security/QA documentation, template-builder and DOCX parser work. It is still an open draft branch; review its actual runtime, parser security, tests and integration boundaries before adoption.
+
+Keep `main` as the stable baseline while:
+1. reviewing #2's template/document workflow and tests;
+2. consolidating #4 and #15 security fixes without duplication;
+3. validating #22/#29 account-scoped migration and sync coalescing;
+4. reconciling #21/#27 Supabase evidence with the live project in read-only mode;
+5. keeping #24–30 sync components isolated until database-level tests pass.
+
+No PR was merged, closed, retargeted or modified during this review. No production deployment, live database write or publishing action was performed.
