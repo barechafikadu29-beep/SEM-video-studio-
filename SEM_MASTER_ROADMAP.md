@@ -175,3 +175,15 @@ No current branch is approved as the production source of truth. `sem-developmen
 - The UI explicitly supports TXT, Markdown and CSV in-browser only (1 MB limit); DOCX remains a separate parser pilot and is not enabled in the UI. PDF, XLSX, PPTX, ODT, RTF, HTML, OCR and exact-layout export are planned, not implemented.
 - Static inspection passed JavaScript syntax, no inline event-handler attributes, no `innerHTML` assignment, text-only rendering, 1 MB size cap and no network fetch in the builder script. The 21 Playwright tests were inspected but not executed in this review.
 - Keep the builder local-only and use synthetic/non-confidential data until account/workspace isolation and server-side storage are ready.
+
+
+### Latest PR and CI snapshot — 2026-12-06
+
+- PRs #4, #15, #16, #17, #22, #27, #29 and #30 were re-fetched; all remain open, draft and unmerged.
+- PR #15 dynamic-handler security check: success.
+- PR #16 DOCX parser runtime, template builder and template-builder browser checks: all success.
+- PR #22 legacy workspace consent check: success.
+- PR #29 legacy-consent and sync-coalescing checks: both success.
+- PR #30 current head `9082cf8b2f6c16fec5a4c3309edba4e9927c9d22`: all seven workflows succeeded (migration preview, session fence, conflict resolution, outbox core, browser safety, disposable PostgreSQL sync contract and durable IndexedDB outbox).
+- PR #4 and #27 have no workflow runs associated with their current heads.
+- A successful workflow validates only its own test scope; it does not authorize merging, deployment or production use. PR #30 remains unmerged and is not to be merged without explicit approval.
