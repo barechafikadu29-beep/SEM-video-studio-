@@ -158,7 +158,7 @@ Do not deploy this prototype or enter real school, teacher or learner data until
 
 ### Canonical foundation decision
 
-No current branch is approved as the production source of truth. Review `mvp-foundation-2026-12-03` as the leading teacher-workspace foundation candidate, while preserving `main` as the stable baseline. Consolidate security and account-isolation fixes into existing PR work rather than creating duplicate branches or parallel PRs.
+No current branch is approved as the production source of truth. `sem-development` is the richest existing working line for teacher templates and DOCX parser research, but it is 368 commits ahead and 7 behind `main` (diverged); do not merge it wholesale. PR #16 adds the actual template builder on that line, while PR #21/#27 add recovered Supabase schema evidence and mapping. PR #2 is a separate documentation baseline from `main`, not the source of the template builder. Preserve `main` as the stable baseline, review selected work in small slices, and consolidate security/account-isolation fixes into existing PR work rather than creating duplicate branches.
 
 
 ### Focused verification of existing mitigation branches
@@ -167,3 +167,11 @@ No current branch is approved as the production source of truth. Review `mvp-fou
 - PR #29 sync-coalescing function: 3/3 synthetic scenarios passed in this review.
 - These checks exercised the actual extracted branch functions but are not full CI/browser runs and do not verify live Supabase authorization.
 - PR #29 remains a reliability improvement only; it does not solve revision conflicts, offline durability, tombstone deletion or server-authoritative sync.
+
+
+### Template-builder prototype review
+
+- The cumulative `sem-sync-schema-mapping-review` branch contains `teacher-assistant-mvp/template-builder.html` and a Playwright suite with 21 named scenarios.
+- The UI explicitly supports TXT, Markdown and CSV in-browser only (1 MB limit); DOCX remains a separate parser pilot and is not enabled in the UI. PDF, XLSX, PPTX, ODT, RTF, HTML, OCR and exact-layout export are planned, not implemented.
+- Static inspection passed JavaScript syntax, no inline event-handler attributes, no `innerHTML` assignment, text-only rendering, 1 MB size cap and no network fetch in the builder script. The 21 Playwright tests were inspected but not executed in this review.
+- Keep the builder local-only and use synthetic/non-confidential data until account/workspace isolation and server-side storage are ready.
