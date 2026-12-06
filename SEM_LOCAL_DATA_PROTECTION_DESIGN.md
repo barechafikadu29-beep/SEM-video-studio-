@@ -217,3 +217,29 @@ The report classifies new record candidates, already-present records/tombstones/
 The report contains identifiers and category/status labels only; it does not return record payloads. It explicitly reports preview-only status, no writes, no network requests, no pending-operation dispatch, and zero automatically resolved conflicts. Inputs are not intentionally mutated. The test suite covers account mismatch, incomplete/malformed snapshots, duplicates, operation-ID collisions, tombstone protections, record conflicts, deterministic ordering, and payload omission.
 
 This remains an isolated pure function. It does not read IndexedDB itself, establish that the supplied destination snapshot is truly complete or current, authenticate the user, authorize a restore, write records, replay operations, contact Supabase, or integrate with the SEM application. A caller must obtain a consistent local snapshot safely; a future restore writer remains out of scope and requires separate design and release approval.
+
+## 14. Read-only IndexedDB recovery snapshot implementation
+
+The isolated workspace adapter now exposes `readSnapshot(accountId)` for the conflict-preview caller. It reads the `records`, `tombstones`, and `operations` object stores in one IndexedDB **read-only transaction**, then validates and returns a versioned snapshot with:
+
+- `accountPartition`: the requested local partition label (not authentication or authorization).
+- `snapshotVersion: sem-workspace-indexeddb-v1`.
+- `capturedAt`: the adapter's capture timestamp.
+- `complete: true`, only after all three store reads and validations succeed.
+- Account-scoped `records`, `tombstones`, and `pendingOperations`, deterministically sorted.
+
+The reader fails closed when it encounters a row whose account partition is missing, malformed, or padded; malformed row metadata; unsupported record types; invalid IDs, revisions, or timestamps; duplicate identities; a record/tombstone overlap; duplicate operation IDs; or a pending delete without its matching tombstone. Rows belonging to other valid account partitions are omitted from the returned snapshot.
+
+For pending operations, the returned recovery view strips delivery lease fields and normalizes the operation state to `pending`. These transformations apply only to cloned return values: the reader does not rewrite stored rows or clear their original in-flight lease metadata. The adapter integration test verifies that the stored lease remains unchanged after snapshot creation.
+
+The conflict-preview integration test now consumes the adapter's actual `readSnapshot()` output, including its capture timestamp. The latest verified branch commit is `f8b82bac3893cfa5133818f341f0867ce7850a49`; all five pull-request workflows passed for that exact commit, including the IndexedDB/browser workflow.
+
+### Remaining verification and limits
+
+- A dedicated real-browser test that writes from another tab while `readSnapshot()` is running is still pending. The single read-only transaction is the intended consistency boundary, but the specific cross-tab snapshot scenario must be tested before claiming it has been demonstrated.
+- This is still an isolated adapter API. It is not wired into the current SEM application, live Supabase, a download flow, or any restore writer.
+- The snapshot is a local recovery view, not proof of account identity, server authority, backup durability, or cryptographic integrity.
+- Lease metadata is omitted from the returned snapshot; the source IndexedDB operation rows are not modified.
+- No credentials scanning, encryption, checksum/authenticity, cloud backup, restore, or automatic replay is provided by this reader or the conflict preview.
+
+The next safe milestone is the dedicated browser-level concurrent-tab snapshot test, followed by documenting the observed result. Any write-capable restore or production integration remains subject to separate review and explicit authorization.
