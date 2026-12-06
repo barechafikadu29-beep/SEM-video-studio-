@@ -104,7 +104,7 @@ test('real Chromium preview does not access browser storage or network globals',
     });
 
     assert.equal(result.report.previewOnly, true);
-    assert.equal(result.report.migrationReadiness, 'review_required');
+    assert.equal(result.report.migrationReadiness, 'blocked');
     assert.deepEqual(result.guard, {
       localStorageReads: 0,
       indexedDBReads: 0,
