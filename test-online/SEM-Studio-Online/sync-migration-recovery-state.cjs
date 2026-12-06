@@ -69,6 +69,15 @@ function validateMigrationState(state) {
   if (!isObject(state) || state.version !== 1 || !STAGES.includes(state.stage)) {
     throw new TypeError('Invalid migration recovery state');
   }
+  const stateFields = [
+    'version', 'accountId', 'migrationId', 'stage',
+    'captureId', 'archiveKey', 'workspaceKey', 'markerVersion', 'lastFailure'
+  ];
+  const actualFields = Object.keys(state).sort();
+  if (actualFields.length !== stateFields.length ||
+      actualFields.some((field, index) => field !== stateFields.slice().sort()[index])) {
+    throw new TypeError('Invalid migration recovery state fields');
+  }
   requireText(state.accountId, 'persisted accountId');
   requireText(state.migrationId, 'persisted migrationId');
   const nullableText = ['captureId', 'archiveKey', 'workspaceKey', 'markerVersion'];
@@ -80,15 +89,21 @@ function validateMigrationState(state) {
        Object.keys(state.lastFailure).length !== 2 ||
        !FAILURE_CODES.has(state.lastFailure.code) ||
        typeof state.lastFailure.atStage !== 'string' ||
-       !STAGES.includes(state.lastFailure.atStage))) {
+       state.lastFailure.atStage !== state.stage)) {
     throw new TypeError('Invalid migration recovery state');
   }
   const index = STAGES.indexOf(state.stage);
   if (index >= 1 && !state.captureId) throw new TypeError('Captured state requires captureId');
   if (index >= 2 && !state.archiveKey) throw new TypeError('Archived state requires archiveKey');
   if (index >= 3 && !state.workspaceKey) throw new TypeError('Prepared state requires workspaceKey');
-  if (index >= 4 && !state.markerVersion && state.stage === 'completed') {
+  if (index < 1 && state.captureId !== null) throw new TypeError('Unstarted state cannot contain captureId');
+  if (index < 2 && state.archiveKey !== null) throw new TypeError('Unarchived state cannot contain archiveKey');
+  if (index < 3 && state.workspaceKey !== null) throw new TypeError('Unprepared state cannot contain workspaceKey');
+  if (state.stage === 'completed' && !state.markerVersion) {
     throw new TypeError('Completed state requires markerVersion');
+  }
+  if (state.stage !== 'completed' && state.markerVersion !== null) {
+    throw new TypeError('Incomplete state cannot contain markerVersion');
   }
   const normalized = { ...state };
   if (state.lastFailure !== null) {

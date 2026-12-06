@@ -213,6 +213,46 @@ test('validated failure metadata is copied and deeply frozen', () => {
   assert.equal(Object.isFrozen(resumed.lastFailure), true);
 });
 
+
+test('persisted identities cannot appear before their verified migration stage', () => {
+  const initial = createMigrationState({ accountId, migrationId });
+  const captured = toCaptured();
+  const archived = toArchived();
+  const prepared = toPrepared();
+  const verified = toVerified();
+  const completed = advanceMigrationState(verified, event('COMPLETION_MARKED', {
+    markerVersion: 'marker-v1', markerWritten: true
+  }));
+  const invalidStates = [
+    { ...initial, captureId: 'premature-capture' },
+    { ...initial, archiveKey: 'premature-archive' },
+    { ...captured, archiveKey: 'premature-archive' },
+    { ...captured, workspaceKey: 'premature-workspace' },
+    { ...archived, workspaceKey: 'premature-workspace' },
+    { ...prepared, markerVersion: 'premature-marker' },
+    { ...verified, markerVersion: 'premature-marker' },
+    { ...completed, markerVersion: null }
+  ];
+  for (const invalid of invalidStates) {
+    assert.throws(() => resumeMigrationState(invalid, accountId));
+  }
+});
+
+test('persisted state rejects unknown fields and failure stage mismatches', () => {
+  const captured = toCaptured();
+  assert.throws(() => resumeMigrationState({
+    ...captured, unrecognizedAuthority: true
+  }, accountId));
+  const failed = advanceMigrationState(captured, event('STEP_FAILED', {
+    code: 'interrupted'
+  }));
+  const forgedFailure = {
+    ...failed,
+    lastFailure: { code: 'interrupted', atStage: 'completed' }
+  };
+  assert.throws(() => resumeMigrationState(forgedFailure, accountId));
+});
+
 test('idempotent replays must still carry valid verification evidence', () => {
   const captured = toCaptured();
   assert.throws(() => advanceMigrationState(captured, event('CAPTURE_VERIFIED', {
