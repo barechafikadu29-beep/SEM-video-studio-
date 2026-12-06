@@ -47,31 +47,31 @@ const tests = [
    const rows=JSON.parse(app.store.get('sem_teacher_plans_mvp_v1'));
    assert.deepEqual(rows.map(x=>x.id),['keep','same','add']);
    assert.equal(rows[1].title,'New title'); assert.equal(rows[0].title,'Keep me');
-   assert.equal(app.sandbox.plans.length,3);
+   assert.equal(vm.runInContext('plans.length', app.sandbox),3);
  }],
  ['cancel leaves stored and in-memory plans unchanged', async()=>{
    const app=makeApp([plan('keep','Keep')],{confirmResult:false});
    const before=app.store.get('sem_teacher_plans_mvp_v1');
    await app.fire({size:100,text:async()=>backup([plan('new','New')])});
    assert.equal(app.store.get('sem_teacher_plans_mvp_v1'),before);
-   assert.equal(app.sandbox.plans.length,1); assert.equal(app.alerts.length,0);
+   assert.equal(vm.runInContext('plans.length', app.sandbox),1); assert.equal(app.alerts.length,0);
  }],
  ['oversized file is rejected before reading', async()=>{
    const app=makeApp([plan('keep','Keep')]); let read=false;
    await app.fire({size:2*1024*1024+1,text:async()=>{read=true;return backup([])}});
-   assert.equal(read,false); assert.equal(app.sandbox.plans.length,1);
+   assert.equal(read,false); assert.equal(vm.runInContext('plans.length', app.sandbox),1);
    assert.match(app.alerts[0],/larger than 2 MB/);
  }],
  ['invalid JSON preserves existing plans', async()=>{
    const app=makeApp([plan('keep','Keep')]); const before=app.store.get('sem_teacher_plans_mvp_v1');
    await app.fire({size:20,text:async()=>'not json'});
    assert.equal(app.store.get('sem_teacher_plans_mvp_v1'),before);
-   assert.equal(app.sandbox.plans.length,1); assert.match(app.alerts[0],/JSON|Unexpected|position/i);
+   assert.equal(vm.runInContext('plans.length', app.sandbox),1); assert.match(app.alerts[0],/JSON|Unexpected|position/i);
  }],
  ['storage failure leaves in-memory plans unchanged', async()=>{
    const app=makeApp([plan('keep','Keep')],{failStorage:true});
    await app.fire({size:100,text:async()=>backup([plan('new','New')])});
-   assert.equal(app.sandbox.plans.length,1); assert.equal(app.sandbox.plans[0].id,'keep');
+   assert.equal(vm.runInContext('plans.length', app.sandbox),1); assert.equal(vm.runInContext('plans[0].id', app.sandbox),'keep');
    assert.match(app.alerts[0],/QuotaExceededError/);
  }],
  ['merged collection above 1,000 is rejected without saving', async()=>{
@@ -79,14 +79,14 @@ const tests = [
    const app=makeApp(existing); const before=app.store.get('sem_teacher_plans_mvp_v1');
    await app.fire({size:100,text:async()=>backup([plan('new','New')])});
    assert.equal(app.store.get('sem_teacher_plans_mvp_v1'),before);
-   assert.equal(app.sandbox.plans.length,1000);
+   assert.equal(vm.runInContext('plans.length', app.sandbox),1000);
    assert.match(app.alerts[0],/exceed 1,000/);
  }],
  ['duplicate imported IDs are rejected without saving', async()=>{
    const app=makeApp([plan('keep','Keep')]); const before=app.store.get('sem_teacher_plans_mvp_v1');
    await app.fire({size:100,text:async()=>backup([plan('dup','A'),plan('dup','B')])});
    assert.equal(app.store.get('sem_teacher_plans_mvp_v1'),before);
-   assert.equal(app.sandbox.plans.length,1);
+   assert.equal(vm.runInContext('plans.length', app.sandbox),1);
    assert.match(app.alerts[0],/Duplicate plan ID/);
  }]
 ];
