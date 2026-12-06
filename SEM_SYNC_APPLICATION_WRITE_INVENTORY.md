@@ -93,3 +93,14 @@ The detailed lifecycle and storage decision are now recorded in [SEM_OFFLINE_DEL
 The existing adapter's delete persistence test proves only that a queued delete operation survives close/reopen. It does not prove that the application hides the record after reload, blocks stale remote rows, or retains a tombstone after acknowledgement. Those remain unimplemented acceptance gates.
 
 **Next implementation boundary:** prototype the shared IndexedDB workspace/tombstone/outbox transaction in isolation, with upgrade-from-version-1, crash/reload, quota/abort, account-partition and anti-resurrection tests. Do not change the active app writers or connect a sender to Supabase during this work.
+
+
+## 9. Shared-workspace prototype and cross-browser verification update (2026-12-06)
+
+The isolated shared IndexedDB workspace/tombstone/outbox prototype described in `SEM_OFFLINE_DELETE_RECOVERY_DESIGN.md` has now been implemented far enough to expose atomic local delete, durable tombstone, pending delete operation, and a read-only recovery snapshot. The snapshot reads records, tombstones, and operations in one readonly transaction. A two-tab browser test races 40 deletes against a recovery snapshot and rejects partial per-record states.
+
+The Playwright workflow completed **81 passed** across Chromium, Firefox, and WebKit on commit `847f356e9c1c4f36bc49a4856c7581508f5df8bc`; the new cross-tab snapshot test passed in each engine. All five PR workflows passed on that exact commit.
+
+This closes the earlier prototype-only task to demonstrate a shared local transaction and cross-tab snapshot test for the tested scenarios. It does **not** close application integration, localStorage migration, deterministic legacy-ID mapping, quota/crash recovery, revision-aware cloud reconciliation, or server receipt integration.
+
+**Next safe work:** specify and test a deterministic migration preview for existing localStorage rows and legacy IDs, without moving or rewriting user data. The preview must report duplicate/colliding IDs, malformed rows, account ownership ambiguity, and cloud/local matches; it must not make changes or call Supabase.
