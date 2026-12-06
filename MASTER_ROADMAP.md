@@ -100,6 +100,15 @@ This is not automatically an official EMIS replacement. Confirm applicable Ethio
 
 This is a target design, not a claim that all components exist.
 
+### Proposed architecture decision records
+
+These are proposals for owner/security review, not approved production policy:
+
+- [ADR 0001 — Tenant identity and authorization](docs/adr/0001-tenant-identity-and-authorization.md)
+- [ADR 0002 — Offline workspace and synchronization boundaries](docs/adr/0002-offline-workspace-and-sync-boundaries.md)
+- [ADR 0003 — Media generation and human approval lifecycle](docs/adr/0003-media-generation-and-approval-lifecycle.md)
+
+
 | Layer | Responsibility | Boundary |
 |---|---|---|
 | Web/PWA client | Teacher, school, learner and parent interfaces | Browser data is untrusted |
