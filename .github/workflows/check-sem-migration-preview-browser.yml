@@ -13,8 +13,10 @@ on:
     paths:
       - 'test-online/SEM-Studio-Online/sync-migration-preview.cjs'
       - 'test-online/SEM-Studio-Online/sync-migration-capture.cjs'
+      - 'test-online/SEM-Studio-Online/sync-migration-archive.cjs'
       - 'teacher-assistant-mvp/sem-sync-migration-preview.browser.test.cjs'
       - 'teacher-assistant-mvp/sem-sync-migration-capture.browser.test.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-archive.browser.test.cjs'
       - '.github/workflows/check-sem-migration-preview-browser.yml'
   workflow_dispatch:
 
