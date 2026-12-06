@@ -76,6 +76,18 @@ test('allows legacy records without IDs so the importer can assign fresh local I
   assert.equal(Object.hasOwn(result.episodes[0], 'id'), false);
 });
 
+test('rejects records with more than 100 top-level fields', () => {
+  const input = valid();
+  for (let i = 0; i < 101; i += 1) input.episodes[0]['extension' + i] = i;
+  assert.throws(() => validateBackup(input), /too many fields/);
+});
+
+test('accepts a record at the 100-field boundary', () => {
+  const input = valid();
+  for (let i = 0; i < 93; i += 1) input.episodes[0]['extension' + i] = i;
+  assert.equal(Object.keys(validateBackup(input).episodes[0]).length, 100);
+});
+
 test('rejects oversized collections', () => {
   const input = valid();
   input.media = Array.from({ length: 5001 }, (_, i) => ({ id: 'm' + i, title: 'Media ' + i }));
