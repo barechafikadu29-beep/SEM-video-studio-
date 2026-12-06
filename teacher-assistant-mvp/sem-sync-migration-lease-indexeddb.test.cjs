@@ -76,6 +76,39 @@ test('expired lease takeover increments the fence and blocks stale protected wri
   a.adapter.close();
 });
 
+
+test('protected-stage reads use the compound account and migration index', async () => {
+  const a = setup(1000);
+  const firstA = await a.adapter.acquire({
+    accountId: 'A', migrationId: 'm1', holderId: 'a-tab-1', durationMs: 1000
+  });
+  await a.adapter.commitProtectedStage(
+    { accountId: 'A', migrationId: 'm1', holderId: 'a-tab-1', fence: firstA.record.fence },
+    { accountId: 'A', migrationId: 'm1', stageId: 'stage-a1', value: 'A/m1' }
+  );
+
+  a.setNow(2000);
+  const secondA = await a.adapter.acquire({
+    accountId: 'A', migrationId: 'm2', holderId: 'a-tab-2', durationMs: 5000
+  });
+  await a.adapter.commitProtectedStage(
+    { accountId: 'A', migrationId: 'm2', holderId: 'a-tab-2', fence: secondA.record.fence },
+    { accountId: 'A', migrationId: 'm2', stageId: 'stage-a2', value: 'A/m2' }
+  );
+  const firstB = await a.adapter.acquire({
+    accountId: 'B', migrationId: 'm1', holderId: 'b-tab-1', durationMs: 5000
+  });
+  await a.adapter.commitProtectedStage(
+    { accountId: 'B', migrationId: 'm1', holderId: 'b-tab-1', fence: firstB.record.fence },
+    { accountId: 'B', migrationId: 'm1', stageId: 'stage-b1', value: 'B/m1' }
+  );
+
+  assert.deepEqual((await a.adapter.readProtectedStages('A', 'm1')).map(row => row.value), ['A/m1']);
+  assert.deepEqual((await a.adapter.readProtectedStages('A', 'm2')).map(row => row.value), ['A/m2']);
+  assert.deepEqual((await a.adapter.readProtectedStages('B', 'm1')).map(row => row.value), ['B/m1']);
+  a.adapter.close();
+});
+
 test('transaction abort rejects instead of reporting a protected stage commit', async () => {
   const a = setup();
   const lease = await a.adapter.acquire({ accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 30000 });
@@ -112,16 +145,21 @@ test('adapter creates only its isolated lease and protected-stage stores', async
   const a = setup();
   await a.adapter.acquire({ accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 30000 });
   const request = indexedDB.open(a.dbName);
-  const names = await new Promise((resolve, reject) => {
+  const schema = await new Promise((resolve, reject) => {
     request.onsuccess = () => {
       const db = request.result;
-      const result = Array.from(db.objectStoreNames).sort();
+      const result = {
+        stores: Array.from(db.objectStoreNames).sort(),
+        stageIndexes: Array.from(db.transaction(STAGE_STORE, 'readonly')
+          .objectStore(STAGE_STORE).indexNames).sort()
+      };
       db.close();
       resolve(result);
     };
     request.onerror = () => reject(request.error);
   });
-  assert.deepEqual(names, [LEASE_STORE, STAGE_STORE].sort());
+  assert.deepEqual(schema.stores, [LEASE_STORE, STAGE_STORE].sort());
+  assert.deepEqual(schema.stageIndexes, ['byAccountMigration']);
   a.adapter.close();
 });
 
