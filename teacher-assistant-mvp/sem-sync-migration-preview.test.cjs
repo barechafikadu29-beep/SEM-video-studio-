@@ -208,3 +208,24 @@ test('numeric IDs are malformed rather than treated as missing', () => {
   const report = run([entry(KEYS.global, data)]);
   assert.equal(report.records[0].idType, 'malformed');
 });
+
+
+test('invalid active account context is rejected rather than coerced', () => {
+  assert.throws(() => run([], { activeAccountId: { toString: () => 'account-A' } }), /non-empty string/);
+  assert.throws(() => run([], { activeAccountId: '   ' }), /non-empty string/);
+});
+
+test('unrecognized localStorage keys are counted but their values are not exposed', () => {
+  const report = run([
+    entry(KEYS.global),
+    { key: 'unrelated.application.secret', value: 'private-value' }
+  ]);
+  assert.equal(report.ignoredStorageKeyCount, 1);
+  assert.equal(JSON.stringify(report).includes('private-value'), false);
+});
+
+test('malformed archive key blocks ownership classification', () => {
+  const report = run([entry(KEYS.archivePrefix)]);
+  assert.equal(report.sources[0].ownership.kind, 'ownership_ambiguous');
+  assert.equal(report.migrationReadiness, 'blocked');
+});
