@@ -164,3 +164,20 @@ test('teacher template builder confirms a teacher-defined format, saves a plan a
     assert.match(await page.locator('#planStatus').textContent(), /Saved plan opened/);
   });
 });
+
+
+test('lesson planner exposes save feedback to assistive technology and visible keyboard focus', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/planner');
+    assert.equal(await page.locator('#count').getAttribute('aria-live'), 'polite');
+    assert.equal(await page.locator('#savedList').getAttribute('aria-live'), 'polite');
+    assert.equal(await page.locator('#savedList').getAttribute('role'), 'region');
+    assert.equal(await page.locator('#savedList').getAttribute('aria-label'), 'Saved lesson plans');
+
+    await page.keyboard.press('Tab');
+    const firstControl = page.locator(':focus');
+    assert.equal(await firstControl.evaluate(el => el.matches(':focus-visible')), true);
+    assert.notEqual(await firstControl.evaluate(el => getComputedStyle(el).outlineStyle), 'none');
+  });
+});
