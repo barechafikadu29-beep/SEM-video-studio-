@@ -444,3 +444,69 @@ test('material workspace requires source permission and safely renders hostile s
     assert.equal(await page.evaluate(() => window.__semSourceInjected || 0), 0);
   });
 });
+
+
+test('material backup import validates and restores multilingual packages without changing source text', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    page.on('dialog', dialog => dialog.accept());
+    await page.goto(origin + '/materials');
+    const backup = { format: 'sem-material-packages', version: 1, packages: [{
+      id: 'backup-package-1', createdAt: '2026-12-06T10:00:00.000Z', updatedAt: '2026-12-06T10:10:00.000Z', reviewStatus: 'Draft',
+      source: { title: 'Afaan Oromoo source', sourceType: 'Teacher-written notes', sourceLanguage: 'Afaan Oromoo', lessonLanguage: 'Multiple languages / mixed', grade: 'Grade 4', subject: 'Science', topic: 'Water', duration: 40, sourceText: 'Bishaan marsaa qaba. ውሃ ዑደት አለው።' },
+      outputs: { keyIdeas: '', objectives: 'Explain the water cycle.', vocabulary: '', lessonFlow: '', differentiation: '', assessment: '', mediaBrief: 'Create a labelled visual.', reflection: '' }
+    }] };
+    await page.evaluate(() => localStorage.setItem('sem_material_packages_v1', JSON.stringify([])));
+    await page.locator('#importFile').setInputFiles({ name: 'sem-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
+    assert.equal(stored.length, 1);
+    assert.equal(stored[0].source.sourceText, 'Bishaan marsaa qaba. ውሃ ዑደት አለው።');
+    assert.equal(stored[0].source.sourceLanguage, 'Afaan Oromoo');
+    assert.equal(stored[0].source.lessonLanguage, 'Multiple languages / mixed');
+    assert.equal(stored[0].outputs.objectives, 'Explain the water cycle.');
+    assert.match(await page.locator('#savedList').innerText(), /Afaan Oromoo source/);
+  });
+});
+
+test('invalid material backup is rejected and leaves existing packages unchanged', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/materials');
+    await page.evaluate(() => localStorage.setItem('sem_material_packages_v1', JSON.stringify([{ id: 'keep-me', source: { title: 'Existing safe package', sourceText: 'Keep this.' }, outputs: {} }])));
+    const invalid = { format: 'sem-material-packages', version: 1, packages: [{ id: 'duplicate', createdAt: '2026-12-06T10:00:00Z', updatedAt: '2026-12-06T10:00:00Z', reviewStatus: 'Draft', source: {}, outputs: {} }] };
+    let message = '';
+    page.once('dialog', async dialog => { message = dialog.message(); await dialog.accept(); });
+    await page.locator('#importFile').setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(invalid)) });
+    assert.match(message, /source has an unsupported structure/);
+    const after = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
+    assert.equal(after[0].id, 'keep-me');
+  });
+});
+
+test('cancelled material backup replacement preserves the current package list', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/materials');
+    const existing = [{ id: 'current-package', source: { title: 'Current', sourceText: 'Current source' }, outputs: {} }];
+    await page.evaluate(value => localStorage.setItem('sem_material_packages_v1', JSON.stringify(value)), existing);
+    const backup = { format: 'sem-material-packages', version: 1, packages: [] };
+    page.once('dialog', async dialog => dialog.dismiss());
+    await page.locator('#importFile').setInputFiles({ name: 'empty-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+    const after = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
+    assert.equal(after[0].id, 'current-package');
+  });
+});
+
+test('material backup rejects prototype-pollution keys before confirmation', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/materials');
+    const malicious = '{"format":"sem-material-packages","version":1,"packages":[],"__proto__":{"polluted":true}}';
+    let message = '';
+    page.once('dialog', async dialog => { message = dialog.message(); await dialog.accept(); });
+    await page.locator('#importFile').setInputFiles({ name: 'hostile.json', mimeType: 'application/json', buffer: Buffer.from(malicious) });
+    assert.match(message, /prohibited object key/);
+    assert.equal(await page.evaluate(() => ({}).polluted || false), false);
+    assert.equal(await page.evaluate(() => localStorage.getItem('sem_material_packages_v1')), null);
+  });
+});
