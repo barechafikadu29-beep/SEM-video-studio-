@@ -5,12 +5,23 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const appDir = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(appDir, 'index.html'), 'utf8');
+const validator = fs.readFileSync(path.join(appDir, 'sync-backup-validator.js'), 'utf8');
 
 test('malicious imported IDs cannot execute when plan and approval controls are clicked', async () => {
   const server = http.createServer((req, res) => {
-    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    res.end(html);
+    if (req.url === '/sync-backup-validator.js') {
+      res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8' });
+      res.end(validator);
+      return;
+    }
+    if (req.url === '/' || req.url.startsWith('/?')) {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(html);
+      return;
+    }
+    res.writeHead(404).end('Not found');
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
