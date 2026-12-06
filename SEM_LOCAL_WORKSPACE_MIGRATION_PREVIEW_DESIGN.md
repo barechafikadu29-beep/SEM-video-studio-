@@ -273,3 +273,24 @@ The helper:
 The capture must be called before `activateUserStorage()` and before `loadCloud()` if a future integration is approved. The current sign-in flow is intentionally unchanged; this prototype is not wired into the app. The caller must pass the returned entries to the existing pure `previewWorkspaceMigration()` function and stop for human review whenever capture status is not `captured`.
 
 The existing unit and Chromium browser tests cover stable reads, changed values, key-set changes, read failures, interface validation, recognized-key filtering, and zero writes. The capture remains an isolated prototype and is not wired into sign-in. Passing these tests demonstrates the helper's tested behavior only; it does not establish atomicity, production integration, account authorization, or migration safety.
+
+
+## 14. Copy-only legacy archive verification prototype (2026-12-06)
+
+Added `test-online/SEM-Studio-Online/sync-migration-archive.cjs` and `teacher-assistant-mvp/sem-sync-migration-archive.test.cjs`.
+
+The helper accepts an injected Storage-like object and a caller-supplied archive key under `semStudioV1:legacyArchive:`. It:
+
+- Reads the exact raw global legacy value without parsing it.
+- Refuses an archive key that already contains different bytes.
+- Copies the raw value only when the archive key is absent.
+- Reads the archive back and compares it exactly with the original source.
+- Re-reads the source and fails closed if it changed during the copy.
+- Returns sanitized status values; it does not return or log source contents.
+- Never removes the source, writes an owner marker, changes account ownership, activates storage, opens IndexedDB, calls Supabase, or performs network work.
+
+The dedicated migration-preview unit workflow now runs the archive tests alongside the existing preview and capture suites. The archive tests cover exact raw-value preservation, malformed input bytes, quota/write failure, archive conflict, idempotent existing copies, read-back mismatch, concurrent source change, missing source, invalid archive targets, sanitized storage errors, archive read failure, and source recheck failure.
+
+**Limits:** localStorage does not provide a multi-key transaction or compare-and-set primitive. A matching read-back plus a second source read is a conservative copy check, not an atomic snapshot, durable backup guarantee, or proof against all cross-tab interleavings, browser eviction, device loss, or abrupt power failure. The helper is intentionally copy-only; it does not implement the later account-scoped workspace write, completion marker, source deletion, rollback, or recovery journal. No source cleanup may be inferred from an `archive_copy_verified` result.
+
+The helper remains disconnected from `index.html`, sign-in, startup, legacy-claim prompts, account assignment, and cloud reconciliation. Synthetic Storage-like tests only; no user's browser storage was read or changed. Any later integration requires a separate reviewed state machine and explicit authorization.
