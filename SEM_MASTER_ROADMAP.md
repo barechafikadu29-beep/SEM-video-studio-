@@ -159,3 +159,11 @@ Do not deploy this prototype or enter real school, teacher or learner data until
 ### Canonical foundation decision
 
 No current branch is approved as the production source of truth. Review `mvp-foundation-2026-12-03` as the leading teacher-workspace foundation candidate, while preserving `main` as the stable baseline. Consolidate security and account-isolation fixes into existing PR work rather than creating duplicate branches or parallel PRs.
+
+
+### Focused verification of existing mitigation branches
+
+- PR #22 account-scoped storage helper: 6/6 synthetic scenarios passed in this review.
+- PR #29 sync-coalescing function: 3/3 synthetic scenarios passed in this review.
+- These checks exercised the actual extracted branch functions but are not full CI/browser runs and do not verify live Supabase authorization.
+- PR #29 remains a reliability improvement only; it does not solve revision conflicts, offline durability, tombstone deletion or server-authoritative sync.
