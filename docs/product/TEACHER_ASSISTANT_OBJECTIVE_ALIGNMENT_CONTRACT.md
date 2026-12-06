@@ -1,6 +1,6 @@
 # Teacher Assistant objective-alignment implementation contract
 
-Status: **Proposed / not implemented**  
+Status: **Prototype implementation in Draft PRs #51 and #53–#56; not production-ready**  
 Scope: local-first Teacher Assistant lesson planner; no learner records, cloud persistence or automatic grading.
 
 ## 1. Purpose
@@ -24,6 +24,9 @@ Add an optional `objectiveAlignment` property to a lesson-plan record:
     "assessments": [
       { "id": "assess-1", "title": "Explain which fraction is larger", "objectiveIds": ["obj-1"], "evidenceType": "explanation" }
     ],
+    "notAssessed": [
+      { "objectiveId": "obj-1", "reason": "This lesson introduces the concept; evidence will be gathered next lesson." }
+    ],
     "reviewNotes": "Teacher-authored note"
   }
 }
@@ -34,6 +37,9 @@ Rules:
 - Every activity/assessment link must reference an objective in the same plan.
 - An activity may link to multiple objectives; an objective may link to multiple activities and assessments.
 - Text is teacher-editable and bounded (maximum 500 characters per title/text; maximum 50 objectives, 100 activities and 100 assessments per plan).
+- `notAssessed` is optional for compatibility; when present it is an array of at most 50 `{ objectiveId, reason }` records. Each objective ID must exist in the same plan, and each reason is required and limited to 500 characters.
+- An objective cannot simultaneously have linked assessment evidence and be marked intentionally not assessed in the same lesson. Correct the conflict rather than silently choosing one state.
+- Older v1 objects without `notAssessed` remain valid and normalize to an empty list.
 - `version` is required and currently equals 1. Unknown future versions must be rejected with a clear message, not guessed.
 - The structure is optional. Existing plans and legacy backups without it remain valid and unchanged.
 - Preserve unknown legacy plan fields only where the existing backup contract permits them; do not weaken that contract for this feature.
@@ -58,12 +64,12 @@ Validate the complete alignment object before mutating in-memory plans or localS
 - Collection type and size limits enforced.
 - Every row is a plain object with only documented fields.
 - IDs are non-empty, bounded and unique within each collection.
-- Text and evidence type are bounded strings; required labels are non-empty.
+- Text, evidence type and intentional non-assessment reasons are bounded strings; required labels/reasons are non-empty.
 - Every reference points to an objective ID in the same plan; dangling references reject the entire import.
 - Duplicate links are rejected or normalized deterministically before save; preferred behavior is reject with an actionable error.
 - Missing `objectiveAlignment` means legacy plan; do not synthesize misleading data.
 - A failed import must leave the current plans, UI count and localStorage byte-for-byte unchanged.
-- Valid export/import round-trip preserves IDs, link relationships, notes and version.
+- Valid export/import round-trip preserves IDs, link relationships, intentional non-assessment reasons, notes and version.
 
 ## 5. Acceptance tests
 
@@ -76,7 +82,9 @@ Validate the complete alignment object before mutating in-memory plans or localS
 6. Reject dangling objective references in both activities and assessments.
 7. Enforce per-collection limits and text limits.
 8. Accept a legacy plan without the optional property.
-9. Preserve teacher-authored “intentionally not assessed” note without converting it to a mastery result.
+9. Preserve a teacher-authored reason for an intentionally unassessed objective without converting it to a mastery result.
+10. Reject an intentional-gap record with a missing/oversized reason, unknown/duplicate objective reference, unsupported fields, or a conflict with linked assessment evidence.
+11. Accept older v1 alignment objects that omit `notAssessed`.
 
 ### Browser tests
 1. Add, edit and remove objectives and verify stable link updates.
