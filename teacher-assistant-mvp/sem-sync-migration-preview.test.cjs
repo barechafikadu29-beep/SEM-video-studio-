@@ -175,7 +175,9 @@ test('rejects cycles, symbol keys, undefined and non-finite values in inputs', (
   symbol[Symbol('private')] = true;
   assert.throws(() => run([symbol]), /symbol keys/);
   assert.throws(() => run([{ key: KEYS.global, value: undefined }]), /undefined/);
-  assert.throws(() => run([{ key: KEYS.global, value: JSON.stringify({ episodes: [NaN], plans: [], media: [] }) }]), /non-finite/);
+  assert.throws(() => run([], {
+    cloudSnapshot: { sem_scripts: [{ id: uuidA, unsafe: NaN }], sem_content_plans: [], sem_media_assets: [] }
+  }), /non-finite/);
 });
 
 test('empty input produces a safe preview-only report with no migration authorization', () => {
