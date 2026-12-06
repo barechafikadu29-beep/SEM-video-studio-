@@ -57,21 +57,20 @@ function captureWorkspaceStorage(storage, options = {}) {
   if (!Number.isSafeInteger(maxKeys) || maxKeys < 1) {
     throw new TypeError('maxKeys must be a positive safe integer');
   }
-  if (!storage || typeof storage.key !== 'function' ||
-      typeof storage.getItem !== 'function' ||
-      !Number.isSafeInteger(storage.length)) {
-    return {
-      status: 'capture_failed',
-      consistency: 'not_established',
-      entries: [],
-      changedKeys: [],
-      errorCode: 'invalid_storage_interface',
-      previewOnly: true,
-      writesPerformed: false
-    };
-  }
-
   try {
+    if (!storage || typeof storage.key !== 'function' ||
+        typeof storage.getItem !== 'function' ||
+        !Number.isSafeInteger(storage.length)) {
+      return {
+        status: 'capture_failed',
+        consistency: 'not_established',
+        entries: [],
+        changedKeys: [],
+        errorCode: 'invalid_storage_interface',
+        previewOnly: true,
+        writesPerformed: false
+      };
+    }
     const first = readPass(storage, maxKeys);
     const second = readPass(storage, maxKeys);
     if (!samePass(first, second)) {
