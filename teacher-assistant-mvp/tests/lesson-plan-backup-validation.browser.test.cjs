@@ -44,6 +44,28 @@ test('invalid backup import leaves saved plans unchanged; valid legacy backup im
     assert.ok(dialogs.some(message => message.includes('Duplicate lesson-plan IDs')));
     assert.equal(dialogs.some(message => message.startsWith('Merge ')), false);
 
+    const storageFailurePlan = [{ title: 'Storage failure plan', objectives: 'This must not be saved' }];
+    await page.evaluate(() => {
+      window.__nativeSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (key === 'sem_teacher_plans_mvp_v1') throw new DOMException('Storage quota exceeded', 'QuotaExceededError');
+        return window.__nativeSetItem.call(this, key, value);
+      };
+    });
+    await page.locator('#importFile').setInputFiles({
+      name: 'storage-failure.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(storageFailurePlan))
+    });
+    const afterStorageFailure = await page.evaluate(() => ({
+      stored: localStorage.getItem('sem_teacher_plans_mvp_v1'),
+      count: document.getElementById('count').textContent
+    }));
+    assert.equal(afterStorageFailure.stored, before);
+    assert.equal(afterStorageFailure.count, '1 saved');
+    assert.ok(dialogs.some(message => message.includes('Storage quota exceeded')));
+    await page.evaluate(() => { Storage.prototype.setItem = window.__nativeSetItem; });
+
     const legacy = [{ title: 'Imported legacy plan', objectives: 'Learners explain the idea' }];
     await page.locator('#importFile').setInputFiles({
       name: 'legacy-backup.json',
