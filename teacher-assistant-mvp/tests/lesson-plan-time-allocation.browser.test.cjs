@@ -54,6 +54,9 @@ test('lesson plan rejects mismatched activity minutes and saves a matching alloc
     assert.equal(saved.length, 1);
     assert.equal(saved[0].timeAllocation, 'Opening: 5\nModeling: 10\nGuided practice: 15\nAssessment: 10');
 
+    // Start a distinct plan; otherwise the editor correctly updates the existing plan.
+    await page.getByRole('button', { name: 'New plan' }).click();
+
     // Time allocation is optional; an empty allocation should remain valid.
     await page.locator('#title').fill('Quick review lesson');
     await page.locator('#objectives').fill('Learners recall key ideas.');
