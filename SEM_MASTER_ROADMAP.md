@@ -1,0 +1,104 @@
+# Smart Education Media (SEM) — Master Roadmap
+
+**Updated:** 2026-12-06  
+**Roadmap status:** Working master plan; implementation status is evidence-based  
+**Current documentation branch:** `sem-teacher-workspace-architecture`
+
+## Product north star
+
+SEM is a multilingual education-support and media platform for teachers, schools, learners and families. Its first responsibility is to help teachers plan, teach, assess, reflect, communicate and develop professionally. Its media capabilities transform authorized learning materials into accessible, engaging formats while preserving source provenance and requiring human review before distribution.
+
+SEM supports English, Afaan Oromoo, Amharic and Tigrigna. It should respect local curriculum, culture, language, available resources and each teacher's professional judgment. AI assists; educators remain accountable decision-makers.
+
+## Operating principles
+
+- Teacher-first, human-controlled workflows.
+- Evidence-aware educational guidance and clear source provenance.
+- Privacy, child protection and tenant isolation by design.
+- Multilingual quality validated by educators and fluent speakers.
+- Free/open-source options preferred where quality, privacy and sustainability permit.
+- Modular architecture, versioned contracts, tests and reversible changes.
+- Human approval for consequential decisions and external publishing.
+- Distinguish prototype, tested, integrated, production-ready and deployed states.
+
+## Master workstreams
+
+| ID | Workstream | Priority | Verified position | Next milestone |
+|---|---|---|---|---|
+| WS-01 | Core platform and architecture | Critical | Teacher workspace architecture proposal committed on isolated branch | Audit app packages, identity, data model and module boundaries |
+| WS-02 | Teacher workspace and teaching assistant | Critical | Local lesson planner exists; current-state audit documents local-only behavior and import/rendering risks | Harden backup import/render boundary, then build dashboard and class context |
+| WS-03 | AI media and video production | High | Product requirements and workflow concepts exist in prior planning; current integration not verified by this audit | Define provider-neutral media job contract, source rights and review pipeline |
+| WS-04 | Multilingual platform | High | Planner exposes four language choices; no localized interface or validated generation found in inspected planner | Define locale model, terminology glossary and human evaluation sets |
+| WS-05 | School administration and assessment | High | Broad requirements known; implementation not verified in inspected planner | Inventory actual school/assessment modules and role boundaries |
+| WS-06 | Security, privacy and child protection | Critical | Sync/migration safety prototype and risk documentation exist; planner has local import hardening need | Threat model and authorization inventory across app packages |
+| WS-07 | Testing, documentation and release readiness | Critical | PR #30 CI has previously passed seven workflows at a recorded head; current PR head must be rechecked before relying on that result | Establish test matrix and release gates per module |
+| WS-08 | Curriculum intelligence | Medium | Requirement only | Model curriculum jurisdiction, academic year, competency mappings and source licensing |
+| WS-09 | Learning analytics | Medium | Requirement only | Begin with teacher-reviewed aggregate patterns; assess validity and bias |
+| WS-10 | Research and evidence library | Medium | Requirement only | Define approved source registry, update cadence and citation/provenance rules |
+| WS-11 | Accessibility and inclusion | High | Differentiation field exists in local planner; no conformance audit completed | Accessibility baseline and differentiated-content quality tests |
+| WS-12 | Content sharing and marketplace | Later | Requirement only | Define rights, licensing, moderation, creator ownership and takedown model |
+| WS-13 | Sustainable business model | Later | Requirement only | Compare school licensing, institutional plans and low-cost individual tiers without blocking free core access |
+
+## Immediate sequence
+
+### Track A — teacher planner safety and workflow
+1. Harden imported backup schema and dynamic list rendering.
+2. Add regression tests for hostile IDs, malformed data, duplicate IDs and size limits.
+3. Add explicit schema version and resilient backup round-trip.
+4. Design teacher dashboard and class/subject context using synthetic data only.
+5. Add provider-neutral assistant draft interface; no real learner PII in prompts.
+6. Add review and export workflow with human approval.
+
+### Track B — repository and architecture discovery
+1. Inspect both tracked ZIP archives in an isolated workspace.
+2. Inventory application entry points and duplicate/competing implementations.
+3. Map actual authentication, database tables, RLS/policies, storage and API writes.
+4. Compare implementation to the architecture and classify implemented/partial/planned/absent.
+5. Maintain a traceable feature-to-file-to-test map.
+
+### Track C — safe AI media pipeline
+1. Define source ingestion and rights metadata.
+2. Define structured generation jobs and provider abstraction.
+3. Keep source materials private and outputs in draft state.
+4. Add language/factual/accessibility review.
+5. Require explicit approval before external publishing.
+
+### Track D — security and release readiness
+1. Threat model tenant isolation, identity lifecycle, file uploads, AI prompt injection and media sharing.
+2. Verify authorization server-side, not only in UI.
+3. Test account switching, backup/restore, conflicts and deletion recovery in disposable environments.
+4. Review privacy, consent, retention, deletion and incident-response controls.
+5. No production release until all critical gates pass and the owner explicitly authorizes release.
+
+## Dependency map
+
+- Core identity, tenancy and authorization underpin every school-facing module.
+- Teacher workspace is the first end-to-end product workflow and should precede broad AI/media integration.
+- Media generation depends on resource rights, private storage, provenance and human approval.
+- Multilingual quality depends on locale-aware data, curriculum terminology and educator validation.
+- Assessment and learner support depend on strict role scopes and child-protection review.
+- Analytics depends on valid assessment data and bias/interpretation safeguards.
+- Sync depends on verified identity, conflict semantics, deletion recovery, backup/restore and real platform policy tests.
+
+## Release gates and non-negotiable boundaries
+
+- No merge of PR #30 without explicit owner approval.
+- No production deployment or public publication without explicit owner approval.
+- No production database/schema/permission changes without explicit owner approval.
+- No paid infrastructure without explicit owner approval.
+- No use of real student-identifiable data in prototype testing.
+- No public student photos, voices or classroom recordings without documented authority and consent.
+- No AI-only grading, discipline, placement or other high-stakes learner decisions.
+- Never describe a design document or local prototype as a production feature.
+
+## Evidence ledger — 2026-12-06
+
+1. `SEM_TEACHER_WORKSPACE_ARCHITECTURE.md` — architecture proposal, committed on this documentation branch.
+2. `SEM_TEACHER_WORKSPACE_CURRENT_STATE_AUDIT.md` — verified inspection of `teacher-assistant-mvp/index.html` on `main`; includes scope limitations and a concrete import/rendering security finding.
+3. PR #30 — still open, draft and unmerged at the last live check in this session. Do not assume its head SHA or CI status remains unchanged; re-fetch before further sync work.
+4. `main` commit inspected for this audit: `03e5093484bc114c405666cb1e3ccd680f1e1fa8`.
+5. The two ZIP archives are present in the main-branch tree but were not unpacked during this audit; their contents remain unknown.
+
+## Change management
+
+Every new idea is a candidate requirement, not an automatic implementation. Evaluate user value, alignment, feasibility, privacy/security impact, cost, dependencies and maintenance burden. Record accepted ideas in the relevant workstream, version the decision and update this roadmap. Preserve existing repository work and avoid destructive rewrites.
