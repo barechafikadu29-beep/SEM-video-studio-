@@ -10,6 +10,8 @@ on:
       - 'teacher-assistant-mvp/sem-sync-workspace-backup-conflict-preview.test.cjs'
       - 'teacher-assistant-mvp/sem-sync-workspace-backup-validator.test.cjs'
       - 'teacher-assistant-mvp/sem-sync-workspace-indexeddb.test.cjs'
+      - 'teacher-assistant-mvp/sem-local-workspace-migration-preview.test.cjs'
+      - 'test-online/SEM-Studio-Online/local-workspace-migration-preview.cjs'
       - 'browser-tests/indexeddb-workspace.spec.cjs'
       - 'test-online/SEM-Studio-Online/index.html'
       - 'teacher-assistant-mvp/sem-sync-outbox-indexeddb.test.cjs'
@@ -58,5 +60,7 @@ jobs:
         run: node --test teacher-assistant-mvp/sem-sync-workspace-backup-validator.test.cjs
       - name: Test read-only backup conflict preview
         run: node --test teacher-assistant-mvp/sem-sync-workspace-backup-conflict-preview.test.cjs
+      - name: Test read-only local workspace migration preview
+        run: node --test teacher-assistant-mvp/sem-local-workspace-migration-preview.test.cjs
       - name: Test real-browser IndexedDB outbox and workspace behavior in Chromium, Firefox and WebKit
         run: npx playwright test --config browser-tests/playwright.config.cjs
