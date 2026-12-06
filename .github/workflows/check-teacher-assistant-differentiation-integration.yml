@@ -1,0 +1,25 @@
+name: Check Teacher Assistant differentiation plan integration
+
+on:
+  pull_request:
+    branches:
+      - sem-differentiation-plan-integration
+  push:
+    branches:
+      - sem-differentiation-plan-integration
+
+permissions:
+  contents: read
+
+jobs:
+  differentiation-plan-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test differentiation plan and backup integration
+        run: node --test teacher-assistant-mvp/tests/differentiation-plan-integration.test.cjs
+      - name: Test differentiation validator
+        run: node --test teacher-assistant-mvp/tests/differentiation-validator.test.cjs
