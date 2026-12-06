@@ -218,3 +218,34 @@ test('complete lesson-cycle fields persist when a teacher reopens a saved plan',
     assert.equal(await page.locator('body').evaluate(el => el.scrollWidth <= window.innerWidth), true);
   });
 });
+
+
+test('lesson planner produces a clean A4 print layout without controls or side panel', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/planner');
+    await page.locator('#title').fill('Print-ready Grade 5 lesson');
+    await page.locator('#objectives').fill('Learners explain the water cycle.');
+    await page.emulateMedia({ media: 'print' });
+
+    const printState = await page.evaluate(() => ({
+      bodyBackground: getComputedStyle(document.body).backgroundColor,
+      bodyColor: getComputedStyle(document.body).color,
+      sideDisplay: getComputedStyle(document.querySelector('.side')).display,
+      actionDisplay: getComputedStyle(document.querySelector('.top .actions')).display,
+      layoutDisplay: getComputedStyle(document.querySelector('.layout')).display,
+      fieldBreak: getComputedStyle(document.querySelector('.field')).breakInside,
+      inputBackground: getComputedStyle(document.querySelector('#title')).backgroundColor,
+      inputColor: getComputedStyle(document.querySelector('#title')).color
+    }));
+
+    assert.equal(printState.bodyBackground, 'rgb(255, 255, 255)');
+    assert.equal(printState.bodyColor, 'rgb(17, 17, 17)');
+    assert.equal(printState.sideDisplay, 'none');
+    assert.equal(printState.actionDisplay, 'none');
+    assert.equal(printState.layoutDisplay, 'block');
+    assert.equal(printState.fieldBreak, 'avoid');
+    assert.equal(printState.inputBackground, 'rgba(0, 0, 0, 0)');
+    assert.equal(printState.inputColor, 'rgb(17, 17, 17)');
+  });
+});
