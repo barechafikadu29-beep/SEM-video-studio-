@@ -325,3 +325,17 @@ This roadmap does not decide these on the owner's behalf:
 - Whether Tigrigna is the first localization expansion.
 
 Until approved, use conservative defaults: teacher-controlled workspace, school isolation, minimum learner data, manual export, human approval and no production migration.
+
+
+## 13. Teacher Assistant multilingual QA proposal
+
+PR #40 now includes a proposed multilingual QA plan for English, Afaan Oromoo and Amharic:
+- Build a permissioned, versioned evaluation set from synthetic or approved teacher material; exclude identifiable learner records.
+- Review meaning fidelity, grammar/naturalness, subject terminology, grade suitability, assessment integrity, contextual fit, script/rendering and source fidelity.
+- Use fluent language reviewers and subject reviewers, record disagreements and corrections, and retain reproducible evaluation-set versions.
+- Report results separately by language, subject, grade band and task type; do not hide weak results inside a combined average.
+- Block the affected task/language on critical errors; require targeted correction and regression for major errors.
+- Set numerical pass thresholds only after baseline calibration by the owner and language leads.
+- Re-run a fixed regression subset after prompt, glossary, model, provider or translation-pipeline changes; preserve manual editing and rollback.
+
+This is a proposal and test plan, not evidence that the languages or any AI provider have passed validation. PR #40 remains Draft and unmerged for review.
