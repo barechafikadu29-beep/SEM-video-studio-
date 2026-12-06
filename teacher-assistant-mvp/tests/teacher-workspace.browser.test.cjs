@@ -311,3 +311,30 @@ test('lesson planner preserves Afaan Oromoo and Ethiopic-script lesson content t
     assert.equal(printText, objectives);
   });
 });
+
+
+test('teacher can explicitly mark a lesson as mixed-language without implying automatic translation', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/planner');
+    const language = page.locator('#language');
+    assert.equal(await page.getByLabel('Lesson content language(s)').count(), 1);
+    assert.equal(await language.locator('option').allTextContents().then(items => items.includes('Multiple languages / mixed')), true);
+    assert.match(await page.locator('.field:has(#language) small').innerText(), /does not translate content/i);
+
+    await page.locator('#title').fill('Afaan Oromoo and Amharic science lesson');
+    await language.selectOption('Multiple languages / mixed');
+    await page.locator('#objectives').fill('Barattoonni bishaan ibsu. ተማሪዎች ውሃን ያብራራሉ።');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+
+    let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved[0].language, 'Multiple languages / mixed');
+    assert.match(saved[0].objectives, /Barattoonni/);
+    assert.match(saved[0].objectives, /ተማሪዎች/);
+
+    await page.reload();
+    await page.getByRole('button', { name: 'Open' }).click();
+    assert.equal(await language.inputValue(), 'Multiple languages / mixed');
+    assert.equal(await page.locator('#objectives').inputValue(), 'Barattoonni bishaan ibsu. ተማሪዎች ውሃን ያብራራሉ።');
+  });
+});
