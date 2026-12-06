@@ -1,0 +1,96 @@
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+
+const appDir = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(appDir, 'index.html'), 'utf8');
+const validator = fs.readFileSync(path.join(appDir, 'sync-backup-validator.js'), 'utf8');
+
+test('rejects malformed backup without changing in-memory or persisted workspace data', async () => {
+  const server = http.createServer((req, res) => {
+    if (req.url === '/sync-backup-validator.js') {
+      res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8' });
+      res.end(validator);
+      return;
+    }
+    if (req.url === '/' || req.url.startsWith('/?')) {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(html);
+      return;
+    }
+    res.writeHead(404).end('Not found');
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    const dialogs = [];
+    page.on('dialog', async dialog => { dialogs.push({ type: dialog.type(), message: dialog.message() }); await dialog.accept(); });
+    await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route => route.abort());
+    await page.goto('http://127.0.0.1:' + server.address().port + '/', { waitUntil: 'domcontentloaded' });
+    const before = await page.evaluate(() => ({ data: JSON.stringify(data), stored: localStorage.getItem(activeStorageKey) }));
+    const malformed = {
+      episodes: [{ id: 'safe-1', title: 'Valid title', unexpected: 'must reject' }],
+      plans: [],
+      media: []
+    };
+    await page.locator('#importFile').setInputFiles({
+      name: 'malformed-sem-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(malformed))
+    });
+    const after = await page.evaluate(() => ({ data: JSON.stringify(data), stored: localStorage.getItem(activeStorageKey) }));
+    assert.deepEqual(after, before);
+    assert.equal(dialogs.length, 1);
+    assert.match(dialogs[0].message, /Unsupported field/);
+  } finally {
+    await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('rejects duplicate IDs before asking to merge or changing workspace data', async () => {
+  const server = http.createServer((req, res) => {
+    if (req.url === '/sync-backup-validator.js') {
+      res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8' });
+      res.end(validator);
+      return;
+    }
+    if (req.url === '/' || req.url.startsWith('/?')) {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(html);
+      return;
+    }
+    res.writeHead(404).end('Not found');
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    const dialogs = [];
+    page.on('dialog', async dialog => { dialogs.push({ type: dialog.type(), message: dialog.message() }); await dialog.accept(); });
+    await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route => route.abort());
+    await page.goto('http://127.0.0.1:' + server.address().port + '/', { waitUntil: 'domcontentloaded' });
+    const before = await page.evaluate(() => ({ data: JSON.stringify(data), stored: localStorage.getItem(activeStorageKey) }));
+    const duplicate = {
+      episodes: [{ id: 'same-id', title: 'First' }, { id: 'same-id', title: 'Second' }],
+      plans: [],
+      media: []
+    };
+    await page.locator('#importFile').setInputFiles({
+      name: 'duplicate-sem-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(duplicate))
+    });
+    const after = await page.evaluate(() => ({ data: JSON.stringify(data), stored: localStorage.getItem(activeStorageKey) }));
+    assert.deepEqual(after, before);
+    assert.equal(dialogs.length, 1);
+    assert.match(dialogs[0].message, /Duplicate record ID/);
+  } finally {
+    await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
