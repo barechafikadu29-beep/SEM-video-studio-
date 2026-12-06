@@ -24,13 +24,18 @@ test('rejects non-object envelopes and missing collections', () => {
   assert.throws(() => validateBackup({ episodes: [], plans: [] }), /supported SEM Studio/);
 });
 
-test('rejects unknown top-level fields and unsupported record fields', () => {
+test('rejects unknown top-level fields but preserves bounded safe record extensions', () => {
   const extraTop = valid();
   extraTop.credentials = { token: 'never-import' };
   assert.throws(() => validateBackup(extraTop), /supported SEM Studio/);
   const extraRecord = valid();
-  extraRecord.episodes[0].user_id = 'someone';
-  assert.throws(() => validateBackup(extraRecord), /Unsupported field/);
+  extraRecord.episodes[0].customMetadata = { source: 'teacher', tags: ['phonics', 'reading'], priority: 2 };
+  const result = validateBackup(extraRecord);
+  assert.deepEqual(result.episodes[0].customMetadata, extraRecord.episodes[0].customMetadata);
+  assert.notEqual(result.episodes[0].customMetadata, extraRecord.episodes[0].customMetadata);
+  const unsafe = valid();
+  unsafe.episodes[0].constructor = { prototype: { polluted: true } };
+  assert.throws(() => validateBackup(unsafe), /prohibited field name/);
 });
 
 test('rejects malformed records and missing titles in every collection', () => {
