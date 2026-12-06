@@ -27,3 +27,5 @@ jobs:
         run: node --test teacher-assistant-mvp/tests/objective-alignment-teacher-ui.test.cjs
       - name: Test intentional non-assessment validator
         run: node --test teacher-assistant-mvp/tests/objective-alignment-intentional-gaps.test.cjs
+      - name: Test saved-plan and backup integration regressions
+        run: node --test teacher-assistant-mvp/tests/objective-alignment-backup-integration.test.cjs
