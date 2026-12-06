@@ -130,21 +130,21 @@ test('database versionchange closes adapter connection for upgrade', async ({ br
   await context.close();
 });
 
-test('a crashed tab leaves an expiring lease that a restarted tab safely reclaims', async ({ browser }) => {
+test('a closed tab leaves an expiring lease that a restarted tab safely reclaims', async ({ browser }) => {
   const context = await browser.newContext();
-  const crashedTab = await context.newPage();
-  await crashedTab.goto('http://127.0.0.1:4173');
+  const closedTab = await context.newPage();
+  await closedTab.goto('http://127.0.0.1:4173');
   const dbName = 'sem-migration-lease-prototype-crash-recovery-' + Date.now();
 
-  const oldFence = await crashedTab.evaluate(async dbName => {
+  const oldFence = await closedTab.evaluate(async dbName => {
     const adapter = window.SEMMigrationLease.createIndexedDbMigrationLease({
       dbName,
       now: () => 1000
     });
     const lease = await adapter.acquire({
       accountId: 'account-A',
-      migrationId: 'migration-before-crash',
-      holderId: 'crashed-tab',
+      migrationId: 'migration-before-close',
+      holderId: 'closed-tab',
       durationMs: 1000
     });
     return lease.record.fence;
@@ -153,7 +153,7 @@ test('a crashed tab leaves an expiring lease that a restarted tab safely reclaim
 
   // Closing the page terminates its JavaScript context and closes its IndexedDB
   // connection without calling adapter.release(), simulating an abrupt tab exit.
-  await crashedTab.close();
+  await closedTab.close();
 
   const restartedTab = await context.newPage();
   await restartedTab.goto('http://127.0.0.1:4173');
@@ -171,13 +171,13 @@ test('a crashed tab leaves an expiring lease that a restarted tab safely reclaim
     const staleWrite = await adapter.commitProtectedStage(
       {
         accountId: 'account-A',
-        migrationId: 'migration-before-crash',
-        holderId: 'crashed-tab',
+        migrationId: 'migration-before-close',
+        holderId: 'closed-tab',
         fence: 1
       },
       {
         accountId: 'account-A',
-        migrationId: 'migration-before-crash',
+        migrationId: 'migration-before-close',
         stageId: 'after-crash',
         payload: 'must-not-commit'
       }
@@ -201,7 +201,7 @@ test('a crashed tab leaves an expiring lease that a restarted tab safely reclaim
       fence: takeover.record.fence,
       staleWrite,
       currentWrite,
-      oldMigrationRows: await adapter.readProtectedStages('account-A', 'migration-before-crash'),
+      oldMigrationRows: await adapter.readProtectedStages('account-A', 'migration-before-close'),
       recoveredRows: await adapter.readProtectedStages('account-A', 'migration-after-restart')
     };
   }, dbName);
