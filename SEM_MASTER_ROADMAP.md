@@ -102,3 +102,24 @@ SEM supports English, Afaan Oromoo, Amharic and Tigrigna. It should respect loca
 ## Change management
 
 Every new idea is a candidate requirement, not an automatic implementation. Evaluate user value, alignment, feasibility, privacy/security impact, cost, dependencies and maintenance burden. Record accepted ideas in the relevant workstream, version the decision and update this roadmap. Preserve existing repository work and avoid destructive rewrites.
+
+
+## Latest verified implementation update — 2026-12-06
+
+### Teacher planner hardening branch
+
+- Isolated branch: `sem-teacher-planner-hardening`
+- Verified branch head: `37334676cd19d85b0d36cccbb2df0e4d51a781e5`
+- Updated local-only planner file: `teacher-assistant-mvp/index.html`
+- Added regression suite: `teacher-assistant-mvp/sem-planner-backup-validation.test.cjs`
+- Dynamic plan-card actions now use delegated event handling and validated `data-id` values rather than interpolating IDs into inline JavaScript.
+- New exports use schema version 1; imports retain legacy-array compatibility and allowlist fields, validate IDs, lengths, duration, status, duplicate IDs, and record count.
+- Import enforces a 2 MB file limit and persists the merged collection before changing in-memory state, so a storage failure does not partially mutate the current session.
+- Six Node regression tests passed locally; a separate execution against the live branch's embedded validator passed ten validation cases and JavaScript syntax compilation.
+- No cloud sync, production database, permissions, merge, or deployment changes were made.
+- This branch remains isolated and is not merged. PR #30 was rechecked on 2026-12-06: open, draft, not merged.
+
+### Archive inspection status
+
+The two root ZIP files remain uninspected. GitHub's connected file retrieval returned base64 text for both, but the available retrieval path did not provide a binary download/decompression capability in this run. Do not treat archive contents as reviewed. Continue when a supported binary materialization route is available.
+
