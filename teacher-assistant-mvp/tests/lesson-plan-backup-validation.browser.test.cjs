@@ -39,6 +39,7 @@ test('invalid backup import leaves saved plans unchanged; valid legacy backup im
       mimeType: 'application/json',
       buffer: Buffer.from(JSON.stringify(duplicate))
     });
+    await page.waitForFunction(() => document.getElementById('importFile').value === '');
     const afterInvalid = await page.evaluate(() => localStorage.getItem('sem_teacher_plans_mvp_v1'));
     assert.equal(afterInvalid, before);
     assert.ok(dialogs.some(message => message.includes('Duplicate lesson-plan IDs')));
@@ -57,6 +58,7 @@ test('invalid backup import leaves saved plans unchanged; valid legacy backup im
       mimeType: 'application/json',
       buffer: Buffer.from(JSON.stringify(storageFailurePlan))
     });
+    await page.waitForFunction(() => document.getElementById('importFile').value === '');
     const afterStorageFailure = await page.evaluate(() => ({
       stored: localStorage.getItem('sem_teacher_plans_mvp_v1'),
       count: document.getElementById('count').textContent
@@ -72,6 +74,7 @@ test('invalid backup import leaves saved plans unchanged; valid legacy backup im
       mimeType: 'application/json',
       buffer: Buffer.from(JSON.stringify(legacy))
     });
+    await page.waitForFunction(() => document.getElementById('importFile').value === '');
     const result = await page.evaluate(() => ({
       plans: JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')),
       count: document.getElementById('count').textContent
