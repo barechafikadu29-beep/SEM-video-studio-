@@ -72,3 +72,44 @@ test('editing preserves stable IDs when labels remain unchanged', () => {
 test('empty optional alignment fields do not create alignment metadata', () => {
   assert.equal(buildAlignment({}), null);
 });
+
+function buildGapMessages(values) {
+  const start = html.indexOf('function alignmentGapMessages()');
+  const end = html.indexOf('function updateAlignmentSummary()', start);
+  assert.ok(start >= 0 && end > start, 'gap prompt function must be present');
+  const source = html.slice(start, end);
+  const get = id => ({ value: values[id] || '' });
+  return new Function('$', source + '; return alignmentGapMessages;')(get)();
+}
+
+test('shows missing activity and assessment prompts per objective', () => {
+  const messages = buildGapMessages({ alignmentObjectives: 'Objective one\nObjective two' });
+  assert.ok(messages.includes('Objective 1 has no linked activity yet.'));
+  assert.ok(messages.includes('Objective 2 has no assessment evidence linked yet.'));
+});
+
+test('recognizes links independently and does not claim learner mastery', () => {
+  const messages = buildGapMessages({
+    alignmentObjectives: 'Objective one\nObjective two',
+    alignmentActivities: 'Group work | 1',
+    alignmentAssessments: 'Exit ticket | written | 2'
+  });
+  assert.ok(messages.includes('Objective 2 has no linked activity yet.'));
+  assert.ok(messages.includes('Objective 1 has no assessment evidence linked yet.'));
+  assert.equal(messages.some(x => /mastery|grade|score/i.test(x)), false);
+});
+
+test('flags malformed or out-of-range references without inventing links', () => {
+  const messages = buildGapMessages({
+    alignmentObjectives: 'Objective one',
+    alignmentActivities: 'Group work | 9',
+    alignmentAssessments: 'Malformed'
+  });
+  assert.ok(messages.some(x => /invalid objective reference/.test(x)));
+  assert.ok(messages.some(x => /needs a title/.test(x)));
+});
+
+test('prompts for objectives when activities are entered first', () => {
+  const messages = buildGapMessages({ alignmentActivities: 'Discussion | 1' });
+  assert.deepEqual(messages, ['Add learning objectives before linking activities or assessment evidence.']);
+});

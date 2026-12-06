@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - sem-objective-alignment-teacher-ui
+      - sem-objective-alignment-gap-prompts
 
 permissions:
   contents: read
