@@ -130,3 +130,88 @@ test('database versionchange closes adapter connection for upgrade', async ({ br
   await context.close();
 });
 
+test('a crashed tab leaves an expiring lease that a restarted tab safely reclaims', async ({ browser }) => {
+  const context = await browser.newContext();
+  const crashedTab = await context.newPage();
+  await crashedTab.goto('http://127.0.0.1:4173');
+  const dbName = 'sem-migration-lease-prototype-crash-recovery-' + Date.now();
+
+  const oldFence = await crashedTab.evaluate(async dbName => {
+    const adapter = window.SEMMigrationLease.createIndexedDbMigrationLease({
+      dbName,
+      now: () => 1000
+    });
+    const lease = await adapter.acquire({
+      accountId: 'account-A',
+      migrationId: 'migration-before-crash',
+      holderId: 'crashed-tab',
+      durationMs: 1000
+    });
+    return lease.record.fence;
+  }, dbName);
+  expect(oldFence).toBe(1);
+
+  // Closing the page terminates its JavaScript context and closes its IndexedDB
+  // connection without calling adapter.release(), simulating an abrupt tab exit.
+  await crashedTab.close();
+
+  const restartedTab = await context.newPage();
+  await restartedTab.goto('http://127.0.0.1:4173');
+  const recovery = await restartedTab.evaluate(async dbName => {
+    const adapter = window.SEMMigrationLease.createIndexedDbMigrationLease({
+      dbName,
+      now: () => 2000
+    });
+    const takeover = await adapter.acquire({
+      accountId: 'account-A',
+      migrationId: 'migration-after-restart',
+      holderId: 'restarted-tab',
+      durationMs: 5000
+    });
+    const staleWrite = await adapter.commitProtectedStage(
+      {
+        accountId: 'account-A',
+        migrationId: 'migration-before-crash',
+        holderId: 'crashed-tab',
+        fence: 1
+      },
+      {
+        accountId: 'account-A',
+        migrationId: 'migration-before-crash',
+        stageId: 'after-crash',
+        payload: 'must-not-commit'
+      }
+    );
+    const currentWrite = await adapter.commitProtectedStage(
+      {
+        accountId: 'account-A',
+        migrationId: 'migration-after-restart',
+        holderId: 'restarted-tab',
+        fence: takeover.record.fence
+      },
+      {
+        accountId: 'account-A',
+        migrationId: 'migration-after-restart',
+        stageId: 'recovered',
+        payload: 'recovered-safely'
+      }
+    );
+    return {
+      status: takeover.status,
+      fence: takeover.record.fence,
+      staleWrite,
+      currentWrite,
+      oldMigrationRows: await adapter.readProtectedStages('account-A', 'migration-before-crash'),
+      recoveredRows: await adapter.readProtectedStages('account-A', 'migration-after-restart')
+    };
+  }, dbName);
+
+  expect(recovery.status).toBe('acquired');
+  expect(recovery.fence).toBe(oldFence + 1);
+  expect(recovery.staleWrite).toEqual({ committed: false, status: 'stale_lease' });
+  expect(recovery.currentWrite.committed).toBe(true);
+  expect(recovery.oldMigrationRows).toHaveLength(0);
+  expect(recovery.recoveredRows).toHaveLength(1);
+  expect(recovery.recoveredRows[0].payload).toBe('recovered-safely');
+  await context.close();
+});
