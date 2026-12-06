@@ -8,8 +8,9 @@ Prototype only. This adapter is deliberately separate from the SEM app database,
 
 - Default database: `sem-migration-lease-prototype-default`.
 - Every configured database name must begin with `sem-migration-lease-prototype-`; the adapter refuses other names.
-- Database version: 1.
+- Database version: 2 (upgrades the isolated prototype database from version 1 when present).
 - Stores: `migrationLeases` (key path `accountId`) and `protectedStages` (compound key path `accountId,migrationId,stageId`).
+- `protectedStages` has a non-unique compound index `byAccountMigration` on `accountId,migrationId`; reads query this index and do not scan other accounts' stage rows.
 - No production database name, workspace store, outbox store, or user data is read.
 
 ## Transaction contract
@@ -36,7 +37,7 @@ A future production design needs a documented expiry/clock policy, conservative 
 
 ## Verification added
 
-- Node tests use `fake-indexeddb` for competing transactions, account isolation, takeover/fencing, stale protected writes, transaction abort, synchronous transaction-setup failure/abort, invalid inputs and store isolation.
+- Node tests use `fake-indexeddb` for competing transactions, account isolation, takeover/fencing, stale protected writes, account-and-migration-indexed stage reads, transaction abort, synchronous transaction-setup failure/abort, invalid inputs and store/index isolation.
 - Playwright tests use real browser IndexedDB in Chromium, Firefox and WebKit with pages sharing one origin. They race two tabs, test account isolation, expiry/takeover, stale-holder rejection, transaction abort and versionchange cleanup. A page-close/restart scenario closes the lease-owning page without release, opens a fresh page against the same database after expiry, verifies a higher fencing token, rejects the old proof, and accepts the new holder's protected write. This simulates loss of the tab context; it is not an operating-system process-kill test. A separate blocked-upgrade timing test was removed after it hung in Firefox; blocked-open handling remains a documented but not yet cross-browser-verified path.
 - Latest pull-request CI merge-result run (2026-12-06): [47642610505](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47642610505) completed successfully with 37/37 Node tests and 18/18 Playwright browser tests passing across Chromium, Firefox and WebKit. This verifies the PR merge result, not production readiness or the branch in isolation.
 - CI is isolated and does not connect to Supabase or the SEM application sync loop.
