@@ -12,7 +12,7 @@ test('lesson plan controls do not interpolate record IDs into inline JavaScript'
   assert.doesNotMatch(renderLine, /on(?:click|mouseover|error)\s*=/i);
   assert.match(renderLine, /data-action="open"/);
   assert.match(renderLine, /data-action="delete"/);
-  assert.match(renderLine, /data-id="'+esc\(p\.id\?\?''\)+'"/);
+  assert.ok(renderLine.includes("data-id=\"'+esc(p.id??'')+'\""));
 });
 
 test('lesson plan actions are dispatched through an allowlisted delegated handler', () => {
