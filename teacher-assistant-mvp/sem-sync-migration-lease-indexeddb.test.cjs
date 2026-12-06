@@ -163,6 +163,57 @@ test('adapter creates only its isolated lease and protected-stage stores', async
   a.adapter.close();
 });
 
+
+test('version-1 prototype database upgrades its stage index without losing rows', async () => {
+  const dbName = 'sem-migration-lease-prototype-v1-upgrade-' + (++sequence);
+  const legacyRequest = indexedDB.open(dbName, 1);
+  await new Promise((resolve, reject) => {
+    legacyRequest.onupgradeneeded = () => {
+      const db = legacyRequest.result;
+      db.createObjectStore(LEASE_STORE, { keyPath: 'accountId' });
+      const stages = db.createObjectStore(STAGE_STORE, {
+        keyPath: ['accountId', 'migrationId', 'stageId']
+      });
+      stages.put({
+        accountId: 'A', migrationId: 'legacy-migration',
+        stageId: 'legacy-stage', payload: 'preserved'
+      });
+    };
+    legacyRequest.onsuccess = () => {
+      legacyRequest.result.close();
+      resolve();
+    };
+    legacyRequest.onerror = () => reject(legacyRequest.error);
+  });
+
+  const adapter = createIndexedDbMigrationLease({
+    indexedDB,
+    dbName,
+    now: () => 1000
+  });
+  const rows = await adapter.readProtectedStages('A', 'legacy-migration');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].payload, 'preserved');
+
+  const upgradedRequest = indexedDB.open(dbName);
+  const version = await new Promise((resolve, reject) => {
+    upgradedRequest.onsuccess = () => {
+      const db = upgradedRequest.result;
+      const result = {
+        version: db.version,
+        indexes: Array.from(db.transaction(STAGE_STORE, 'readonly')
+          .objectStore(STAGE_STORE).indexNames)
+      };
+      db.close();
+      resolve(result);
+    };
+    upgradedRequest.onerror = () => reject(upgradedRequest.error);
+  });
+  assert.equal(version.version, 2);
+  assert.deepEqual(version.indexes, ['byAccountMigration']);
+  adapter.close();
+});
+
 test('adapter renewal and release persist transactionally and preserve fence history', async () => {
   const a = setup(10000);
   const first = await a.adapter.acquire({ accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 30000 });
