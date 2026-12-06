@@ -197,11 +197,11 @@ function previewWorkspaceMigration({ storageEntries, activeAccountId = null, clo
   const markerClaim = entryMap.has(KEYS.owner) ? ownerClaim(entryMap.get(KEYS.owner)) : null;
   const sourceReports = [];
   const records = [];
-  const globalIdIndex = new Map();
   let blocking = false;
   let review = false;
   const recognized = [...entryMap.keys()].filter(k =>
-    k === KEYS.global || k === KEYS.owner || k.startsWith(KEYS.scopedPrefix));
+    k === KEYS.global || k === KEYS.owner ||
+    (k.startsWith(KEYS.scopedPrefix) && !k.startsWith(KEYS.archivePrefix)));
   // Include archives separately; they are intentionally never merged into a live workspace.
   for (const key of entryMap.keys()) if (key.startsWith(KEYS.archivePrefix)) recognized.push(key);
 
@@ -276,8 +276,7 @@ function previewWorkspaceMigration({ storageEntries, activeAccountId = null, clo
   if (cloud !== null) {
     for (const [collection, config] of Object.entries(COLLECTIONS)) {
       const rows = cloud[config.cloudTable];
-      if (rows === undefined) continue;
-      if (!Array.isArray(rows)) throw new TypeError('cloud snapshot collection must be an array: ' + config.cloudTable);
+      if (!Array.isArray(rows)) throw new TypeError('cloud snapshot must include an array for ' + config.cloudTable);
       for (const row of rows) {
         if (!isPlainRecord(row) || typeof row.id !== 'string' || !UUID.test(row.id)) continue;
         const key = collection + '\u0000' + row.id.toLowerCase();
