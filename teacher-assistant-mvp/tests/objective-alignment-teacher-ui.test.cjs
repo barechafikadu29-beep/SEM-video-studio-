@@ -85,7 +85,7 @@ function buildGapMessages(values) {
 test('shows missing activity and assessment prompts per objective', () => {
   const messages = buildGapMessages({ alignmentObjectives: 'Objective one\nObjective two' });
   assert.ok(messages.includes('Objective 1 has no linked activity yet.'));
-  assert.ok(messages.includes('Objective 2 has no assessment evidence linked yet.'));
+  assert.ok(messages.some(x => x.includes('Objective 2 has no assessment evidence linked yet')));
 });
 
 test('recognizes links independently and does not claim learner mastery', () => {
@@ -95,7 +95,7 @@ test('recognizes links independently and does not claim learner mastery', () => 
     alignmentAssessments: 'Exit ticket | written | 2'
   });
   assert.ok(messages.includes('Objective 2 has no linked activity yet.'));
-  assert.ok(messages.includes('Objective 1 has no assessment evidence linked yet.'));
+  assert.ok(messages.some(x => x.includes('Objective 1 has no assessment evidence linked yet')));
   assert.equal(messages.some(x => /mastery|grade|score/i.test(x)), false);
 });
 
@@ -112,4 +112,28 @@ test('flags malformed or out-of-range references without inventing links', () =>
 test('prompts for objectives when activities are entered first', () => {
   const messages = buildGapMessages({ alignmentActivities: 'Discussion | 1' });
   assert.deepEqual(messages, ['Add learning objectives before linking activities or assessment evidence.']);
+});
+
+test('intentional non-assessment requires a reason and a valid objective reference', () => {
+  const result = buildAlignment({
+    alignmentObjectives: 'Introduce equivalent fractions',
+    alignmentNotAssessed: '1 | This lesson introduces the concept; evidence is collected next lesson'
+  });
+  assert.equal(result.notAssessed.length, 1);
+  assert.equal(result.notAssessed[0].objectiveId, result.objectives[0].id);
+  assert.match(result.notAssessed[0].reason, /next lesson/);
+  assert.throws(() => buildAlignment({alignmentObjectives:'Objective one',alignmentNotAssessed:'1 | '}), /must be: objective number/);
+  assert.throws(() => buildAlignment({alignmentObjectives:'Objective one',alignmentNotAssessed:'2 | Not in this lesson'}), /not in the objective list/);
+});
+test('intentional non-assessment cannot contradict linked evidence', () => {
+  assert.throws(() => buildAlignment({alignmentObjectives:'Objective one',alignmentAssessments:'Exit ticket | written | 1',alignmentNotAssessed:'1 | We will not assess this'}), /conflicts with linked assessment evidence/);
+});
+test('gap prompts accept a documented intentional reason without claiming mastery', () => {
+  const messages = buildGapMessages({alignmentObjectives:'Objective one',alignmentActivities:'Guided practice | 1',alignmentNotAssessed:'1 | This is an introduction; evidence next lesson'});
+  assert.equal(messages.some(x => /no assessment evidence linked/.test(x)), false);
+  assert.equal(messages.some(x => /mastery|grade|score/i.test(x)), false);
+});
+test('gap prompts reject malformed intentional non-assessment reasons', () => {
+  const messages = buildGapMessages({alignmentObjectives:'Objective one',alignmentNotAssessed:'1 | '});
+  assert.ok(messages.some(x => /needs an objective number and a reason/.test(x)));
 });
