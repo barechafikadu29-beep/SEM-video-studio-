@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const http = require('node:http');
 const esbuild = require('esbuild');
 const { chromium } = require('playwright');
 
@@ -33,10 +34,19 @@ function txDone(tx) {
 }
 
 test('real Chromium preview does not read or mutate browser storage', async () => {
+  const server = http.createServer((_req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end('<!doctype html><html><head><title>SEM preview safety test</title></head><body></body></html>');
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const address = server.address();
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage();
-    await page.goto('about:blank');
+    await page.goto('http://127.0.0.1:' + address.port);
     await page.evaluate(async () => {
       localStorage.setItem('semStudioV1', JSON.stringify({
         episodes: [{ id: 'SEM001', title: 'Local episode', category: 'Education', language: 'English', format: '9:16', status: 'Draft', body: 'Local draft', created: '2026-12-06' }],
@@ -153,5 +163,6 @@ test('real Chromium preview does not read or mutate browser storage', async () =
     assert.deepEqual(after, before, 'localStorage and IndexedDB snapshots must be identical');
   } finally {
     await browser.close();
+    await new Promise(resolve => server.close(resolve));
   }
 });
