@@ -4,8 +4,10 @@ on:
     paths:
       - 'test-online/SEM-Studio-Online/sync-migration-preview.cjs'
       - 'test-online/SEM-Studio-Online/sync-migration-capture.cjs'
+      - 'test-online/SEM-Studio-Online/sync-migration-archive.cjs'
       - 'teacher-assistant-mvp/sem-sync-migration-preview.browser.test.cjs'
       - 'teacher-assistant-mvp/sem-sync-migration-capture.browser.test.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-archive.browser.test.cjs'
       - '.github/workflows/check-sem-migration-preview-browser.yml'
   pull_request:
     paths:
@@ -35,3 +37,5 @@ jobs:
         run: node --test teacher-assistant-mvp/sem-sync-migration-preview.browser.test.cjs
       - name: Verify capture reads only SEM keys and performs no writes
         run: node --test teacher-assistant-mvp/sem-sync-migration-capture.browser.test.cjs
+      - name: Verify archive copy preserves the source and fails closed
+        run: node --test teacher-assistant-mvp/sem-sync-migration-archive.browser.test.cjs
