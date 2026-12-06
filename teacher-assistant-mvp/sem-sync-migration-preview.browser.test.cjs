@@ -78,22 +78,18 @@ test('real Chromium preview does not read or mutate browser storage', async () =
 
     await page.addScriptTag({ content: bundle });
     await page.evaluate(() => {
+      const nativeStorage = window.localStorage;
+      const nativeIndexedDB = window.indexedDB;
       const guard = { localStorageReads: 0, indexedDBReads: 0, writes: [] };
+      Object.defineProperty(window, '__nativeStorage', { configurable: true, value: nativeStorage });
+      Object.defineProperty(window, '__nativeIndexedDB', { configurable: true, value: nativeIndexedDB });
       Object.defineProperty(window, 'localStorage', {
         configurable: true,
-        get() { guard.localStorageReads += 1; return window.__originalLocalStorage; }
+        get() { guard.localStorageReads += 1; return nativeStorage; }
       });
       Object.defineProperty(window, 'indexedDB', {
         configurable: true,
-        get() { guard.indexedDBReads += 1; return window.__originalIndexedDB; }
-      });
-      window.__originalLocalStorage = Object.getOwnPropertyDescriptor(Storage.prototype, 'getItem');
-      // Preserve native storage references before replacing the window accessors.
-      Object.defineProperty(window, '__originalLocalStorage', {
-        configurable: true, value: window.localStorage
-      });
-      Object.defineProperty(window, '__originalIndexedDB', {
-        configurable: true, value: window.indexedDB
+        get() { guard.indexedDBReads += 1; return nativeIndexedDB; }
       });
       const storageProto = Storage.prototype;
       for (const method of ['setItem', 'removeItem', 'clear']) {
@@ -112,12 +108,12 @@ test('real Chromium preview does not read or mutate browser storage', async () =
         };
       }
       window.__previewGuard = guard;
-    });
+    });;
 
     const result = await page.evaluate(() => {
       const storageEntries = [
-        { key: 'semStudioV1', value: window.__originalLocalStorage.getItem.call(window.__originalLocalStorage, 'semStudioV1') },
-        { key: 'semStudioV1:owner', value: window.__originalLocalStorage.getItem.call(window.__originalLocalStorage, 'semStudioV1:owner') }
+        { key: 'semStudioV1', value: window.__nativeStorage.getItem('semStudioV1') },
+        { key: 'semStudioV1:owner', value: window.__nativeStorage.getItem('semStudioV1:owner') }
       ];
       const report = window.SEMPreview.previewWorkspaceMigration({
         storageEntries, activeAccountId: 'account-A', policyVersion: 'browser-test-1'
@@ -139,9 +135,9 @@ test('real Chromium preview does not read or mutate browser storage', async () =
     assert.deepEqual(result.guard.writes, [], 'preview must not write to either browser storage API');
 
     const after = await page.evaluate(async () => {
-      const local = Object.keys(window.__originalLocalStorage).sort().map(key => [key, window.__originalLocalStorage.getItem(key)]);
+      const local = Object.keys(window.__nativeStorage).sort().map(key => [key, window.__nativeStorage.getItem(key)]);
       const db = await new Promise((resolve, reject) => {
-        const req = window.__originalIndexedDB.open('sem-migration-preview-guard');
+        const req = window.__nativeIndexedDB.open('sem-migration-preview-guard');
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
