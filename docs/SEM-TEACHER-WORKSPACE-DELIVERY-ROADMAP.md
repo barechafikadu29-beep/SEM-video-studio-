@@ -29,7 +29,7 @@ The following reflects the inspected `sem-development` requirements and prototyp
 
 | Capability | Verified state | Release interpretation |
 |---|---|---|
-| Fixed-field lesson planner | Browser-local prototype with create/edit/save/list/print and JSON backup functions | Prototype only; not cloud or multi-device |
+| Fixed-field lesson planner | Browser-local prototype with create/edit/save/list, independent plan duplication, A4 print layout and JSON backup functions | Prototype only; not cloud or multi-device |
 | Working-language selector | English, Afaan Oromoo, Amharic, Tigrigna and other/multilingual metadata | Does not translate the interface or lesson content |
 | Template builder | TXT, Markdown and CSV detection, editable review and dynamic form flow | Local prototype; detection requires teacher correction |
 | Template JSON portability | Teacher-approved template structure can be exported/imported locally | Not cloud sync or original-file export |
@@ -89,7 +89,7 @@ Add in small, separately testable increments:
 4. Differentiation: optional supports and extensions by readiness, language, accessibility and available resources. Avoid fixed ability labels or sensitive learner profiling.
 5. Assessment: objective-linked checks for understanding, evidence to observe, success indicators and feedback prompts.
 6. Reflection: what worked, what needs adjustment, learner voice/evidence and next lesson actions.
-7. Reuse: duplicate a plan, adapt it to another class/grade/language and preserve the original.
+7. Reuse: duplicate a plan, adapt it to another class/grade/language and preserve the original. **Prototype status:** independent duplication is implemented and browser-tested on PR #38 head `f89ddd3900f4d1cd9fc054ded5a662238ea70c14`; A4 print styling is also browser-tested on that PR.
 
 **Exit criteria:** Each section can be completed independently; saving/reopening preserves content; the teacher can omit irrelevant sections; print/export is readable; no section is presented as mandatory unless the selected template requires it.
 
@@ -189,3 +189,4 @@ This roadmap does not authorize:
 ## 7. Change log
 
 - 2026-12-06: Initial execution roadmap created from the inspected master architecture, Teacher Assistant MVP requirements and teacher-assistant prototype documentation. No application behavior or production system changed.
+- 2026-12-06: Recorded independent lesson-plan duplication and A4 print layout as implemented in the local prototype and verified by browser CI on PR #38 head `f89ddd3900f4d1cd9fc054ded5a662238ea70c14`. No production system changed.
