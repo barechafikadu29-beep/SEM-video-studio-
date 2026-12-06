@@ -1,0 +1,31 @@
+name: SEM migration preview browser safety
+on:
+  push:
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-migration-preview.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-preview.browser.test.cjs'
+      - '.github/workflows/check-sem-migration-preview-browser.yml'
+  pull_request:
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-migration-preview.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-preview.browser.test.cjs'
+      - '.github/workflows/check-sem-migration-preview-browser.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chromium-storage-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install isolated browser test dependencies
+        run: npm install --no-save playwright esbuild
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify preview cannot access or mutate browser storage
+        run: node --test teacher-assistant-mvp/sem-sync-migration-preview.browser.test.cjs
