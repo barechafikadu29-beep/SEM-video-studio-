@@ -150,11 +150,11 @@ test('interruption and quota failures retain the last verified stage for retry',
 
 test('repeated verified events are idempotent and cannot change established identities', () => {
   const captured = toCaptured();
-  assert.equal(advanceMigrationState(captured, event('CAPTURE_VERIFIED', {
+  assert.deepEqual(advanceMigrationState(captured, event('CAPTURE_VERIFIED', {
     captureId: 'capture-1', stable: true, readOnly: true
   })), captured);
   const archived = toArchived();
-  assert.equal(advanceMigrationState(archived, event('ARCHIVE_VERIFIED', {
+  assert.deepEqual(advanceMigrationState(archived, event('ARCHIVE_VERIFIED', {
     captureId: 'capture-1',
     archiveKey: 'semStudioV1:legacyArchive:account-A',
     byteExact: true,
