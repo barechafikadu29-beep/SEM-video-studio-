@@ -473,8 +473,8 @@ test('material backup import validates and restores multilingual packages withou
     await page.locator('#importFile').setInputFiles({ name: 'sem-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
     const confirmation = await confirmationPromise;
     assert.equal(confirmation.type(), 'confirm');
-    await confirmation.accept();
     const restoredPromise = page.waitForEvent('dialog');
+    await confirmation.accept();
     const restored = await restoredPromise;
     assert.equal(restored.type(), 'alert');
     assert.match(restored.message(), /Backup restored successfully/);
@@ -514,8 +514,13 @@ test('cancelled material backup replacement preserves the current package list',
     const existing = [{ id: 'current-package', source: { title: 'Current', sourceText: 'Current source' }, outputs: {} }];
     await page.evaluate(value => localStorage.setItem('sem_material_packages_v1', JSON.stringify(value)), existing);
     const backup = { format: 'sem-material-packages', version: 1, packages: [] };
-    page.once('dialog', async dialog => dialog.dismiss());
+    const cancelDialogPromise = page.waitForEvent('dialog').then(async dialog => {
+      assert.equal(dialog.type(), 'confirm');
+      await dialog.dismiss();
+      return dialog;
+    });
     await page.locator('#importFile').setInputFiles({ name: 'empty-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+    await cancelDialogPromise;
     const after = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
     assert.equal(after[0].id, 'current-package');
   });
@@ -675,8 +680,8 @@ test('material backup export can be imported again without losing source text or
     });
     const confirmation = await confirmationPromise;
     assert.equal(confirmation.type(), 'confirm');
-    await confirmation.accept();
     const restoredPromise = page.waitForEvent('dialog');
+    await confirmation.accept();
     const restoredDialog = await restoredPromise;
     assert.equal(restoredDialog.type(), 'alert');
     assert.match(restoredDialog.message(), /Backup restored successfully/);
