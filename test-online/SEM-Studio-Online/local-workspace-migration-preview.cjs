@@ -208,7 +208,7 @@ function previewLocalWorkspaceMigration(input) {
       accountClassification: accountClass(keyInfo.kind, keyInfo.account, activeAccountId),
       parseStatus: keyInfo.kind === 'owner' ? 'not_applicable' : 'not_parsed',
       collectionCounts: { episodes: 0, plans: 0, media: 0 },
-      validationCounts: { valid: 0, valid_with_unknown_fields: 0, invalid_field_type: 0, invalid_record_shape: 0 }
+      validationCounts: { valid: 0, valid_with_unknown_fields: 0, missing_required_fields: 0, invalid_field_type: 0, invalid_record_shape: 0 }
     };
     sources.push(source);
     if (keyInfo.kind === 'owner') {
@@ -267,7 +267,10 @@ function previewLocalWorkspaceMigration(input) {
         if (validation.status === 'invalid_field_type' || validation.status === 'invalid_record_shape') {
           issues.push({ code: validation.status, sourceIndex, keyName: entry.key, collection, rowIndex });
         }
-        if (idClassification !== 'uuid') review = true;
+        if (idClassification === 'missing' || idClassification === 'malformed') {
+          blocked = true;
+          issues.push({ code: 'invalid_identity', sourceIndex, keyName: entry.key, collection, rowIndex });
+        } else if (idClassification !== 'uuid') review = true;
       }
     }
     if (!validCollections) {
@@ -281,7 +284,12 @@ function previewLocalWorkspaceMigration(input) {
     blocked = true;
     issues.push({ code: 'owner_marker_mismatch', ownerMarkerMismatch: true });
     for (const source of sources) {
-      if (source.keyName === 'semStudioV1') source.accountClassification = 'ownership_ambiguous';
+      if (source.keyName === 'semStudioV1') {
+        source.accountClassification = 'ownership_ambiguous';
+        for (const record of records) {
+          if (record.sourceIndex === source.sourceIndex) record.accountClassification = 'ownership_ambiguous';
+        }
+      }
     }
   }
 
@@ -338,6 +346,11 @@ function previewLocalWorkspaceMigration(input) {
         record.cloudMatch = 'invalid_identity';
         continue;
       }
+      if (record.validation === 'missing_required_fields' || record.validation === 'invalid_field_type' ||
+          record.validation === 'invalid_record_shape') {
+        record.cloudMatch = 'not_checked';
+        continue;
+      }
       const cloudRow = cloudMaps[record.collection].get(record.id.toLowerCase());
       if (!cloudRow) {
         record.cloudMatch = 'local_only';
@@ -367,6 +380,10 @@ function previewLocalWorkspaceMigration(input) {
   for (const record of records) {
     collectionTotals[record.collection]++;
     idCounts[record.idClassification]++;
+  }
+  if (!sources.some(source => source.parseStatus === 'parsed')) {
+    blocked = true;
+    issues.push({ code: 'no_valid_workspace_source' });
   }
   const readiness = blocked ? 'blocked' : review ? 'review_required' : 'preview_only';
   return {
