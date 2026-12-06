@@ -1,5 +1,5 @@
 name: SEM planner backup validation
-# Runs the parser regression suite against the isolated planner branch.
+# Runs parser and import-interaction regression suites against the isolated planner branch.
 on:
   push:
     branches: [sem-planner-backup-validation-integration]
