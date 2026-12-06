@@ -9,6 +9,7 @@ on:
       - "teacher-assistant-mvp/index.html"
       - "teacher-assistant-mvp/template-builder.html"
       - "teacher-assistant-mvp/material-workspace.html"
+      - "teacher-assistant-mvp/README.md"
       - "teacher-assistant-mvp/tests/teacher-workspace.browser.test.cjs"
       - ".github/workflows/check-teacher-workspace-browser.yml"
   pull_request:
@@ -19,6 +20,7 @@ on:
       - "teacher-assistant-mvp/index.html"
       - "teacher-assistant-mvp/template-builder.html"
       - "teacher-assistant-mvp/material-workspace.html"
+      - "teacher-assistant-mvp/README.md"
       - "teacher-assistant-mvp/tests/teacher-workspace.browser.test.cjs"
       - ".github/workflows/check-teacher-workspace-browser.yml"
 
