@@ -344,3 +344,8 @@ This is a proposal and test plan, not evidence that the languages or any AI prov
 ## 14. Teacher Assistant local planner security follow-up
 
 PR #43 isolates a concrete security fix for the first local lesson-planner prototype. The existing Open/Delete controls interpolated stored lesson-plan IDs into inline JavaScript handlers. The fix replaces these with escaped data attributes and a delegated handler limited to the explicit `open` and `delete` actions, plus static and Chromium malicious-ID regression tests. Exact head `b2486981f68fbcc44e935dce1fb038a2307ec49a` passed push workflow [47660126654](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/47660126654), including both static and Chromium tests. Keep PR #43 Draft and unmerged pending review.
+
+
+## 15. Teacher Assistant backup-import validation
+
+PR #45 is stacked on the PR #43 planner ID-hardening branch. It adds bounded validation for local lesson-plan backups before confirmation or state mutation: a 5 MiB file ceiling, at most 500 records, known fields, bounded strings, required title/objectives, valid duration/status, bounded IDs, valid timestamps and duplicate-ID rejection. Older records without IDs receive fresh local IDs. The import stages the merged result and persists it before replacing in-memory state. Static and Chromium regression tests cover duplicate-ID rejection without changing saved state and successful legacy import. Exact-head CI for `bdc5c6fb5986ea2838a8f18435c238f47e336e38` is pending; do not treat it as validated until the workflow passes. Keep PR #45 Draft and unmerged pending review.
