@@ -43,3 +43,5 @@ jobs:
         run: node --test teacher-assistant-mvp/tests/lesson-plan-time-allocation.test.cjs
       - name: Test time allocation in Chromium
         run: node --test teacher-assistant-mvp/tests/lesson-plan-time-allocation.browser.test.cjs
+
+# Keep the browser suite active for optional, malformed and exact-total allocation cases.
