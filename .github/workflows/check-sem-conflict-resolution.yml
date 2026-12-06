@@ -1,0 +1,29 @@
+name: SEM sync conflict resolution
+on:
+  push:
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-conflict-resolution.cjs'
+      - 'teacher-assistant-mvp/sem-sync-conflict-resolution.test.cjs'
+      - 'SEM_SYNC_CONFLICT_RESOLUTION_DESIGN.md'
+      - '.github/workflows/check-sem-conflict-resolution.yml'
+  pull_request:
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-conflict-resolution.cjs'
+      - 'teacher-assistant-mvp/sem-sync-conflict-resolution.test.cjs'
+      - 'SEM_SYNC_CONFLICT_RESOLUTION_DESIGN.md'
+      - '.github/workflows/check-sem-conflict-resolution.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conflict-classifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test isolated three-way conflict classifier
+        run: node --test teacher-assistant-mvp/sem-sync-conflict-resolution.test.cjs

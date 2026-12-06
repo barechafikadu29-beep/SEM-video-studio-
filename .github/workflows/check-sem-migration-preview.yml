@@ -1,0 +1,37 @@
+name: SEM local migration preview
+on:
+  push:
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-migration-preview.cjs'
+      - 'test-online/SEM-Studio-Online/sync-migration-capture.cjs'
+      - 'test-online/SEM-Studio-Online/sync-migration-archive.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-preview.test.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-capture.test.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-archive.test.cjs'
+      - 'SEM_LOCAL_WORKSPACE_MIGRATION_PREVIEW_DESIGN.md'
+      - '.github/workflows/check-sem-migration-preview.yml'
+  pull_request:
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-migration-preview.cjs'
+      - 'test-online/SEM-Studio-Online/sync-migration-capture.cjs'
+      - 'test-online/SEM-Studio-Online/sync-migration-archive.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-preview.test.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-capture.test.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-archive.test.cjs'
+      - 'SEM_LOCAL_WORKSPACE_MIGRATION_PREVIEW_DESIGN.md'
+      - '.github/workflows/check-sem-migration-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migration-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test pure read-only migration preview, capture, and archive
+        run: node --test teacher-assistant-mvp/sem-sync-migration-preview.test.cjs teacher-assistant-mvp/sem-sync-migration-capture.test.cjs teacher-assistant-mvp/sem-sync-migration-archive.test.cjs

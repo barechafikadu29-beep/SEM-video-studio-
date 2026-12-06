@@ -1,0 +1,62 @@
+name: Check SEM durable IndexedDB outbox
+on:
+  pull_request:
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-outbox-indexeddb.cjs'
+      - 'test-online/SEM-Studio-Online/sync-outbox-core.cjs'
+      - 'test-online/SEM-Studio-Online/sync-workspace-indexeddb.cjs'
+      - 'test-online/SEM-Studio-Online/sync-workspace-backup-validator.cjs'
+      - 'test-online/SEM-Studio-Online/sync-workspace-backup-conflict-preview.cjs'
+      - 'teacher-assistant-mvp/sem-sync-workspace-backup-conflict-preview.test.cjs'
+      - 'teacher-assistant-mvp/sem-sync-workspace-backup-validator.test.cjs'
+      - 'teacher-assistant-mvp/sem-sync-workspace-indexeddb.test.cjs'
+      - 'browser-tests/indexeddb-workspace.spec.cjs'
+      - 'test-online/SEM-Studio-Online/index.html'
+      - 'teacher-assistant-mvp/sem-sync-outbox-indexeddb.test.cjs'
+      - 'browser-tests/**'
+      - '.github/workflows/check-indexeddb-outbox.yml'
+  push:
+    branches: [sem-indexeddb-outbox-adapter]
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-outbox-indexeddb.cjs'
+      - 'test-online/SEM-Studio-Online/sync-outbox-core.cjs'
+      - 'test-online/SEM-Studio-Online/sync-workspace-indexeddb.cjs'
+      - 'test-online/SEM-Studio-Online/sync-workspace-backup-validator.cjs'
+      - 'test-online/SEM-Studio-Online/sync-workspace-backup-conflict-preview.cjs'
+      - 'teacher-assistant-mvp/sem-sync-workspace-backup-conflict-preview.test.cjs'
+      - 'teacher-assistant-mvp/sem-sync-workspace-backup-validator.test.cjs'
+      - 'teacher-assistant-mvp/sem-sync-workspace-indexeddb.test.cjs'
+      - 'test-online/SEM-Studio-Online/index.html'
+      - 'teacher-assistant-mvp/sem-sync-outbox-indexeddb.test.cjs'
+      - 'browser-tests/**'
+      - '.github/workflows/check-indexeddb-outbox.yml'
+concurrency:
+  group: sem-outbox-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install isolated test dependencies
+        run: npm install --no-save --package-lock=false fake-indexeddb@6.2.4 esbuild@0.25.12 @playwright/test@1.56.1
+      - name: Build browser-only test bundle
+        run: npx esbuild test-online/SEM-Studio-Online/sync-outbox-indexeddb.cjs --bundle --platform=browser --format=iife --global-name=SEMOutbox --outfile=browser-tests/sync-outbox.bundle.js
+      - name: Build browser-only workspace bundle
+        run: npx esbuild test-online/SEM-Studio-Online/sync-workspace-indexeddb.cjs --bundle --platform=browser --format=iife --global-name=SEMWorkspace --outfile=browser-tests/sync-workspace.bundle.js
+      - name: Install Chromium, Firefox and WebKit
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Test durable outbox unit behavior
+        run: node --test teacher-assistant-mvp/sem-sync-outbox-indexeddb.test.cjs
+      - name: Test atomic workspace and tombstone prototype
+        run: node --test teacher-assistant-mvp/sem-sync-workspace-indexeddb.test.cjs
+      - name: Test preview-only backup import validator
+        run: node --test teacher-assistant-mvp/sem-sync-workspace-backup-validator.test.cjs
+      - name: Test read-only backup conflict preview
+        run: node --test teacher-assistant-mvp/sem-sync-workspace-backup-conflict-preview.test.cjs
+      - name: Test real-browser IndexedDB outbox and workspace behavior in Chromium, Firefox and WebKit
+        run: npx playwright test --config browser-tests/playwright.config.cjs
