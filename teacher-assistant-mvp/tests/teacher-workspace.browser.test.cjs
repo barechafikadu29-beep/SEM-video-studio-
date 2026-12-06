@@ -74,25 +74,26 @@ test('lesson planner creates, reloads, edits and deletes a plan without losing l
 test('lesson planner rejects malformed backups without mutating saved plans and merges a valid backup only after confirmation', async () => {
   await withBrowser(async (browser, origin) => {
     const page = await browser.newPage();
-    const dialogs = [];
-    page.on('dialog', async dialog => {
-      dialogs.push({ type: dialog.type(), message: dialog.message() });
-      await dialog.accept();
-    });
     await page.goto(origin + '/planner');
     await page.locator('#title').fill('Existing teacher plan');
     await page.locator('#objectives').fill('Keep this plan unchanged when an invalid backup is selected.');
     await page.getByRole('button', { name: 'Save lesson plan' }).click();
 
     const before = await page.evaluate(() => localStorage.getItem('sem_teacher_plans_mvp_v1'));
+    const malformedDialogPromise = page.waitForEvent('dialog');
     await page.locator('#importFile').setInputFiles({
       name: 'malformed-backup.json',
       mimeType: 'application/json',
       buffer: Buffer.from(JSON.stringify({ not: 'an array' }))
     });
+    const malformedDialog = await malformedDialogPromise;
+    assert.equal(malformedDialog.type(), 'alert');
+    assert.match(malformedDialog.message(), /Invalid lesson-plan backup/);
+    await malformedDialog.accept();
+    await page.waitForFunction(() => document.querySelector('#importFile').value === '');
     assert.equal(await page.evaluate(() => localStorage.getItem('sem_teacher_plans_mvp_v1')), before);
-    assert.ok(dialogs.some(d => d.type === 'alert' && /Invalid lesson-plan backup/.test(d.message)));
 
+    const confirmDialogPromise = page.waitForEvent('dialog');
     await page.locator('#importFile').setInputFiles({
       name: 'valid-backup.json',
       mimeType: 'application/json',
@@ -105,9 +106,15 @@ test('lesson planner rejects malformed backups without mutating saved plans and 
         status: 'Draft'
       }]))
     });
-    assert.ok(dialogs.some(d => d.type === 'confirm' && /Merge imported plans/.test(d.message)));
+    const confirmDialog = await confirmDialogPromise;
+    assert.equal(confirmDialog.type(), 'confirm');
+    assert.match(confirmDialog.message(), /Merge imported plans/);
+    await confirmDialog.accept();
+    await page.waitForFunction(() => {
+      const saved = JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1') || '[]');
+      return saved.length === 2 && saved.some(p => p.title === 'Imported teacher plan');
+    });
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
-    assert.equal(saved.length, 2);
     assert.equal(saved.some(p => p.title === 'Existing teacher plan'), true);
     assert.equal(saved.some(p => p.title === 'Imported teacher plan'), true);
   });
