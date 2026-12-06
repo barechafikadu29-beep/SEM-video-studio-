@@ -145,3 +145,54 @@ test('accepts a legacy backup without IDs and assigns IDs only after user confir
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('keeps the validated local import when cloud sync fails', async () => {
+  const server = http.createServer((req, res) => {
+    if (req.url === '/sync-backup-validator.js') {
+      res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8' });
+      res.end(validator);
+      return;
+    }
+    if (req.url === '/' || req.url.startsWith('/?')) {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(html);
+      return;
+    }
+    res.writeHead(404).end('Not found');
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    page.on('dialog', dialog => dialog.accept());
+    await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route => route.abort());
+    await page.goto('http://127.0.0.1:' + server.address().port + '/', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => {
+      currentUser = { id: '00000000-0000-4000-8000-000000000001' };
+      supabaseClient = { from: () => ({ upsert: async () => ({ error: { message: 'simulated offline failure' } }) }) };
+    });
+    const backup = {
+      episodes: [{ id: 'SEM-import-episode', title: 'Local-first lesson', body: 'Persist before sync' }],
+      plans: [],
+      media: []
+    };
+    await page.locator('#importFile').setInputFiles({
+      name: 'local-first-sem-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup))
+    });
+    const state = await page.evaluate(() => ({
+      inMemory: data.episodes.some(row => row.title === 'Local-first lesson'),
+      stored: JSON.parse(localStorage.getItem(activeStorageKey)).episodes.some(row => row.title === 'Local-first lesson'),
+      cloudStatus: document.getElementById('cloudStatus').textContent,
+      syncBusy
+    }));
+    assert.equal(state.inMemory, true);
+    assert.equal(state.stored, true);
+    assert.equal(state.cloudStatus, 'Sync issue');
+    assert.equal(state.syncBusy, false);
+  } finally {
+    await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
