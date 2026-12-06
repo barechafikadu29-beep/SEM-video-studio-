@@ -7,6 +7,13 @@ on:
       - 'test-online/SEM-Studio-Online/sync-migration-lease.cjs'
       - 'teacher-assistant-mvp/sem-sync-migration-lease.test.cjs'
       - '.github/workflows/check-sem-migration-recovery.yml'
+      - 'test-online/SEM-Studio-Online/sync-migration-lease-indexeddb.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-lease-indexeddb.test.cjs'
+      - 'browser-tests/migration-lease-indexeddb.spec.cjs'
+      - 'browser-tests/index.html'
+      - 'browser-tests/playwright.config.cjs'
+      - 'browser-tests/server.cjs'
+      - '.github/workflows/check-sem-migration-lease-indexeddb.yml'
   pull_request:
     paths:
       - 'test-online/SEM-Studio-Online/sync-migration-recovery-state.cjs'
@@ -14,6 +21,13 @@ on:
       - 'test-online/SEM-Studio-Online/sync-migration-lease.cjs'
       - 'teacher-assistant-mvp/sem-sync-migration-lease.test.cjs'
       - '.github/workflows/check-sem-migration-recovery.yml'
+      - 'test-online/SEM-Studio-Online/sync-migration-lease-indexeddb.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-lease-indexeddb.test.cjs'
+      - 'browser-tests/migration-lease-indexeddb.spec.cjs'
+      - 'browser-tests/index.html'
+      - 'browser-tests/playwright.config.cjs'
+      - 'browser-tests/server.cjs'
+      - '.github/workflows/check-sem-migration-lease-indexeddb.yml'
   workflow_dispatch:
 
 permissions:
@@ -29,3 +43,25 @@ jobs:
           node-version: 22
       - name: Test isolated migration recovery state machine
         run: node --test teacher-assistant-mvp/sem-sync-migration-recovery-state.test.cjs teacher-assistant-mvp/sem-sync-migration-lease.test.cjs
+
+  migration-lease-indexeddb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install isolated browser test dependencies
+        run: npm install --no-save --package-lock=false fake-indexeddb@6.2.4 esbuild@0.25.12 @playwright/test@1.56.1
+      - name: Build isolated browser test bundles
+        run: |
+          npx esbuild test-online/SEM-Studio-Online/sync-outbox-indexeddb.cjs --bundle --platform=browser --format=iife --global-name=SEMOutbox --outfile=browser-tests/sync-outbox.bundle.js
+          npx esbuild test-online/SEM-Studio-Online/sync-workspace-indexeddb.cjs --bundle --platform=browser --format=iife --global-name=SEMWorkspace --outfile=browser-tests/sync-workspace.bundle.js
+          npx esbuild test-online/SEM-Studio-Online/sync-migration-lease-indexeddb.cjs --bundle --platform=browser --format=iife --global-name=SEMMigrationLease --outfile=browser-tests/sync-migration-lease.bundle.js
+      - name: Install Chromium, Firefox and WebKit
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Test isolated migration lease adapter
+        run: node --test teacher-assistant-mvp/sem-sync-migration-lease-indexeddb.test.cjs
+      - name: Test real-browser migration lease races and fencing
+        run: npx playwright test --config browser-tests/playwright.config.cjs browser-tests/migration-lease-indexeddb.spec.cjs
