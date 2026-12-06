@@ -104,3 +104,42 @@ The Playwright workflow completed **81 passed** across Chromium, Firefox, and We
 This closes the earlier prototype-only task to demonstrate a shared local transaction and cross-tab snapshot test for the tested scenarios. It does **not** close application integration, localStorage migration, deterministic legacy-ID mapping, quota/crash recovery, revision-aware cloud reconciliation, or server receipt integration.
 
 **Next safe work:** specify and test a deterministic migration preview for existing localStorage rows and legacy IDs, without moving or rewriting user data. The preview must report duplicate/colliding IDs, malformed rows, account ownership ambiguity, and cloud/local matches; it must not make changes or call Supabase.
+
+
+## 10. Migration-preview implementation and current integration gate (2026-12-06)
+
+The deterministic local-workspace migration preview is now implemented as an isolated, pure function in `test-online/SEM-Studio-Online/sync-migration-preview.cjs`. It accepts caller-supplied storage entries and optional cloud snapshots; it does not access browser storage, IndexedDB, authentication, Supabase, or the network itself. It classifies legacy/global, account-scoped, other-account, archived, and ambiguous ownership; validates supported collections and record shapes; reports legacy/malformed/duplicate identities; and compares local/cloud rows without changing them.
+
+Verification on PR #30 head `5e884afc339f3ef8a3bc355e16a3a254db1d73fe`:
+
+- Unit workflow [47619852703](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47619852703): **30/30 passed**, including account A/account B/archive source separation and ambiguous ownership when no active account is supplied.
+- Chromium migration-preview browser-safety workflow [47619856722](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47619856722): passed. It seeds synthetic localStorage and IndexedDB fixtures, verifies the preview module does not read either browser store, verifies no writes occur, and checks that both snapshots remain unchanged.
+- The remaining six workflow checks on that head also passed: outbox core [47619856753](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47619856753), conflict resolution [47619856880](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47619856880), session fence [47619856743](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47619856743), disposable PostgreSQL contract [47619856755](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47619856755), durable IndexedDB outbox [47619856776](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47619856776), and local migration preview [47619856822](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47619856822).
+
+**Important boundary:** this is a preview engine and test harness, not a browser migration UI. No actual user localStorage or IndexedDB was read, copied, changed, or migrated. The preview has not been integrated into the active application.
+
+### Active application findings re-confirmed at the same PR head
+
+Static inspection of `test-online/SEM-Studio-Online/index.html` confirms that the running prototype still:
+
+1. Stores the active workspace in account-scoped localStorage after sign-in.
+2. Sends collection-wide direct Supabase upserts from `syncCurrentData()`.
+3. Uses a remote-first ID merge in `loadCloud()`.
+4. Sends plan deletion directly, without a durable tombstone/retry operation.
+5. Does not use the IndexedDB outbox or migration-preview module in its application data path.
+
+The existing session fence protects client-side account transitions but does not solve same-record concurrent edits, durable delete recovery, server-side authorization, or already-dispatched request cancellation. The mock-based browser tests are not real Supabase JWT/PostgREST/RLS validation.
+
+### Updated release gates
+
+Before any application integration proposal:
+
+- Design a deterministic legacy-ID mapping and a reviewed migration UI that displays ownership ambiguity, duplicate IDs, malformed rows, local/cloud matches, and expected actions.
+- Add same-ID dirty-local versus unchanged/changed remote regression coverage; do not silently prefer either side.
+- Add failed-delete → reload → reconnect → retry → stale-snapshot anti-resurrection tests.
+- Define and test one authoritative write path and a reversible cutover; never run the direct collection writer and an outbox sender concurrently.
+- Validate actual table schemas, RLS policies, grants, authenticated JWT/PostgREST behavior, server-side ownership derivation, idempotency receipts, revision/CAS and tombstone semantics in a disposable Supabase project.
+- Test quota/abort, interrupted migration, backup/restore and multi-tab recovery before moving existing browser data.
+- Keep all changes isolated until the owner explicitly authorizes any production migration, permission change, merge or deployment.
+
+**Current decision remains:** PR #30 is Draft and unmerged; outbox and migration preview remain disconnected from the active application. No live data or production Supabase configuration has been changed.
