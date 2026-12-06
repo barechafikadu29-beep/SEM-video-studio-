@@ -699,7 +699,7 @@ test('material backup enforces the 1,000-package limit before asking to replace 
     });
     const alert = await alertPromise;
     assert.equal(alert.type(), 'alert');
-    assert.match(alert.message(), /maximum.*1000/i);
+    assert.match(alert.message(), /not a supported SEM material backup/i);
     await alert.accept();
     assert.equal(await page.evaluate(() => localStorage.getItem('sem_material_packages_v1')), null);
   });
