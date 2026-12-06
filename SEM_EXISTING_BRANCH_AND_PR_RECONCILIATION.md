@@ -19,10 +19,10 @@ The broader teacher-template, DOCX parsing, cloud sync and security work is dist
 
 | PR | Workstream | Verified scope / contribution | Integration note |
 |---|---|---|---|
-| #2 | MVP foundation | Product README, requirements, architecture, privacy/QA docs, template builder and DOCX parsing work | Broad candidate foundation; still draft and not merged. Review its code and tests as a coherent slice before selecting a canonical app base. |
+| #2 | MVP foundation documentation | Product README, requirements, architecture, privacy/QA docs and repository hygiene; it does not contain the template builder or DOCX parser | Useful documentation baseline; still draft and not merged. |
 | #4 | Local planner XSS | Replaces dynamic inline handlers in the local lesson planner with escaped data attributes and delegated clicks | Direct overlap with `sem-teacher-planner-hardening`. Do not open a duplicate PR. Compare and consolidate the stronger import validation with this existing fix. |
 | #15 | Dynamic-handler security | Cloud-prototype and local-planner delegated handlers, browser regression tests and a focused CI workflow | Existing browser-test work should be preferred over duplicating the same XSS tests. It targets feature branches, not a production release. |
-| #16–17 | Teacher templates | Template backup/portability, review and release checklist | Keep aligned with the parser and template-builder work in #2. |
+| #16–17 | Teacher templates | PR #16 adds the local TXT/Markdown/CSV template builder, browser/parser tests and architecture notes on top of `sem-development`; #17 adds release/QA gates | This is the actual template-builder implementation chain; still draft. |
 | #18 | Repository overview | Restores a project-level README | Reconcile with the more complete product README in #2; avoid competing root README versions. |
 | #20 | Sync merge characterization | Synthetic tests for existing merge behavior | Required evidence before selecting a sync policy. |
 | #21 | Supabase baseline | Read-only baseline recovery and migration evidence | Treat as historical/read-only evidence; independently re-check the live project before relying on it. |
@@ -36,6 +36,13 @@ The broader teacher-template, DOCX parsing, cloud sync and security work is dist
 Other open work includes identity/access-control architecture (#13), sync recovery plan (#14), notification centre (#12) and tutor marketplace (#10). These remain planning or isolated work and should not outrank core teacher workflow, privacy, template import, account isolation and recovery.
 
 ## Branch relationships and integration order
+
+### Main development line
+
+- `sem-development` is a broad working branch containing the teacher template builder, DOCX parser pilot, architecture/specification documents, tests and the working cloud prototype path.
+- The live compare against `main` reports `sem-development` as **368 commits ahead and 7 behind** (diverged). Do not merge it wholesale or treat its head as a release. Reconcile the divergence and review selected features/tests in small, traceable PRs.
+- PR #16 is based on `sem-development`; PR #17 and PR #21 build on PR #16's clean template branch. PR #27 builds on PR #21. Therefore the `sem-sync-schema-mapping-review` branch tree is a cumulative snapshot of this broader line, not a standalone implementation introduced by PR #27.
+- `mvp-foundation-2026-12-03` / PR #2 is a separate, earlier documentation-and-hygiene branch from `main`; it is not the source of the template builder or DOCX parser.
 
 The cloud-prototype branches form a dependency chain:
 1. #20 characterizes current merge behavior.
@@ -73,11 +80,15 @@ PR #27's schema mapping branch includes a recovered historical migration with fo
 
 The current schema mapping also documents important limits: no revision columns, no consistent updated_at fields, no deletion tombstones, and per-user policies rather than future school/workspace membership. Therefore the existence of RLS policies does not make the present direct-upsert sync protocol conflict-safe or ready for multi-school use.
 
+## Template builder static inspection
+
+The cumulative `sem-sync-schema-mapping-review` branch contains `teacher-assistant-mvp/template-builder.html` (45.8 KB) and a Playwright browser suite with 21 named scenarios. The UI truthfully limits current browser import to TXT, Markdown and CSV (1 MB cap); DOCX is a separate parser pilot and not enabled in the upload UI. The prototype is local-only and explicitly warns against confidential or student-identifying files. Static checks in this review passed: embedded JavaScript syntax, no inline event-handler attributes, no `innerHTML` assignment in the script, text-only rendering helpers, a 1 MB size limit and no network fetch in the builder script. The 21 Playwright tests were inspected but not executed in this review.
+
 ## Recommended canonicalization decision
 
 Do not choose the ZIP, the local planner, or one cloud branch as the production source of truth yet.
 
-Use `mvp-foundation-2026-12-03` as the leading candidate for a consolidated teacher-workspace foundation because it contains requirements, security/QA documentation, template-builder and DOCX parser work. It is still an open draft branch; review its actual runtime, parser security, tests and integration boundaries before adoption.
+Treat `sem-development` as the richest existing working line for teacher templates and DOCX parser research, not as a release candidate. It is 368 commits ahead and 7 behind `main`, so its history and divergence need reconciliation before any integration. PR #16 adds the actual template builder on that line; PR #21/#27 add the recovered schema baseline and mapping. PR #2 is a separate documentation baseline from `main`, not the template-builder source. Review the working code, parser security, test evidence and integration boundaries in small slices before adoption.
 
 Keep `main` as the stable baseline while:
 1. reviewing #2's template/document workflow and tests;
