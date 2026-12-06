@@ -71,6 +71,48 @@ test('lesson planner creates, reloads, edits and deletes a plan without losing l
   });
 });
 
+test('lesson planner rejects malformed backups without mutating saved plans and merges a valid backup only after confirmation', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    const dialogs = [];
+    page.on('dialog', async dialog => {
+      dialogs.push({ type: dialog.type(), message: dialog.message() });
+      await dialog.accept();
+    });
+    await page.goto(origin + '/planner');
+    await page.locator('#title').fill('Existing teacher plan');
+    await page.locator('#objectives').fill('Keep this plan unchanged when an invalid backup is selected.');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+
+    const before = await page.evaluate(() => localStorage.getItem('sem_teacher_plans_mvp_v1'));
+    await page.locator('#importFile').setInputFiles({
+      name: 'malformed-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ not: 'an array' }))
+    });
+    assert.equal(await page.evaluate(() => localStorage.getItem('sem_teacher_plans_mvp_v1')), before);
+    assert.ok(dialogs.some(d => d.type === 'alert' && /Invalid lesson-plan backup/.test(d.message)));
+
+    await page.locator('#importFile').setInputFiles({
+      name: 'valid-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify([{
+        id: 'imported-plan-1',
+        title: 'Imported teacher plan',
+        language: 'Afaan Oromoo',
+        grade: 'Grade 4',
+        subject: 'Science',
+        status: 'Draft'
+      }]))
+    });
+    assert.ok(dialogs.some(d => d.type === 'confirm' && /Merge imported plans/.test(d.message)));
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved.length, 2);
+    assert.equal(saved.some(p => p.title === 'Existing teacher plan'), true);
+    assert.equal(saved.some(p => p.title === 'Imported teacher plan'), true);
+  });
+});
+
 test('lesson planner renders teacher-entered titles as text, not executable markup', async () => {
   await withBrowser(async (browser, origin) => {
     const page = await browser.newPage();
