@@ -114,6 +114,19 @@ test('rejects an invalid storage interface and invalid key limits', () => {
   assert.throws(() => captureWorkspaceStorage(fakeStorage(), { maxKeys: 0 }), /maxKeys/);
 });
 
+
+test('fails closed when reading the storage interface itself throws', () => {
+  const storage = fakeStorage({ [KEYS.global]: 'legacy' });
+  Object.defineProperty(storage, 'length', {
+    configurable: true,
+    get() { throw new Error('storage_access_blocked'); }
+  });
+  const result = captureWorkspaceStorage(storage);
+  assert.equal(result.status, 'capture_failed');
+  assert.equal(result.errorCode, 'storage_access_blocked');
+  assert.deepEqual(result.entries, []);
+});
+
 test('never calls any storage mutation method', () => {
   const storage = fakeStorage({ [KEYS.global]: 'legacy' });
   captureWorkspaceStorage(storage);
