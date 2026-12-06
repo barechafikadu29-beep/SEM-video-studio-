@@ -1,0 +1,42 @@
+name: Check SEM cloud-prototype dynamic click safety
+
+on:
+  push:
+    branches:
+      - sem-development-inline-handler-security-fix
+    paths:
+      - "test-online/SEM-Studio-Online/index.html"
+      - "test-online/SEM-Studio-Online/tests/inline-handler-security.*.cjs"
+      - ".github/workflows/check-cloud-prototype-security.yml"
+  pull_request:
+    branches:
+      - sem-development
+    paths:
+      - "test-online/SEM-Studio-Online/index.html"
+      - "test-online/SEM-Studio-Online/tests/inline-handler-security.*.cjs"
+      - ".github/workflows/check-cloud-prototype-security.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sem-cloud-prototype-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dynamic-click-security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned browser-test dependency
+        run: npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run static cloud-prototype security tests
+        run: node --test test-online/SEM-Studio-Online/tests/inline-handler-security.test.cjs
+      - name: Test malicious IDs in cloud-prototype controls
+        run: node --test test-online/SEM-Studio-Online/tests/inline-handler-security.browser.test.cjs
