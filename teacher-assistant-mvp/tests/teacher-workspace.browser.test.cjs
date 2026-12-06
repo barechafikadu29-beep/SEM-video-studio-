@@ -44,7 +44,6 @@ async function withBrowser(run) {
 test('lesson planner creates, reloads, edits and deletes a plan without losing local data', async () => {
   await withBrowser(async (browser, origin) => {
     const page = await browser.newPage();
-    page.on('dialog', dialog => dialog.accept());
     await page.goto(origin + '/planner');
     await page.locator('#title').fill('Understanding fractions');
     await page.locator('#language').selectOption('Afaan Oromoo');
@@ -70,7 +69,13 @@ test('lesson planner creates, reloads, edits and deletes a plan without losing l
     assert.equal(saved.length, 1, 'editing must update the existing plan rather than duplicate it');
     assert.equal(saved[0].title, 'Fractions with local objects');
 
+    const deleteDialogPromise = page.waitForEvent('dialog').then(async dialog => {
+      assert.equal(dialog.type(), 'confirm');
+      await dialog.accept();
+      return dialog;
+    });
     await page.locator('#savedList button[data-action="delete"]').click();
+    await deleteDialogPromise;
     saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
     assert.equal(saved.length, 0);
     assert.equal(await page.locator('#count').textContent(), '0 saved');
@@ -391,7 +396,6 @@ test('older saved lesson plans without source language remain editable', async (
 test('material workspace preserves the original multilingual source separately from editable lesson outputs across reload', async () => {
   await withBrowser(async (browser, origin) => {
     const page = await browser.newPage();
-    page.on('dialog', dialog => dialog.accept());
     await page.goto(origin + '/materials');
     await page.locator('#sourceTitle').fill('Science: water cycle');
     await page.locator('#sourceLanguage').selectOption('Afaan Oromoo');
@@ -405,7 +409,14 @@ test('material workspace preserves the original multilingual source separately f
     const original = 'Bishaan marsaa uumamaa keessa socho’a. ውሃ በተፈጥሮ ዑደት ውስጥ ይንቀሳቀሳል.';
     await page.locator('#objectives').fill('Explain the stages of the water cycle.');
     await page.locator('#mediaBrief').fill('Draw a labelled water-cycle diagram.');
+    const saveDialogPromise = page.waitForEvent('dialog').then(async dialog => {
+      assert.equal(dialog.type(), 'alert');
+      assert.match(dialog.message(), /Package saved in this browser/);
+      await dialog.accept();
+      return dialog;
+    });
     await page.locator('#saveBtn').click();
+    await saveDialogPromise;
 
     let stored = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
     assert.equal(stored.length, 1);
@@ -428,12 +439,14 @@ test('material workspace requires source permission and safely renders hostile s
     await page.goto(origin + '/materials');
     await page.locator('#sourceTitle').fill('<img src=x onerror="window.__semSourceInjected=1">');
     await page.locator('#sourceText').fill('A teacher-authored source passage.');
-    let permissionMessage = '';
-    page.once('dialog', async dialog => {
-      permissionMessage = dialog.message();
+    const permissionDialogPromise = page.waitForEvent('dialog').then(async dialog => {
+      assert.equal(dialog.type(), 'alert');
+      const message = dialog.message();
       await dialog.accept();
+      return message;
     });
     await page.locator('#createBtn').click();
+    const permissionMessage = await permissionDialogPromise;
     assert.match(permissionMessage, /authorized to use/);
     assert.equal(await page.evaluate(() => window.__semSourceInjected || 0), 0);
 
@@ -449,7 +462,6 @@ test('material workspace requires source permission and safely renders hostile s
 test('material backup import validates and restores multilingual packages without changing source text', async () => {
   await withBrowser(async (browser, origin) => {
     const page = await browser.newPage();
-    page.on('dialog', dialog => dialog.accept());
     await page.goto(origin + '/materials');
     const backup = { format: 'sem-material-packages', version: 1, packages: [{
       id: 'backup-package-1', createdAt: '2026-12-06T10:00:00.000Z', updatedAt: '2026-12-06T10:10:00.000Z', reviewStatus: 'Draft',
@@ -457,7 +469,17 @@ test('material backup import validates and restores multilingual packages withou
       outputs: { keyIdeas: '', objectives: 'Explain the water cycle.', vocabulary: '', lessonFlow: '', differentiation: '', assessment: '', mediaBrief: 'Create a labelled visual.', reflection: '' }
     }] };
     await page.evaluate(() => localStorage.setItem('sem_material_packages_v1', JSON.stringify([])));
+    const confirmationPromise = page.waitForEvent('dialog');
     await page.locator('#importFile').setInputFiles({ name: 'sem-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+    const confirmation = await confirmationPromise;
+    assert.equal(confirmation.type(), 'confirm');
+    await confirmation.accept();
+    const restoredPromise = page.waitForEvent('dialog');
+    const restored = await restoredPromise;
+    assert.equal(restored.type(), 'alert');
+    assert.match(restored.message(), /Backup restored successfully/);
+    await restored.accept();
+    await page.waitForFunction(() => document.querySelector('#importFile').value === '');
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
     assert.equal(stored.length, 1);
     assert.equal(stored[0].source.sourceText, 'Bishaan marsaa qaba. ውሃ ዑደት አለው።');
@@ -615,7 +637,6 @@ test('material backup rejects malformed source metadata before changing local pa
 test('material backup export can be imported again without losing source text or teacher outputs', async () => {
   await withBrowser(async (browser, origin) => {
     const page = await browser.newPage();
-    page.on('dialog', dialog => dialog.accept());
     await page.goto(origin + '/materials');
     await page.locator('#sourceTitle').fill('Round-trip water lesson');
     await page.locator('#sourceLanguage').selectOption('Afaan Oromoo');
@@ -627,7 +648,14 @@ test('material backup export can be imported again without losing source text or
     await page.locator('#createBtn').click();
     await page.locator('#objectives').fill('Explain evaporation and condensation.');
     await page.locator('#assessment').fill('Ask learners to describe the stages.');
+    const saveDialogPromise = page.waitForEvent('dialog').then(async dialog => {
+      assert.equal(dialog.type(), 'alert');
+      assert.match(dialog.message(), /Package saved in this browser/);
+      await dialog.accept();
+      return dialog;
+    });
     await page.locator('#saveBtn').click();
+    await saveDialogPromise;
 
     const downloadPromise = page.waitForEvent('download');
     await page.locator('#exportBtn').click();
@@ -639,15 +667,21 @@ test('material backup export can be imported again without losing source text or
     assert.equal(exported.packages.length, 1);
 
     await page.evaluate(() => localStorage.setItem('sem_material_packages_v1', '[]'));
+    const confirmationPromise = page.waitForEvent('dialog');
     await page.locator('#importFile').setInputFiles({
       name: 'round-trip.json',
       mimeType: 'application/json',
       buffer: backupBuffer
     });
-    await page.waitForFunction(() => {
-      const saved = JSON.parse(localStorage.getItem('sem_material_packages_v1') || '[]');
-      return saved.length === 1 && saved[0].source?.sourceText === 'Bishaan ni hurka; booda duumessa ta’a.';
-    });
+    const confirmation = await confirmationPromise;
+    assert.equal(confirmation.type(), 'confirm');
+    await confirmation.accept();
+    const restoredPromise = page.waitForEvent('dialog');
+    const restoredDialog = await restoredPromise;
+    assert.equal(restoredDialog.type(), 'alert');
+    assert.match(restoredDialog.message(), /Backup restored successfully/);
+    await restoredDialog.accept();
+    await page.waitForFunction(() => document.querySelector('#importFile').value === '');
     const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
     assert.equal(restored.length, 1);
     assert.equal(restored[0].source.sourceText, 'Bishaan ni hurka; booda duumessa ta’a.');
