@@ -50,6 +50,10 @@ function validateLeaseRecord(record, expectedAccountId) {
         record.leaseUntil < 1))) {
     throw new TypeError('Invalid lease record shape');
   }
+  if (activeShape) {
+    text(record.holderId, 'record.holderId');
+    text(record.migrationId, 'record.migrationId');
+  }
   return Object.freeze({ ...record });
 }
 
