@@ -144,3 +144,27 @@ test('adapter renewal and release persist transactionally and preserve fence his
   assert.equal(next.record.fence, first.record.fence + 1);
   a.adapter.close();
 });
+
+test('open failure and blocked database upgrade reject instead of proceeding', async () => {
+  const openFailure = createIndexedDbMigrationLease({
+    indexedDB: { open() { throw new DOMException('Storage unavailable', 'QuotaExceededError'); } },
+    dbName: 'sem-migration-lease-prototype-open-failure'
+  });
+  await assert.rejects(openFailure.acquire({
+    accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 1000
+  }), error => error.name === 'QuotaExceededError');
+
+  const blocked = createIndexedDbMigrationLease({
+    indexedDB: {
+      open() {
+        const request = {};
+        queueMicrotask(() => request.onblocked && request.onblocked());
+        return request;
+      }
+    },
+    dbName: 'sem-migration-lease-prototype-blocked-open'
+  });
+  await assert.rejects(blocked.acquire({
+    accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 1000
+  }), /blocked/);
+});
