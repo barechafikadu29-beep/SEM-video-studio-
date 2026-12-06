@@ -1,0 +1,59 @@
+# SEM Local Workspace Migration Recovery State Machine
+
+## Status
+
+**Isolated prototype only.** This document describes a pure transition model and its tests. It is not wired into the SEM application, browser storage, IndexedDB, sign-in, account activation, cloud sync, or Supabase. It performs no migration side effects.
+
+## Purpose
+
+The existing capture and archive helpers provide separate safety primitives. This state machine defines the order in which later adapters may report verified outcomes, and how an interrupted attempt can resume without silently changing accounts or skipping verification.
+
+Implementation: `test-online/SEM-Studio-Online/sync-migration-recovery-state.cjs`.
+
+Tests: `teacher-assistant-mvp/sem-sync-migration-recovery-state.test.cjs`.
+
+## Required progression
+
+1. **not_started → captured**: accept a stable, read-only capture result with a capture identity.
+2. **captured → archived**: require the same capture identity, byte-exact archive verification, and explicit confirmation that the legacy source remains present.
+3. **archived → workspace_prepared**: record the account-scoped workspace target. This transition records an adapter result; it does not create storage.
+4. **workspace_prepared → workspace_verified**: require verification of the exact workspace key and the same account identity.
+5. **workspace_verified → completed**: only then may an adapter report that a versioned completion marker was written.
+
+The pure model does not itself prove that an adapter's evidence is truthful. A future integration must independently perform and verify each operation, then supply its result. A completion marker must never be written by an adapter before the state machine reaches `workspace_verified`.
+
+## Recovery and account isolation
+
+- Persisted state is validated before resuming.
+- Resume requires the active account to exactly match the migration owner.
+- Account switching cannot transfer or adopt a migration.
+- A failure records a small allowlisted failure code while retaining the last verified stage.
+- Retry clears the failure note but does not roll back verified stages or skip forward.
+- Repeated identical verified events are idempotent.
+- Established capture, archive and workspace identities cannot be silently replaced.
+- State objects are frozen; transitions return new objects.
+
+## Deliberate non-capabilities
+
+This module does not access localStorage, IndexedDB, network, authentication, clocks, random generators, browser globals or application code. It does not create archive keys, prepare workspaces, write markers, delete legacy keys, transfer data, or authorize an account. It is not a lock and does not coordinate two tabs.
+
+## Required follow-up before integration
+
+A separate adapter and browser-level test plan must cover:
+
+- crash/interruption after capture, archive copy, workspace write and verification;
+- archive and workspace quota failures and storage eviction;
+- two tabs attempting the same migration, including archive-key races;
+- source changes between capture, archive and final verification;
+- account switching during each operation;
+- malformed and oversized legacy values;
+- restart/retry without duplicating or overwriting an existing archive;
+- marker write failure and proof that no marker exists before verification;
+- storage read-back failures and inconsistent reads;
+- concurrent attempts using the same migration ID but different account IDs.
+
+The current localStorage archive helper uses multiple non-transactional operations. This state machine does not remove that time-of-check/time-of-use limitation. A future integration must use a reviewed coordination strategy and must not treat double reads as an atomic snapshot or archive as a durable backup guarantee.
+
+## Release boundary
+
+Do not connect this prototype to sign-in, account activation, existing direct Supabase sync, the IndexedDB outbox or production data without a separate review and explicit authorization. Do not delete the legacy source as part of this work. PR #30 remains Draft and unmerged.
