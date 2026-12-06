@@ -192,3 +192,15 @@ Migration itself must be a separate, explicit operation with a user-visible dry-
 ## 11. Decision
 
 Implement the pure deterministic preview and its tests first, in isolation. Do not modify the active application storage path. Do not add any Supabase calls or outbox sender. Keep PR #30 Draft and unmerged until the broader server, migration, conflict-resolution, and security release gates are independently satisfied.
+
+
+## 12. Additional capture-order hazards confirmed in the current app
+
+A focused review of `activateUserStorage()`, `startAuth()`, and `loadCloud()` in `test-online/SEM-Studio-Online/index.html` adds two important requirements to the preview implementation:
+
+1. **Capture before cloud reconciliation.** On a changed signed-in account, `startAuth()` activates account storage and then calls `loadCloud()`. The cloud loader merges remote rows first, keeps local rows only for IDs absent remotely, and persists that merged workspace. Therefore, any same-ID local/cloud conflict can be overwritten in the active localStorage copy before a preview launched after startup sees it. A future migration preview must capture recognized raw storage entries before this merge path runs, or use a previously exported immutable source snapshot.
+2. **Preserve malformed scoped source bytes.** If an account-scoped key exists but contains invalid JSON, the current activation path falls back to sample data in memory. The subsequent cloud-load path can persist the merged result back to the same scoped key. A future capture/repair flow must retain the original raw string before startup can replace it; it must not interpret the fallback sample as the original workspace.
+
+The current unclaimed-legacy prompt also moves an unclaimed source into an account-specific archive and removes the global legacy key when the user declines import. That archive must be inventoried as a separate source, and its key suffix must remain an unverified local association rather than proof of account ownership.
+
+These are preview-order and preservation requirements only. This document does not authorize changes to sign-in, startup, legacy claiming, or cloud reconciliation.
