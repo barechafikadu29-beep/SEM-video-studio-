@@ -30,13 +30,13 @@ A future production design needs a documented expiry/clock policy, conservative 
 
 - `versionchange` closes the adapter connection so a later upgrade can proceed.
 - An upgrade blocked by another connection is reported as an error; callers must not assume the operation succeeded.
-- Missing IndexedDB, malformed records, invalid clocks, invalid database names, quota/storage failures and transaction aborts fail closed.
-- Tab crash leaves the last lease record; a later tab may reclaim it only after its supplied clock considers it expired, and receives a higher fence.
+- Missing IndexedDB, malformed records, invalid clocks, invalid database names, request errors, transaction setup exceptions and transaction aborts fail closed. A synchronous setup exception explicitly aborts the opened transaction before rejecting.
+- A tab that closes without releasing leaves the last lease record; a later tab may reclaim it only after its supplied clock considers it expired, and receives a higher fence. This is distinct from proving recovery after an operating-system process kill.
 - Browser eviction, private-browsing persistence, OS shutdown durability and quota exhaustion have not been exhaustively verified.
 
 ## Verification added
 
-- Node tests use `fake-indexeddb` for competing transactions, account isolation, takeover/fencing, stale protected writes, transaction abort, invalid inputs and store isolation.
+- Node tests use `fake-indexeddb` for competing transactions, account isolation, takeover/fencing, stale protected writes, transaction abort, synchronous transaction-setup failure/abort, invalid inputs and store isolation.
 - Playwright tests use real browser IndexedDB in Chromium, Firefox and WebKit with pages sharing one origin. They race two tabs, test account isolation, expiry/takeover, stale-holder rejection, transaction abort and versionchange cleanup. A page-close/restart scenario closes the lease-owning page without release, opens a fresh page against the same database after expiry, verifies a higher fencing token, rejects the old proof, and accepts the new holder's protected write. This simulates loss of the tab context; it is not an operating-system process-kill test. A separate blocked-upgrade timing test was removed after it hung in Firefox; blocked-open handling remains a documented but not yet cross-browser-verified path.
 - CI is isolated and does not connect to Supabase or the SEM application sync loop.
 
