@@ -187,3 +187,8 @@ No current branch is approved as the production source of truth. `sem-developmen
 - PR #30 current head `9082cf8b2f6c16fec5a4c3309edba4e9927c9d22`: all seven workflows succeeded (migration preview, session fence, conflict resolution, outbox core, browser safety, disposable PostgreSQL sync contract and durable IndexedDB outbox).
 - PR #4 and #27 have no workflow runs associated with their current heads.
 - A successful workflow validates only its own test scope; it does not authorize merging, deployment or production use. PR #30 remains unmerged and is not to be merged without explicit approval.
+
+
+### Main versus sem-development reconciliation detail
+
+The seven-commit divergence was inspected at file level. The net main-side additions include `SEM_SYNC_OUTBOX_RISK_REGISTER.md`, which must be preserved if integrating the development line. The `sem-development` planner already uses delegated data-action controls; `main` currently has the older inline-handler renderer. Preserve the safer development-branch renderer when reconciling. The compare history also includes XML guard changes followed by reverts, so integration must be based on the final tree, not commit-message assumptions.
