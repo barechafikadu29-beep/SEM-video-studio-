@@ -136,6 +136,9 @@ function checkFence(recordInput, request) {
   const holderId = text(request.holderId, 'holderId');
   const fence = integer(request.fence, 'fence', 1);
   const now = integer(request.now, 'now');
+  if (recordInput !== null && recordInput && recordInput.accountId !== accountId) {
+    return false;
+  }
   const record = validateLeaseRecord(recordInput, accountId);
   return record.holderId === holderId && record.migrationId === migrationId &&
     record.fence === fence && record.leaseUntil > now;
