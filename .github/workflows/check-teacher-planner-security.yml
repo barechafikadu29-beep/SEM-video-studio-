@@ -13,6 +13,7 @@ on:
   pull_request:
     branches:
       - main
+      - sem-teacher-planner-backup-validation
     paths:
       - "teacher-assistant-mvp/index.html"
       - "teacher-assistant-mvp/tests/**"
@@ -39,11 +40,11 @@ jobs:
         run: node --test teacher-assistant-mvp/tests/lesson-plan-backup-validation.test.cjs
       - name: Test backup import preservation in Chromium
         run: node --test teacher-assistant-mvp/tests/lesson-plan-backup-validation.browser.test.cjs
-      - name: Run time-allocation validation tests
+      - name: Run time-allocation validation tests when present
+        if: hashFiles('teacher-assistant-mvp/tests/lesson-plan-time-allocation.test.cjs') != ''
         run: node --test teacher-assistant-mvp/tests/lesson-plan-time-allocation.test.cjs
-      - name: Test time allocation in Chromium
+      - name: Test time allocation in Chromium when present
+        if: hashFiles('teacher-assistant-mvp/tests/lesson-plan-time-allocation.browser.test.cjs') != ''
         run: node --test teacher-assistant-mvp/tests/lesson-plan-time-allocation.browser.test.cjs
 
 # Keep the browser suite active for optional, malformed and exact-total allocation cases.
-
-# The base branch also enables pull_request CI for this stacked branch; its optional steps run only when these test files exist.
