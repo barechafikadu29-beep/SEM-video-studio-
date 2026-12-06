@@ -7,7 +7,7 @@ test('two real tabs race for one account lease and exactly one wins', async ({ b
   const first = await context.newPage();
   const second = await context.newPage();
   await Promise.all([first.goto('http://127.0.0.1:4173'), second.goto('http://127.0.0.1:4173')]);
-  const dbName = 'sem-migration-lease-race-' + Date.now();
+  const dbName = 'sem-migration-lease-prototype-race-' + Date.now();
   const outcomes = await Promise.all([
     first.evaluate(async dbName => {
       const adapter = window.SEMMigrationLease.createIndexedDbMigrationLease({ dbName, now: () => 10000 });
@@ -30,7 +30,7 @@ test('account leases are independent but migration IDs within one account compet
   const one = await context.newPage();
   const two = await context.newPage();
   await Promise.all([one.goto('http://127.0.0.1:4173'), two.goto('http://127.0.0.1:4173')]);
-  const dbName = 'sem-migration-lease-accounts-' + Date.now();
+  const dbName = 'sem-migration-lease-prototype-accounts-' + Date.now();
   const result = await one.evaluate(async dbName => {
     const adapter = window.SEMMigrationLease.createIndexedDbMigrationLease({ dbName, now: () => 1000 });
     const a = await adapter.acquire({ accountId: 'A', migrationId: 'm1', holderId: 'tab-A', durationMs: 30000 });
@@ -47,7 +47,7 @@ test('expired lease takeover fences old tab from protected migration writes', as
   const oldTab = await context.newPage();
   const newTab = await context.newPage();
   await Promise.all([oldTab.goto('http://127.0.0.1:4173'), newTab.goto('http://127.0.0.1:4173')]);
-  const dbName = 'sem-migration-lease-takeover-' + Date.now();
+  const dbName = 'sem-migration-lease-prototype-takeover-' + Date.now();
   const first = await oldTab.evaluate(async dbName => {
     const adapter = window.SEMMigrationLease.createIndexedDbMigrationLease({ dbName, now: () => 1000 });
     const lease = await adapter.acquire({ accountId: 'A', migrationId: 'old-migration', holderId: 'old-tab', durationMs: 1000 });
@@ -86,7 +86,7 @@ test('transaction abort does not report a stage commit', async ({ browser }) => 
   await page.goto('http://127.0.0.1:4173');
   const result = await page.evaluate(async () => {
     const adapter = window.SEMMigrationLease.createIndexedDbMigrationLease({
-      dbName: 'sem-migration-lease-abort-' + Date.now(),
+      dbName: 'sem-migration-lease-prototype-abort-' + Date.now(),
       now: () => 1000
     });
     const lease = await adapter.acquire({ accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 30000 });
@@ -109,7 +109,7 @@ test('database versionchange closes adapter connection for upgrade', async ({ br
   const first = await context.newPage();
   const second = await context.newPage();
   await Promise.all([first.goto('http://127.0.0.1:4173'), second.goto('http://127.0.0.1:4173')]);
-  const dbName = 'sem-migration-lease-upgrade-' + Date.now();
+  const dbName = 'sem-migration-lease-prototype-upgrade-' + Date.now();
   await first.evaluate(async dbName => {
     window.leaseAdapter = window.SEMMigrationLease.createIndexedDbMigrationLease({ dbName, now: () => 1000 });
     await window.leaseAdapter.acquire({ accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 30000 });
