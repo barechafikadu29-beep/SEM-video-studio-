@@ -31,6 +31,7 @@ test('captures exact raw SEM values, including malformed JSON and all source cla
     { key: 'semStudioV1:legacyArchive:account-A', value: '{"old":true}' },
     { key: 'semStudioV1:owner', value: 'unverified claim' }
   ]);
+  assert.equal(snapshot.consistency, 'double_read_stable_not_atomic');
   assert.equal(snapshot.readOnly, true);
   assert.equal(snapshot.keyCount, 4);
   assert.ok(Object.isFrozen(snapshot) && Object.isFrozen(snapshot.entries) && Object.isFrozen(snapshot.entries[0]));
@@ -47,8 +48,37 @@ test('reads only SEM keys and performs no storage writes', () => {
   captureSemStorage(fakeStorage([
     ['other', 'private'], ['semStudioV1:x', 'x'], ['also.other', 'private']
   ], calls));
-  assert.deepEqual(calls.filter(x => x.startsWith('get:')), ['get:semStudioV1:x']);
+  assert.deepEqual(calls.filter(x => x.startsWith('get:')), ['get:semStudioV1:x', 'get:semStudioV1:x']);
   assert.equal(calls.some(x => ['setItem', 'removeItem', 'clear'].includes(x)), false);
+});
+
+
+test('fails closed when a value changes between the two read passes', () => {
+  let reads = 0;
+  const storage = {
+    get length() { return 1; },
+    key() { return 'semStudioV1'; },
+    getItem() { reads += 1; return reads === 1 ? 'first' : 'second'; }
+  };
+  assert.throws(() => captureSemStorage(storage), error =>
+    error.message === 'SEM storage capture unstable; no snapshot was returned');
+});
+
+test('fails closed when the recognized key set changes between passes', () => {
+  let pass = 0;
+  const storage = {
+    get length() { return pass === 0 ? 1 : 2; },
+    key(index) {
+      if (index === 0) return 'semStudioV1';
+      return pass === 0 ? null : 'semStudioV1:owner';
+    },
+    getItem(key) {
+      if (key === 'semStudioV1') pass += 1;
+      return key === 'semStudioV1' ? 'legacy' : 'owner';
+    }
+  };
+  assert.throws(() => captureSemStorage(storage), error =>
+    error.message === 'SEM storage capture unstable; no snapshot was returned');
 });
 
 test('storage access failures return sanitized errors without raw values', () => {
