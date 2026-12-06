@@ -162,3 +162,12 @@ The cloud prototype's “Approved” value remains a client-side status label, n
 ### Adoption recommendation
 
 Adopt PR #4/#15 as focused dynamic-handler security work only after the remaining import-validation gap is addressed and their branch dependencies are reconciled. Preserve the existing tests and add tests for malformed/oversized backups, duplicate/missing IDs, unsupported fields, atomic failure behavior and malicious metadata. Keep all data synthetic during tests. No PR was changed or merged during this review.
+
+
+### Existing planner-hardening branch: import-validation candidate
+
+A direct source comparison of `sem-teacher-planner-hardening` with PR #4 confirms the hardening branch adds a focused backup-validation block that can be reviewed for porting into the existing PR #4 work. It supports a version-1 `{schemaVersion, exportedAt, plans}` backup envelope and backward-compatible legacy arrays; caps files at 2 MiB, collections at 1,000 plans and individual fields at 12,000 characters; allows only the known planner fields; validates string IDs against a restricted pattern; rejects duplicate IDs, unknown properties, invalid durations and unsupported statuses; and normalizes imported records to an allowlist. It checks merged collection size before writing the merged localStorage value, so a validation/merge failure leaves the existing collection unchanged.
+
+The branch has six focused Node tests covering legacy/versioned formats, normalization, hostile IDs, unknown fields, duplicate IDs, oversized fields, duration/status validation and collection limits. These tests were inspected but not run in this audit. The import flow confirms the merge count but does not provide a detailed per-ID collision preview; decide whether that UX is required before adoption. The `Reviewed` status remains a local label, not authenticated review.
+
+**Port recommendation:** use the hardening branch's bounded parser/normalizer and regression tests as a candidate patch to PR #4's already-safe delegated renderer. Preserve the PR #4 branch's existing UI/security fix and add browser tests for malformed/oversized backups, quota/write failure and merge behavior. Do not merge the standalone hardening branch wholesale or open a duplicate PR.
