@@ -3,12 +3,16 @@ on:
   push:
     paths:
       - 'test-online/SEM-Studio-Online/sync-migration-preview.cjs'
+      - 'test-online/SEM-Studio-Online/sync-migration-capture.cjs'
       - 'teacher-assistant-mvp/sem-sync-migration-preview.browser.test.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-capture.browser.test.cjs'
       - '.github/workflows/check-sem-migration-preview-browser.yml'
   pull_request:
     paths:
       - 'test-online/SEM-Studio-Online/sync-migration-preview.cjs'
+      - 'test-online/SEM-Studio-Online/sync-migration-capture.cjs'
       - 'teacher-assistant-mvp/sem-sync-migration-preview.browser.test.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-capture.browser.test.cjs'
       - '.github/workflows/check-sem-migration-preview-browser.yml'
   workflow_dispatch:
 
@@ -29,3 +33,5 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Verify preview cannot access or mutate browser storage
         run: node --test teacher-assistant-mvp/sem-sync-migration-preview.browser.test.cjs
+      - name: Verify capture reads only SEM keys and performs no writes
+        run: node --test teacher-assistant-mvp/sem-sync-migration-capture.browser.test.cjs
