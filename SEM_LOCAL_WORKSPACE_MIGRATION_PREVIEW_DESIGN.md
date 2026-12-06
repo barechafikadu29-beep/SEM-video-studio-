@@ -253,3 +253,23 @@ Tests added:
 **Sequencing limit:** this adapter is not wired into `index.html`, sign-in, startup, legacy claiming, or cloud reconciliation. It has not captured actual user browser storage. The current app can still reconcile cloud rows during startup before any future capture call. A separately reviewed integration must arrange capture before reconciliation and preserve the immutable snapshot. This prototype alone does not solve the ordering hazard.
 
 **Safety decision:** keep the adapter disconnected from the active application. Synthetic tests only. No migration, repair, account assignment, outbox integration, Supabase changes, deployment, or publication is authorized or performed. PR #30 remains Draft and unmerged.
+
+
+## 12. Pre-activation storage capture prototype
+
+The pure migration preview accepts explicit storage entries; it does not itself read browser storage. The isolated helper `test-online/SEM-Studio-Online/sync-migration-storage-capture.cjs` now provides a read-only way to collect the recognized SEM localStorage keys before account activation.
+
+The helper:
+
+- Receives a storage-like object explicitly; it does not access `window`, `localStorage`, IndexedDB, authentication, Supabase, or network globals.
+- Enumerates only `semStudioV1`, `semStudioV1:owner`, and keys beginning with `semStudioV1:` (including account-scoped and legacy-archive candidates).
+- Reads the recognized key list and values twice, in sorted key order.
+- Returns candidate entries only when both observed passes match exactly.
+- Returns no entries when a change is observed or a read fails; it never returns a partial capture.
+- Performs no storage writes, removals, clears, migration, ownership assignment, or account activation.
+
+**Consistency limitation:** `double_read_stable_not_atomic` means only that two sequential observations matched. localStorage provides no multi-key snapshot transaction here. A concurrent tab can change values between reads, and a change that occurs and reverts between observations may go undetected. This helper must not be described as an atomic or crash-proof snapshot, nor as a guarantee against concurrent writers.
+
+The capture must be called before `activateUserStorage()` and before `loadCloud()` if a future integration is approved. The current sign-in flow is intentionally unchanged; this prototype is not wired into the app. The caller must pass the returned entries to the existing pure `previewWorkspaceMigration()` function and stop for human review whenever capture status is not `captured`.
+
+Unit tests cover stable reads, changed values, key additions/removals, read failures, interface validation, recognized-key filtering, and zero writes. A dedicated GitHub Actions workflow runs those tests. Passing these tests demonstrates the helper's tested behavior only; it does not establish atomicity, production integration, account authorization, or migration safety.
