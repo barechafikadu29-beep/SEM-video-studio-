@@ -52,9 +52,16 @@ Acceptance tests before integration: account A queues an operation, logs out, ac
 - No queue deletion/clear API is exposed.
 - The adapter validates persisted rows before listing or claiming. Malformed rows cause a fail-closed error and remain stored for explicit diagnosis/recovery; they are not silently deleted.
 - The adapter is a prototype; schema upgrade, actual quota exhaustion, browser eviction, multi-device conflict UI, retention, and backup/restore still need explicit design and tests.
-- The adapter does not solve deletion tombstones or the existing remote-wins merge behavior.
+- The outbox component by itself does not solve deletion tombstones or the existing remote-wins merge behavior. A separate isolated workspace adapter now provides local tombstones and a read-only snapshot API, but neither component is integrated with the active application merge/sync path.
 - Do not connect it to the live app until the server-authoritative RPC, idempotency receipt, tombstone strategy, and disposable-database security tests pass.
 
 ## Verification
 
 The focused Node suite uses `fake-indexeddb` only as a test implementation. It exercises persistence across close/reopen, account isolation, idempotent enqueue, concurrent claims, expired-lease recovery, stale-lease rejection, revision-checked acknowledgement, retry and blocked outcomes. No real user records or Supabase session are used.
+
+
+## Cross-browser workspace snapshot verification (2026-12-06)
+
+The companion isolated workspace adapter now supports atomic local delete/tombstone/pending-operation persistence and a read-only recovery snapshot. The browser workflow includes a two-tab race test that passed in Chromium, Firefox, and WebKit. The complete Playwright suite reported **81 passed (28.2s)** on commit `847f356e9c1c4f36bc49a4856c7581508f5df8bc`.
+
+This result covers the current automated scenarios only. It does not establish quota/crash recovery, localStorage migration, production account authorization, live Supabase delivery, conflict UI, or application integration. Keep the workspace and outbox prototypes isolated until the migration and server contract gates are satisfied.
