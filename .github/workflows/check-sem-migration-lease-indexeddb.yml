@@ -1,0 +1,49 @@
+name: SEM isolated IndexedDB migration lease adapter
+on:
+  pull_request:
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-migration-lease*.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-lease*.test.cjs'
+      - 'browser-tests/migration-lease-indexeddb.spec.cjs'
+      - 'browser-tests/index.html'
+      - 'browser-tests/playwright.config.cjs'
+      - 'browser-tests/server.cjs'
+      - '.github/workflows/check-sem-migration-lease-indexeddb.yml'
+  push:
+    branches: [sem-indexeddb-migration-lease-adapter]
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-migration-lease*.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-lease*.test.cjs'
+      - 'browser-tests/migration-lease-indexeddb.spec.cjs'
+      - 'browser-tests/index.html'
+      - 'browser-tests/playwright.config.cjs'
+      - 'browser-tests/server.cjs'
+      - '.github/workflows/check-sem-migration-lease-indexeddb.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sem-migration-lease-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  migration-lease:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install isolated test dependencies
+        run: npm install --no-save --package-lock=false fake-indexeddb@6.2.4 esbuild@0.25.12 @playwright/test@1.56.1
+      - name: Build browser migration lease adapter
+        run: npx esbuild test-online/SEM-Studio-Online/sync-migration-lease-indexeddb.cjs --bundle --platform=browser --format=iife --global-name=SEMMigrationLease --outfile=browser-tests/sync-migration-lease.bundle.js
+      - name: Install Chromium, Firefox and WebKit
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Test pure lease arbitration and IndexedDB adapter
+        run: node --test teacher-assistant-mvp/sem-sync-migration-lease.test.cjs teacher-assistant-mvp/sem-sync-migration-lease-indexeddb.test.cjs teacher-assistant-mvp/sem-sync-migration-recovery-state.test.cjs
+      - name: Test real-browser lease races and fencing in Chromium, Firefox and WebKit
+        run: npx playwright test --config browser-tests/playwright.config.cjs browser-tests/migration-lease-indexeddb.spec.cjs
