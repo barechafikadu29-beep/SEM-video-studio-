@@ -33,7 +33,7 @@ test('rejects malformed backup without changing in-memory or persisted workspace
     await page.goto('http://127.0.0.1:' + server.address().port + '/', { waitUntil: 'domcontentloaded' });
     const before = await page.evaluate(() => ({ data: JSON.stringify(data), stored: localStorage.getItem(activeStorageKey) }));
     const malformed = {
-      episodes: [{ id: 'safe-1', title: 'Valid title', unexpected: 'must reject' }],
+      episodes: [{ id: 'safe-1', title: 'Valid title', constructor: { prototype: { polluted: true } } }],
       plans: [],
       media: []
     };
@@ -45,7 +45,7 @@ test('rejects malformed backup without changing in-memory or persisted workspace
     const after = await page.evaluate(() => ({ data: JSON.stringify(data), stored: localStorage.getItem(activeStorageKey) }));
     assert.deepEqual(after, before);
     assert.equal(dialogs.length, 1);
-    assert.match(dialogs[0].message, /Unsupported field/);
+    assert.match(dialogs[0].message, /prohibited field name/);
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));
