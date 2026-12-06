@@ -115,7 +115,7 @@ test('database versionchange closes adapter connection for upgrade', async ({ br
     await window.leaseAdapter.acquire({ accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 30000 });
   }, dbName);
   const upgrade = await second.evaluate(dbName => new Promise((resolve, reject) => {
-    const request = indexedDB.open(dbName, 2);
+    const request = indexedDB.open(dbName, 3);
     request.onupgradeneeded = () => request.result.createObjectStore('upgradeProbe');
     request.onsuccess = () => {
       const db = request.result;
