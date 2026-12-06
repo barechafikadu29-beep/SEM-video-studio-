@@ -45,3 +45,5 @@ jobs:
         run: node --test teacher-assistant-mvp/tests/lesson-plan-time-allocation.browser.test.cjs
 
 # Keep the browser suite active for optional, malformed and exact-total allocation cases.
+
+# The base branch also enables pull_request CI for this stacked branch; its optional steps run only when these test files exist.
