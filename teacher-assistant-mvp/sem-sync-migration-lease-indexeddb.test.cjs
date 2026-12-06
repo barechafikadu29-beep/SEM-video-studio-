@@ -12,7 +12,7 @@ const {
 let sequence = 0;
 function setup(start = 10000) {
   let now = start;
-  const dbName = 'sem-migration-lease-unit-' + (++sequence);
+  const dbName = 'sem-migration-lease-prototype-unit-' + (++sequence);
   const adapter = createIndexedDbMigrationLease({
     indexedDB,
     dbName,
