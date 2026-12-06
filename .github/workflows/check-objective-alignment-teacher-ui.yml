@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - sem-objective-alignment-backup-integration
+      - sem-objective-alignment-teacher-ui
   push:
     branches:
       - sem-objective-alignment-teacher-ui
