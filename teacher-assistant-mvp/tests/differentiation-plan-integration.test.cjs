@@ -35,5 +35,8 @@ test('legacy backups without differentiation remain compatible',()=>{
  assert.match(html,/if\(row\.differentiation!==undefined\)/);
 });
 test('restored multiline editors join entries with real newline characters',()=>{
- assert.equal((html.match(/\.join\('\n'\)/g)||[]).length,3);
+ const actual=String.raw`.join('\n')`;
+ const escaped=String.raw`.join('\\n')`;
+ assert.equal(html.split(actual).length-1,3);
+ assert.equal(html.includes(escaped),false);
 });
