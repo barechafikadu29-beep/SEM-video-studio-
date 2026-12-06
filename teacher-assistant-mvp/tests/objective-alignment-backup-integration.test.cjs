@@ -26,7 +26,7 @@ test('legacy backups without alignment remain accepted', () => {
   assert.match(html, /if\(row\.objectiveAlignment!==undefined\)/);
 });
 test('validated links and multilingual Unicode survive JSON backup round-trip', () => {
-  const value = {version:1,objectives:[{id:'o1',text:'Barattoonni haa ibsan — የውሃ ዑደት'}],activities:[{id:'a1',title:'Draw and discuss',objectiveIds:['o1']}],assessments:[{id:'e1',title:'Oral explanation',evidenceType:'oral',objectiveIds:['o1']}]};
+  const value = {version:1,objectives:[{id:'o1',text:'Barattoonni haa ibsan — የውሃ ዑደት'}],activities:[{id:'a1',title:'Draw and discuss',objectiveIds:['o1']}],assessments:[],notAssessed:[{objectiveId:'o1',reason:'This is an introduction; evidence will be gathered next lesson.'}]};
   const normalized = validator.validateObjectiveAlignment(JSON.parse(JSON.stringify(value)));
   const backup = JSON.parse(JSON.stringify([{id:'lesson-1',objectiveAlignment:normalized}]));
   assert.deepEqual(validator.validateObjectiveAlignment(backup[0].objectiveAlignment), normalized);
