@@ -73,11 +73,13 @@ function cloneStrict(value, seen = new Set()) {
 }
 
 function idClass(value, collection) {
-  if (typeof value !== 'string' || value.length === 0) return 'missing';
+  if (value === undefined || value === null || value === '') return 'missing';
+  if (typeof value !== 'string') return 'malformed';
   if (UUID.test(value)) return 'uuid';
   if (/^SEM\d+$/i.test(value)) return 'legacy_sem_id';
   const prefix = collection === 'episodes' ? 'ep' : collection === 'plans' ? 'p' : 'm';
   if (new RegExp('^' + prefix + '\\d+(?:-.+)?$', 'i').test(value)) return 'legacy_timestamp_id';
+  if (value.trim() !== value || /[\u0000-\u001f]/.test(value)) return 'malformed';
   return 'other_string';
 }
 
@@ -169,8 +171,8 @@ function summarizeCollection(workspace, collection, sourceKey, sourceReport, rec
       sourceReport.collections[collection].invalid += 1;
     }
     if (typeof id === 'string' && id.length) {
-      const key = collection + '\u0000' + id;
-      if (!idIndex.has(key)) idIndex.set(key, []);
+      const identityId = report.idType === 'uuid' ? id.toLowerCase() : id;
+      const key = collection + '\\u0000' + identityId;
       idIndex.get(key).push(report);
     }
     recordReports.push(report);
