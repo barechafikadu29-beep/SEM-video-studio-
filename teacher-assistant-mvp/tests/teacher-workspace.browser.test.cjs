@@ -24,6 +24,11 @@ async function withBrowser(run) {
       res.end(templateHtml);
       return;
     }
+    if (req.url === '/materials' || req.url === '/materials/') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(materialHtml);
+      return;
+    }
     res.writeHead(404).end('Not found');
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
