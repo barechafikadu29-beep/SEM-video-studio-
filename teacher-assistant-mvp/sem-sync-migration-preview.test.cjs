@@ -130,16 +130,54 @@ test('cloud matching compares stable UUIDs and preserves missing cloud snapshot 
   const data = workspace();
   const notChecked = run([entry(KEYS.global, data)]);
   assert.equal(notChecked.records[0].cloudMatch, 'not_checked');
+  const localEpisode = data.episodes[0];
   const same = run([entry(KEYS.global, data)], {
-    cloudSnapshot: { sem_scripts: [data.episodes[0]], sem_content_plans: [], sem_media_assets: [] }
+    cloudSnapshot: { sem_scripts: [{
+      id: localEpisode.id, title: localEpisode.title, category: localEpisode.category,
+      language: localEpisode.language, format: localEpisode.format,
+      script_text: localEpisode.body, status: localEpisode.status,
+      user_id: 'server-owned-user', created_at: '2026-12-06T00:00:00Z'
+    }], sem_content_plans: [], sem_media_assets: [] }
   });
   assert.equal(same.records.find(r => r.collection === 'episodes').cloudMatch, 'same_id_same_payload');
   assert.equal(same.records.find(r => r.collection === 'plans').cloudMatch, 'invalid_identity');
 });
 
+test('local plan and media fields are compared using their actual cloud column names', () => {
+  const data = workspace({
+    plans: [{ id: uuidB, title: 'Plan', date: '2026-12-07', platform: 'TikTok', language: 'English', status: 'Idea', notes: '' }],
+    media: [{ id: '123e4567-e89b-42d3-a456-426614174002', title: 'Video', url: 'clip.mp4', language: 'English', type: 'Video', notes: '' }]
+  });
+  const report = run([entry(KEYS.global, data)], {
+    cloudSnapshot: {
+      sem_scripts: [],
+      sem_content_plans: [{ id: uuidB, title: 'Plan', platform: 'TikTok', language: 'English',
+        planned_date: '2026-12-07', status: 'Idea', notes: '', user_id: 'server-owned-user' }],
+      sem_media_assets: [{ id: '123e4567-e89b-42d3-a456-426614174002', title: 'Video',
+        file_url: 'clip.mp4', language: 'English', media_type: 'Video', notes: '' }]
+    }
+  });
+  assert.equal(report.records.find(r => r.collection === 'plans').cloudMatch, 'same_id_same_payload');
+  assert.equal(report.records.find(r => r.collection === 'media').cloudMatch, 'same_id_same_payload');
+});
+
+test('missing cloud fields remain distinct from explicit null values', () => {
+  const data = workspace({ episodes: [{ id: uuidA, title: 'Lesson', body: 'Text' }], plans: [], media: [] });
+  const report = run([entry(KEYS.global, data)], {
+    cloudSnapshot: { sem_scripts: [{ id: uuidA, title: 'Lesson', language: 'English',
+      format: '9:16', script_text: 'Text', status: 'Draft' }], sem_content_plans: [], sem_media_assets: [] }
+  });
+  assert.equal(report.records[0].cloudMatch, 'same_id_different_payload');
+});
+
 test('same UUID with changed cloud payload is a conflict candidate, not a merge', () => {
   const data = workspace();
-  const remote = { ...data.episodes[0], title: 'Remote edit' };
+  const localEpisode = data.episodes[0];
+  const remote = {
+    id: localEpisode.id, title: 'Remote edit', category: localEpisode.category,
+    language: localEpisode.language, format: localEpisode.format,
+    script_text: localEpisode.body, status: localEpisode.status
+  };
   const report = run([entry(KEYS.global, data)], { cloudSnapshot: { sem_scripts: [remote], sem_content_plans: [], sem_media_assets: [] } });
   assert.equal(report.records.find(r => r.collection === 'episodes').cloudMatch, 'same_id_different_payload');
   assert.ok(report.warnings.some(x => x.code === 'cloud_payload_conflicts_require_human_review'));
