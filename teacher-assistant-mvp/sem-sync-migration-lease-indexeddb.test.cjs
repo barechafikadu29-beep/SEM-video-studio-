@@ -190,3 +190,61 @@ test('fencing remains effective if the injected clock moves backwards after take
   }), true);
   a.adapter.close();
 });
+
+
+test('synchronous transaction setup failure aborts the opened transaction', async () => {
+  let abortCalls = 0;
+  const factory = {
+    open(name, version) {
+      const request = indexedDB.open(name, version);
+      return new Proxy(request, {
+        get(target, property) {
+          if (property === 'result') {
+            const db = target.result;
+            return new Proxy(db, {
+              get(dbTarget, dbProperty) {
+                if (dbProperty === 'transaction') {
+                  return (...args) => {
+                    const tx = dbTarget.transaction(...args);
+                    return new Proxy(tx, {
+                      get(txTarget, txProperty) {
+                        if (txProperty === 'objectStore') {
+                          return () => { throw new Error('injected transaction setup failure'); };
+                        }
+                        if (txProperty === 'abort') {
+                          return () => {
+                            abortCalls += 1;
+                            return txTarget.abort();
+                          };
+                        }
+                        const value = Reflect.get(txTarget, txProperty, txTarget);
+                        return typeof value === 'function' ? value.bind(txTarget) : value;
+                      }
+                    });
+                  };
+                }
+                const value = Reflect.get(dbTarget, dbProperty, dbTarget);
+                return typeof value === 'function' ? value.bind(dbTarget) : value;
+              }
+            });
+          }
+          const value = Reflect.get(target, property, target);
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+        set(target, property, value) {
+          target[property] = value;
+          return true;
+        }
+      });
+    }
+  };
+  const adapter = createIndexedDbMigrationLease({
+    indexedDB: factory,
+    dbName: 'sem-migration-lease-prototype-setup-abort'
+  });
+  await assert.rejects(adapter.acquire({
+    accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 1000
+  }), /injected transaction setup failure/);
+  assert.equal(abortCalls, 1);
+  adapter.close();
+});
