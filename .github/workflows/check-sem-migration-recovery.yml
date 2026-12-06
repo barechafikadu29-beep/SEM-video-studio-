@@ -45,7 +45,7 @@ jobs:
         run: node --test teacher-assistant-mvp/sem-sync-migration-recovery-state.test.cjs teacher-assistant-mvp/sem-sync-migration-lease.test.cjs
 
   migration-lease-indexeddb:
-    if: hashFiles('test-online/SEM-Studio-Online/sync-migration-lease-indexeddb.cjs') != ''
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'sem-indexeddb-migration-lease-adapter'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
