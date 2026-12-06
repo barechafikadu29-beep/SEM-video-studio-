@@ -157,17 +157,21 @@ function summarizeCollection(workspace, collection, sourceKey, sourceReport, rec
     const missing = required.filter(field => !Object.prototype.hasOwnProperty.call(row, field));
     const wrong = required.filter(field => Object.prototype.hasOwnProperty.call(row, field) &&
       typeof row[field] !== 'string');
+    const empty = required.filter(field => typeof row[field] === 'string' && row[field].length === 0);
     if (missing.length) {
       report.validation = 'missing_required_fields';
       report.missingFields = missing;
     } else if (wrong.length) {
       report.validation = 'invalid_field_type';
       report.invalidFields = wrong;
+    } else if (empty.length) {
+      report.validation = 'valid_with_empty_fields';
+      report.emptyFields = empty;
     }
     const known = new Set([...required, ...(collection === 'plans' ? ['status', 'notes'] : collection === 'media' ? ['notes'] : [])]);
     report.unknownFields = Object.keys(row).filter(k => !known.has(k)).sort();
     if (report.validation === 'valid' && report.unknownFields.length) report.validation = 'valid_with_unknown_fields';
-    if (report.validation === 'valid' || report.validation === 'valid_with_unknown_fields') {
+    if (report.validation === 'valid' || report.validation === 'valid_with_unknown_fields' || report.validation === 'valid_with_empty_fields') {
       sourceReport.collections[collection].valid += 1;
     } else {
       sourceReport.collections[collection].invalid += 1;
@@ -316,7 +320,7 @@ function previewWorkspaceMigration({ storageEntries, activeAccountId = null, clo
 
   const totals = { sources: sourceReports.length, records: records.length, valid: 0, invalid: 0, cloudMatches: {} };
   for (const record of records) {
-    if (record.validation === 'valid' || record.validation === 'valid_with_unknown_fields') totals.valid += 1;
+    if (record.validation === 'valid' || record.validation === 'valid_with_unknown_fields' || record.validation === 'valid_with_empty_fields') totals.valid += 1;
     else if (record.validation !== 'cloud_only') totals.invalid += 1;
     totals.cloudMatches[record.cloudMatch] = (totals.cloudMatches[record.cloudMatch] || 0) + 1;
   }
