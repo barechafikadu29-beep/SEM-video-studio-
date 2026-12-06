@@ -33,12 +33,15 @@ function safeNow(clock) {
 
 function createIndexedDbMigrationLease(options = {}) {
   const factory = options.indexedDB || globalThis.indexedDB;
-  const dbName = options.dbName || 'sem-migration-lease-prototype';
+  const dbName = options.dbName || 'sem-migration-lease-prototype-default';
   const clock = options.now || Date.now;
   if (!factory || typeof factory.open !== 'function') {
     throw new Error('IndexedDB is unavailable; migration lease adapter is disabled');
   }
   requiredText(dbName, 'dbName');
+  if (!dbName.startsWith('sem-migration-lease-prototype-')) {
+    throw new TypeError('Database name must use the isolated migration-lease prototype prefix');
+  }
   if (typeof clock !== 'function') throw new TypeError('now must be a function');
 
   let dbPromise = null;
@@ -75,8 +78,14 @@ function createIndexedDbMigrationLease(options = {}) {
       };
       request.onsuccess = () => {
         const db = request.result;
-        if (settled || closed) {
+        if (settled) {
           db.close();
+          return;
+        }
+        if (closed) {
+          settled = true;
+          db.close();
+          reject(new Error('Migration lease adapter is closed'));
           return;
         }
         settled = true;
@@ -174,12 +183,13 @@ function createIndexedDbMigrationLease(options = {}) {
       get.onerror = () => fail(get.error || new Error('Unable to read lease for protected stage'));
       get.onsuccess = () => {
         try {
+          const now = safeNow(clock);
           const valid = checkFence(get.result || null, {
             accountId,
             migrationId,
             holderId,
             fence: proof.fence,
-            now: safeNow(clock)
+            now
           });
           if (!valid) {
             setResult({ committed: false, status: 'stale_lease' });
@@ -191,7 +201,7 @@ function createIndexedDbMigrationLease(options = {}) {
             migrationId,
             stageId,
             fence: proof.fence,
-            committedAt: safeNow(clock)
+            committedAt: now
           });
           put.onerror = () => fail(put.error || new Error('Unable to persist protected stage'));
           setResult({ committed: true, status: 'committed', fence: proof.fence });
