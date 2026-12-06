@@ -58,6 +58,18 @@ test('invalid backup import leaves saved plans unchanged; storage failure is ato
     const afterInvalid = await page.evaluate(() => localStorage.getItem('sem_teacher_plans_mvp_v1'));
     assert.equal(afterInvalid, before);
 
+    const mismatchedAllocation = [{
+      id: 'bad-time-allocation',
+      title: 'Invalid imported allocation',
+      objectives: 'This backup must be rejected before merge.',
+      duration: '40',
+      timeAllocation: 'Opening: 5',
+      status: 'Draft'
+    }];
+    const allocationDialogs = await importFileAndHandleDialogs(page, 'invalid-time-allocation.json', mismatchedAllocation);
+    assert.ok(allocationDialogs[0].includes('Invalid activity time allocation'), allocationDialogs.join(' | '));
+    assert.equal(await page.evaluate(() => localStorage.getItem('sem_teacher_plans_mvp_v1')), before);
+
     const storageFailurePlan = [{ title: 'Storage failure plan', objectives: 'This must not be saved' }];
     await page.evaluate(() => {
       window.__nativeSetItem = Storage.prototype.setItem;
