@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - sem-teacher-workspace-browser-regression
+      - sem-local-material-workspace
     paths:
       - "teacher-assistant-mvp/index.html"
       - "teacher-assistant-mvp/template-builder.html"

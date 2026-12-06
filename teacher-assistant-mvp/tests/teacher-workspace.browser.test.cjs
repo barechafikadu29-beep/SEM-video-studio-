@@ -10,6 +10,7 @@ const { chromium } = require('playwright');
 const root = path.join(__dirname, '..');
 const plannerHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const templateHtml = fs.readFileSync(path.join(root, 'template-builder.html'), 'utf8');
+const materialHtml = fs.readFileSync(path.join(root, 'material-workspace.html'), 'utf8');
 
 async function withBrowser(run) {
   const server = http.createServer((req, res) => {
@@ -21,6 +22,11 @@ async function withBrowser(run) {
     if (req.url === '/template' || req.url === '/template/') {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
       res.end(templateHtml);
+      return;
+    }
+    if (req.url === '/materials' || req.url === '/materials/') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(materialHtml);
       return;
     }
     res.writeHead(404).end('Not found');
@@ -378,5 +384,368 @@ test('older saved lesson plans without source language remain editable', async (
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
     assert.equal(saved[0].sourceLanguage, 'Afaan Oromoo');
     assert.equal(saved[0].title, 'Older lesson');
+  });
+});
+
+
+test('material workspace preserves the original multilingual source separately from editable lesson outputs across reload', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    page.on('dialog', dialog => dialog.accept());
+    await page.goto(origin + '/materials');
+    await page.locator('#sourceTitle').fill('Science: water cycle');
+    await page.locator('#sourceLanguage').selectOption('Afaan Oromoo');
+    await page.locator('#lessonLanguage').selectOption('Multiple languages / mixed');
+    await page.locator('#grade').fill('Grade 5');
+    await page.locator('#subject').fill('Science');
+    await page.locator('#sourceText').fill('Bishaan marsaa uumamaa keessa socho’a. ውሃ በተፈጥሮ ዑደት ውስጥ ይንቀሳቀሳል.');
+    await page.locator('#permission').check();
+    await page.locator('#createBtn').click();
+
+    const original = 'Bishaan marsaa uumamaa keessa socho’a. ውሃ በተፈጥሮ ዑደት ውስጥ ይንቀሳቀሳል.';
+    await page.locator('#objectives').fill('Explain the stages of the water cycle.');
+    await page.locator('#mediaBrief').fill('Draw a labelled water-cycle diagram.');
+    await page.locator('#saveBtn').click();
+
+    let stored = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
+    assert.equal(stored.length, 1);
+    assert.equal(stored[0].source.sourceText, original);
+    assert.equal(stored[0].source.sourceLanguage, 'Afaan Oromoo');
+    assert.equal(stored[0].source.lessonLanguage, 'Multiple languages / mixed');
+    assert.equal(stored[0].outputs.objectives, 'Explain the stages of the water cycle.');
+
+    await page.reload();
+    await page.locator('#savedList').getByRole('button', { name: 'Open' }).click();
+    assert.equal(await page.locator('#sourcePreview').textContent(), original);
+    assert.equal(await page.locator('#objectives').inputValue(), 'Explain the stages of the water cycle.');
+    assert.equal(await page.locator('#mediaBrief').inputValue(), 'Draw a labelled water-cycle diagram.');
+  });
+});
+
+test('material workspace requires source permission and safely renders hostile source titles as text', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/materials');
+    await page.locator('#sourceTitle').fill('<img src=x onerror="window.__semSourceInjected=1">');
+    await page.locator('#sourceText').fill('A teacher-authored source passage.');
+    let permissionMessage = '';
+    page.once('dialog', async dialog => {
+      permissionMessage = dialog.message();
+      await dialog.accept();
+    });
+    await page.locator('#createBtn').click();
+    assert.match(permissionMessage, /authorized to use/);
+    assert.equal(await page.evaluate(() => window.__semSourceInjected || 0), 0);
+
+    await page.locator('#permission').check();
+    await page.locator('#createBtn').click();
+    assert.equal(await page.locator('#savedList img').count(), 0);
+    assert.match(await page.locator('#savedList').innerText(), /<img src=x onerror=/);
+    assert.equal(await page.evaluate(() => window.__semSourceInjected || 0), 0);
+  });
+});
+
+
+test('material backup import validates and restores multilingual packages without changing source text', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    page.on('dialog', dialog => dialog.accept());
+    await page.goto(origin + '/materials');
+    const backup = { format: 'sem-material-packages', version: 1, packages: [{
+      id: 'backup-package-1', createdAt: '2026-12-06T10:00:00.000Z', updatedAt: '2026-12-06T10:10:00.000Z', reviewStatus: 'Draft',
+      source: { title: 'Afaan Oromoo source', sourceType: 'Teacher-written notes', sourceLanguage: 'Afaan Oromoo', lessonLanguage: 'Multiple languages / mixed', grade: 'Grade 4', subject: 'Science', topic: 'Water', duration: 40, sourceText: 'Bishaan marsaa qaba. ውሃ ዑደት አለው።' },
+      outputs: { keyIdeas: '', objectives: 'Explain the water cycle.', vocabulary: '', lessonFlow: '', differentiation: '', assessment: '', mediaBrief: 'Create a labelled visual.', reflection: '' }
+    }] };
+    await page.evaluate(() => localStorage.setItem('sem_material_packages_v1', JSON.stringify([])));
+    await page.locator('#importFile').setInputFiles({ name: 'sem-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
+    assert.equal(stored.length, 1);
+    assert.equal(stored[0].source.sourceText, 'Bishaan marsaa qaba. ውሃ ዑደት አለው።');
+    assert.equal(stored[0].source.sourceLanguage, 'Afaan Oromoo');
+    assert.equal(stored[0].source.lessonLanguage, 'Multiple languages / mixed');
+    assert.equal(stored[0].outputs.objectives, 'Explain the water cycle.');
+    assert.match(await page.locator('#savedList').innerText(), /Afaan Oromoo source/);
+  });
+});
+
+test('invalid material backup is rejected and leaves existing packages unchanged', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/materials');
+    await page.evaluate(() => localStorage.setItem('sem_material_packages_v1', JSON.stringify([{ id: 'keep-me', source: { title: 'Existing safe package', sourceText: 'Keep this.' }, outputs: {} }])));
+    const invalid = { format: 'sem-material-packages', version: 1, packages: [{ id: 'duplicate', createdAt: '2026-12-06T10:00:00Z', updatedAt: '2026-12-06T10:00:00Z', reviewStatus: 'Draft', source: {}, outputs: {} }] };
+    const invalidDialogPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(invalid)) });
+    const invalidDialog = await invalidDialogPromise;
+    const message = invalidDialog.message();
+    await invalidDialog.accept();
+    assert.match(message, /source has an unsupported structure/);
+    const after = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
+    assert.equal(after[0].id, 'keep-me');
+  });
+});
+
+test('cancelled material backup replacement preserves the current package list', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/materials');
+    const existing = [{ id: 'current-package', source: { title: 'Current', sourceText: 'Current source' }, outputs: {} }];
+    await page.evaluate(value => localStorage.setItem('sem_material_packages_v1', JSON.stringify(value)), existing);
+    const backup = { format: 'sem-material-packages', version: 1, packages: [] };
+    page.once('dialog', async dialog => dialog.dismiss());
+    await page.locator('#importFile').setInputFiles({ name: 'empty-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+    const after = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
+    assert.equal(after[0].id, 'current-package');
+  });
+});
+
+test('material backup rejects prototype-pollution keys before confirmation', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/materials');
+    const malicious = '{"format":"sem-material-packages","version":1,"packages":[],"__proto__":{"polluted":true}}';
+    const hostileDialogPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({ name: 'hostile.json', mimeType: 'application/json', buffer: Buffer.from(malicious) });
+    const hostileDialog = await hostileDialogPromise;
+    const message = hostileDialog.message();
+    await hostileDialog.accept();
+    assert.match(message, /prohibited object key/);
+    assert.equal(await page.evaluate(() => ({}).polluted || false), false);
+    assert.equal(await page.evaluate(() => localStorage.getItem('sem_material_packages_v1')), null);
+  });
+});
+
+function validMaterialBackupPackage(id = 'valid-package') {
+  return {
+    id,
+    createdAt: '2026-12-06T10:00:00.000Z',
+    updatedAt: '2026-12-06T10:10:00.000Z',
+    reviewStatus: 'Draft',
+    source: {
+      title: 'Teacher science notes',
+      sourceType: 'Teacher-written notes',
+      sourceLanguage: 'English',
+      lessonLanguage: 'Afaan Oromoo',
+      grade: 'Grade 5',
+      subject: 'Science',
+      topic: 'Water cycle',
+      duration: 40,
+      sourceText: 'Water moves through evaporation, condensation and precipitation.'
+    },
+    outputs: {
+      keyIdeas: 'Water changes state.',
+      objectives: 'Explain the water cycle.',
+      vocabulary: '',
+      lessonFlow: '',
+      differentiation: '',
+      assessment: '',
+      mediaBrief: '',
+      reflection: ''
+    }
+  };
+}
+
+test('material backup rejects files larger than 2 MB without replacing saved packages', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/materials');
+    await page.evaluate(() => localStorage.setItem('sem_material_packages_v1', JSON.stringify([
+      { id: 'keep-after-large-file', source: { title: 'Existing', sourceText: 'Keep.' }, outputs: {} }
+    ])));
+    const alertPromise = page.waitForEvent('dialog');
+    await page.evaluate(() => {
+      const input = document.querySelector('#importFile');
+      const oversized = new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'oversized.json', { type: 'application/json' });
+      const transfer = new DataTransfer();
+      transfer.items.add(oversized);
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const alert = await alertPromise;
+    assert.match(alert.message(), /too large.*2 MB/i);
+    await alert.accept();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
+    assert.equal(saved[0].id, 'keep-after-large-file');
+  });
+});
+
+test('material backup rejects duplicate package IDs before asking to replace saved data', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/materials');
+    const duplicate = validMaterialBackupPackage('duplicate-id');
+    const backup = { format: 'sem-material-packages', version: 1, packages: [duplicate, { ...duplicate }] };
+    const alertPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'duplicate-ids.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup))
+    });
+    const alert = await alertPromise;
+    assert.match(alert.message(), /duplicate identifiers/i);
+    await alert.accept();
+    assert.equal(await page.evaluate(() => localStorage.getItem('sem_material_packages_v1')), null);
+  });
+});
+
+test('material backup rejects malformed source metadata before changing local packages', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/materials');
+    await page.evaluate(() => localStorage.setItem('sem_material_packages_v1', JSON.stringify([
+      { id: 'preserve-malformed', source: { title: 'Existing', sourceText: 'Keep.' }, outputs: {} }
+    ])));
+    const invalid = validMaterialBackupPackage('bad-source');
+    invalid.source.title = 42;
+    const backup = { format: 'sem-material-packages', version: 1, packages: [invalid] };
+    const alertPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'malformed-source.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup))
+    });
+    const alert = await alertPromise;
+    assert.match(alert.message(), /source field is invalid or too long: title/i);
+    await alert.accept();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
+    assert.equal(saved[0].id, 'preserve-malformed');
+  });
+});
+
+test('material backup export can be imported again without losing source text or teacher outputs', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    page.on('dialog', dialog => dialog.accept());
+    await page.goto(origin + '/materials');
+    await page.locator('#sourceTitle').fill('Round-trip water lesson');
+    await page.locator('#sourceLanguage').selectOption('Afaan Oromoo');
+    await page.locator('#lessonLanguage').selectOption('English');
+    await page.locator('#grade').fill('Grade 5');
+    await page.locator('#subject').fill('Science');
+    await page.locator('#sourceText').fill('Bishaan ni hurka; booda duumessa ta’a.');
+    await page.locator('#permission').check();
+    await page.locator('#createBtn').click();
+    await page.locator('#objectives').fill('Explain evaporation and condensation.');
+    await page.locator('#assessment').fill('Ask learners to describe the stages.');
+    await page.locator('#saveBtn').click();
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.locator('#exportBtn').click();
+    const download = await downloadPromise;
+    const backupBuffer = fs.readFileSync(await download.path());
+    const exported = JSON.parse(backupBuffer.toString('utf8'));
+    assert.equal(exported.format, 'sem-material-packages');
+    assert.equal(exported.version, 1);
+    assert.equal(exported.packages.length, 1);
+
+    await page.evaluate(() => localStorage.setItem('sem_material_packages_v1', '[]'));
+    await page.locator('#importFile').setInputFiles({
+      name: 'round-trip.json',
+      mimeType: 'application/json',
+      buffer: backupBuffer
+    });
+    await page.waitForFunction(() => {
+      const saved = JSON.parse(localStorage.getItem('sem_material_packages_v1') || '[]');
+      return saved.length === 1 && saved[0].source?.sourceText === 'Bishaan ni hurka; booda duumessa ta’a.';
+    });
+    const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
+    assert.equal(restored.length, 1);
+    assert.equal(restored[0].source.sourceText, 'Bishaan ni hurka; booda duumessa ta’a.');
+    assert.equal(restored[0].source.sourceLanguage, 'Afaan Oromoo');
+    assert.equal(restored[0].source.lessonLanguage, 'English');
+    assert.equal(restored[0].outputs.objectives, 'Explain evaporation and condensation.');
+    assert.equal(restored[0].outputs.assessment, 'Ask learners to describe the stages.');
+  });
+});
+
+test('a confirmed empty material backup intentionally clears the local package list', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.addInitScript(() => localStorage.setItem('sem_material_packages_v1', JSON.stringify([
+      { id: 'existing-before-empty-restore', createdAt: '2026-12-06T10:00:00.000Z', updatedAt: '2026-12-06T10:00:00.000Z', reviewStatus: 'Draft',
+        source: { title: 'Existing', sourceType: 'Teacher-written notes', sourceLanguage: 'English', lessonLanguage: 'English', grade: '', subject: '', topic: '', duration: 40, sourceText: 'Keep until confirmed.' },
+        outputs: { keyIdeas: '', objectives: '', vocabulary: '', lessonFlow: '', differentiation: '', assessment: '', mediaBrief: '', reflection: '' } }
+    ])));
+    await page.goto(origin + '/materials');
+    const confirmPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'empty-sem-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ format: 'sem-material-packages', version: 1, packages: [] }))
+    });
+    const confirmation = await confirmPromise;
+    assert.equal(confirmation.type(), 'confirm');
+    assert.match(confirmation.message(), /Replace all 1 currently saved local package/);
+    await confirmation.accept();
+    await page.waitForFunction(() => localStorage.getItem('sem_material_packages_v1') === '[]');
+    assert.equal(await page.locator('#count').textContent(), '0 saved');
+  });
+});
+
+
+
+test('material backup storage failure preserves the previous package list in memory and on disk', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    const existing = validMaterialBackupPackage('keep-on-quota-error');
+    existing.source.title = 'Existing teacher material';
+    await page.addInitScript((packageRecord) => {
+      localStorage.setItem('sem_material_packages_v1', JSON.stringify([packageRecord]));
+    }, existing);
+    await page.goto(origin + '/materials');
+
+    await page.evaluate(() => {
+      const originalSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'sem_material_packages_v1') {
+          throw new DOMException('Simulated storage quota exceeded', 'QuotaExceededError');
+        }
+        return originalSetItem.call(this, key, value);
+      };
+    });
+
+    const replacement = validMaterialBackupPackage('replacement-package');
+    replacement.source.title = 'Replacement that must not be saved';
+    const backup = { format: 'sem-material-packages', version: 1, packages: [replacement] };
+    const confirmPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'quota-failure.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup))
+    });
+    const confirmation = await confirmPromise;
+    assert.equal(confirmation.type(), 'confirm');
+    const alertPromise = page.waitForEvent('dialog');
+    await confirmation.accept();
+    const alert = await alertPromise;
+    assert.match(alert.message(), /could not be saved.*previous package list has been retained in memory/i);
+    await alert.accept();
+
+    assert.equal(await page.locator('#count').textContent(), '1 saved');
+    assert.match(await page.locator('#savedList').textContent(), /Existing teacher material/);
+    assert.doesNotMatch(await page.locator('#savedList').textContent(), /Replacement that must not be saved/);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1'))[0].id), 'keep-on-quota-error');
+  });
+});
+
+test('material backup enforces the 1,000-package limit before asking to replace saved data', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/materials');
+    const packages = Array.from({ length: 1001 }, (_, index) =>
+      validMaterialBackupPackage('package-' + String(index).padStart(4, '0'))
+    );
+    const backup = { format: 'sem-material-packages', version: 1, packages };
+    const alertPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'over-limit-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup))
+    });
+    const alert = await alertPromise;
+    assert.equal(alert.type(), 'alert');
+    assert.match(alert.message(), /not a supported SEM material backup/i);
+    await alert.accept();
+    assert.equal(await page.evaluate(() => localStorage.getItem('sem_material_packages_v1')), null);
   });
 });

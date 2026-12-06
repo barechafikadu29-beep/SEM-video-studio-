@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>SEM Material Workspace</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#142238;--line:#2b3d56;--txt:#eff5ff;--muted:#a5b5ca;--gold:#f4bd50}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1220,#122039);color:var(--txt);font:15px/1.5 system-ui,Segoe UI,Arial}
+.wrap{max-width:1120px;margin:auto;padding:22px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.brand{font-weight:900;letter-spacing:1px;color:var(--gold)}h1{font-size:clamp(24px,4vw,34px);margin:5px 0}.muted{color:var(--muted)}.notice{padding:12px 14px;background:#332d1d;border:1px solid #6a5831;border-radius:10px;color:#f6dda4;font-size:13px;margin:16px 0}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.75fr);gap:16px}.card{background:linear-gradient(150deg,#15263e,#101d30);border:1px solid var(--line);border-radius:15px;padding:18px;margin-bottom:16px}
+h2{font-size:18px;margin:0 0 12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.field{display:grid;gap:5px;margin-bottom:12px}.field label{font-size:12px;color:var(--muted);font-weight:700}.field input,.field select,.field textarea{width:100%;background:#0b1728;color:white;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}.field textarea{min-height:95px;resize:vertical}.full{grid-column:1/-1}.btn{background:var(--gold);border:0;color:#172238;padding:10px 14px;border-radius:9px;font-weight:800;cursor:pointer}.btn.alt{background:#263b58;color:white;border:1px solid var(--line)}.btn.danger{background:#512e38;color:#ffd8de}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item button{margin:8px 5px 0 0}.empty{padding:18px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}.tag{background:#293c58;color:#d5e3f6;padding:4px 9px;border-radius:20px;font-size:11px}
+*:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+@media(max-width:800px){.wrap{padding:13px}.layout,.grid{grid-template-columns:1fr}.full{grid-column:auto}}
+@media print{body{background:white;color:#111}.wrap{padding:0}.top .actions,.notice,.side,.actions{display:none!important}.card{background:white;color:#111;border:0}.field label,.muted{color:#333}.field input,.field textarea,.field select{background:white;color:#111;border:0;border-bottom:1px solid #ddd}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="top"><div><div class="brand">SEM • LEARN • LAUGH • GROW</div><h1>Material-to-Lesson Workspace</h1><div class="muted">Preserve a source and build an editable teaching package around it.</div></div><div class="actions"><button class="btn alt" id="newBtn" type="button">＋ New source</button><button class="btn alt" id="exportBtn" type="button">Export backup</button><button class="btn alt" id="importBtn" type="button">Import backup</button><input id="importFile" type="file" accept="application/json,.json" hidden><button class="btn alt" id="printBtn" type="button">Print</button></div></header>
+<div class="notice"><strong>Local prototype:</strong> Everything stays in this browser. No file is uploaded and no AI generation or translation occurs. Do not enter identifiable learner information or confidential school records. Confirm you have permission to use the source material. Your original source is preserved separately from editable teaching notes.</div>
+<div class="layout">
+<section>
+<div class="card" id="sourceCard">
+<h2>1. Source material</h2>
+<div class="grid">
+<div class="field"><label for="sourceTitle">Source title</label><input id="sourceTitle" maxlength="160" placeholder="Textbook chapter, teacher notes..."></div>
+<div class="field"><label for="sourceType">Source type</label><select id="sourceType"><option>Teacher-written notes</option><option>Textbook excerpt</option><option>Curriculum document</option><option>Worksheet</option><option>Other authorized material</option></select></div>
+<div class="field"><label for="sourceLanguage">Source language</label><select id="sourceLanguage"><option>English</option><option>Afaan Oromoo</option><option>Amharic</option><option>Tigrigna</option><option>Multiple languages / mixed</option><option>Other / multilingual</option></select></div>
+<div class="field"><label for="lessonLanguage">Intended lesson language(s)</label><select id="lessonLanguage"><option>English</option><option>Afaan Oromoo</option><option>Amharic</option><option>Tigrigna</option><option>Multiple languages / mixed</option><option>Other / multilingual</option></select></div>
+<div class="field"><label for="grade">Grade / learner level</label><input id="grade" maxlength="80" placeholder="e.g. Grade 5"></div>
+<div class="field"><label for="subject">Subject</label><input id="subject" maxlength="100" placeholder="e.g. Science"></div>
+<div class="field"><label for="topic">Topic / unit</label><input id="topic" maxlength="160" placeholder="Lesson topic"></div>
+<div class="field"><label for="duration">Lesson duration (minutes)</label><input id="duration" type="number" min="1" max="600" value="40"></div>
+<div class="field full"><label for="permission"><input id="permission" type="checkbox"> I confirm I am authorized to use this material for lesson preparation.</label></div>
+<div class="field full"><label for="sourceText">Original source text</label><textarea id="sourceText" maxlength="30000" placeholder="Paste a permitted excerpt or your own teaching notes here."></textarea><small class="muted">Maximum 30,000 characters. This exact source is stored separately and is not automatically rewritten.</small></div>
+</div>
+<div class="actions"><button class="btn" id="createBtn" type="button">Create editable lesson package</button></div>
+</div>
+<div class="card" id="packageCard" hidden>
+<h2>2. Editable teaching package <span class="tag">Teacher draft</span></h2>
+<p class="muted" id="packageContext"></p>
+<div class="field"><label for="keyIdeas">Key ideas and concepts</label><textarea id="keyIdeas" maxlength="10000" placeholder="Teacher notes: identify the main ideas from the source."></textarea></div>
+<div class="field"><label for="objectives">Learning objectives / success criteria</label><textarea id="objectives" maxlength="10000" placeholder="By the end of the lesson, learners will be able to..."></textarea></div>
+<div class="field"><label for="vocabulary">Important vocabulary and definitions</label><textarea id="vocabulary" maxlength="10000" placeholder="List key terms and age-appropriate explanations."></textarea></div>
+<div class="field"><label for="lessonFlow">Lesson sequence and activities</label><textarea id="lessonFlow" maxlength="15000" placeholder="Opening, teacher modelling, guided practice, learner activity, closing..."></textarea></div>
+<div class="field"><label for="differentiation">Differentiation and inclusion</label><textarea id="differentiation" maxlength="10000" placeholder="Support, core and extension options; language and accessibility supports..."></textarea></div>
+<div class="field"><label for="assessment">Formative assessment and feedback</label><textarea id="assessment" maxlength="10000" placeholder="Questions, observation prompts, exit ticket, feedback..."></textarea></div>
+<div class="field"><label for="mediaBrief">Visual / animation / narration brief</label><textarea id="mediaBrief" maxlength="10000" placeholder="Describe a visual explanation, diagram, storyboard or narration idea. This is a brief, not a rendered video."></textarea></div>
+<div class="field"><label for="reflection">Teacher review and reflection</label><textarea id="reflection" maxlength="10000" placeholder="What needs checking against the curriculum? What will you adapt after teaching?"></textarea></div>
+<div class="actions"><button class="btn" id="saveBtn" type="button">Save package</button><button class="btn alt" id="lockBtn" type="button">Return to source</button></div>
+</div>
+<div class="card" id="sourceView" hidden><h2>Preserved original source</h2><p class="muted" id="sourceMetadata"></p><pre id="sourcePreview" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"></pre></div>
+</section>
+<aside class="card side"><h2>My material packages</h2><div id="count" class="tag" aria-live="polite">0 saved</div><div id="savedList" class="empty" role="region" aria-label="Saved material packages" aria-live="polite">Your saved packages will appear here.</div><p class="muted" style="font-size:12px">Packages are stored only in this browser and device. Export a backup regularly. Import replaces the current local package list only after validation and confirmation. Clearing browser data may remove them.</p></aside>
+</div>
+<p class="muted" style="text-align:center;font-size:11px">SEM Material Workspace MVP • Local-only • Human-led review • No AI generation or translation</p>
+</main>
+<script>
+'use strict';
+const KEY='sem_material_packages_v1';
+const outputFields=['keyIdeas','objectives','vocabulary','lessonFlow','differentiation','assessment','mediaBrief','reflection'];
+const $=id=>document.getElementById(id);
+let packages=[];let activeId=null;
+function safeText(value){return String(value??'')}
+function readSource(){
+ const title=$('sourceTitle').value.trim(),text=$('sourceText').value;
+ const duration=Number($('duration').value);
+ if(!title)throw new Error('Enter a source title.');
+ if(!text.trim())throw new Error('Paste source text or teacher-written notes first.');
+ if(!$('permission').checked)throw new Error('Confirm that you are authorized to use this material.');
+ if(!Number.isInteger(duration)||duration<1||duration>600)throw new Error('Lesson duration must be between 1 and 600 minutes.');
+ return {title,sourceType:$('sourceType').value,sourceLanguage:$('sourceLanguage').value,lessonLanguage:$('lessonLanguage').value,grade:$('grade').value.trim(),subject:$('subject').value.trim(),topic:$('topic').value.trim(),duration,sourceText:text};
+}
+function createPackage(){
+ try{
+  const source=readSource();
+  const p={id:'material-'+Date.now()+'-'+Math.random().toString(36).slice(2),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),source,outputs:Object.fromEntries(outputFields.map(k=>[k,''])),reviewStatus:'Draft'};
+  packages.unshift(p);activeId=p.id;persist();showPackage(p);$('sourceCard').hidden=true;$('packageCard').hidden=false;$('sourceView').hidden=false;
+ }catch(e){alert(e.message)}
+}
+function showPackage(p){
+ activeId=p.id;outputFields.forEach(k=>$(k).value=p.outputs?.[k]??'');
+ $('packageContext').textContent=[p.source.grade,p.source.subject,p.source.topic,p.source.lessonLanguage].filter(Boolean).join(' • ');
+ $('sourceMetadata').textContent=p.source.title+' • Source language: '+p.source.sourceLanguage+' • Lesson language: '+p.source.lessonLanguage;
+ $('sourcePreview').textContent=p.source.sourceText;
+}
+function savePackage(){
+ const p=packages.find(x=>x.id===activeId);if(!p)return;
+ outputFields.forEach(k=>p.outputs[k]=$(k).value);
+ p.updatedAt=new Date().toISOString();p.reviewStatus='Draft';persist();alert('Package saved in this browser.');
+}
+function persist(){localStorage.setItem(KEY,JSON.stringify(packages));render()}
+function render(){
+ $('count').textContent=packages.length+' saved';
+ if(!packages.length){$('savedList').className='empty';$('savedList').textContent='Your saved packages will appear here.';return}
+ $('savedList').className='';
+ $('savedList').replaceChildren();
+ packages.forEach(p=>{
+  const item=document.createElement('div');item.className='item';
+  const title=document.createElement('strong');title.textContent=p.source.title||'Untitled source';item.append(title);
+  const meta=document.createElement('div');meta.className='muted';meta.style.fontSize='12px';meta.textContent=[p.source.grade,p.source.subject,p.source.lessonLanguage].filter(Boolean).join(' • ');item.append(meta);
+  const open=document.createElement('button');open.type='button';open.className='btn alt';open.textContent='Open';open.addEventListener('click',()=>openPackage(p.id));item.append(open);
+  const del=document.createElement('button');del.type='button';del.className='btn danger';del.textContent='Delete';del.addEventListener('click',()=>deletePackage(p.id));item.append(del);
+  $('savedList').append(item);
+ });
+}
+function openPackage(id){
+ const p=packages.find(x=>x.id===id);if(!p)return;
+ showPackage(p);$('sourceCard').hidden=true;$('packageCard').hidden=false;$('sourceView').hidden=false;
+}
+function deletePackage(id){
+ if(!confirm('Delete this local material package?'))return;
+ packages=packages.filter(p=>p.id!==id);if(activeId===id){activeId=null;$('packageCard').hidden=true;$('sourceView').hidden=true;$('sourceCard').hidden=false}
+ persist();
+}
+function newSource(){activeId=null;$('sourceCard').hidden=false;$('packageCard').hidden=true;$('sourceView').hidden=true;['sourceTitle','grade','subject','topic','sourceText'].forEach(k=>$(k).value='');$('permission').checked=false;$('duration').value='40';$('sourceLanguage').value='English';$('lessonLanguage').value='English'}
+function exportBackup(){
+ const blob=new Blob([JSON.stringify({format:'sem-material-packages',version:1,packages},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='SEM-material-packages-backup.json';a.click();URL.revokeObjectURL(url);
+}
+const BACKUP_MAX_BYTES=2*1024*1024;
+const SOURCE_MAX_CHARS=30000;
+const PACKAGE_MAX_COUNT=1000;
+const SOURCE_STRING_LIMITS={title:160,sourceType:100,sourceLanguage:80,lessonLanguage:80,grade:80,subject:100,topic:160};
+const OUTPUT_LIMITS={keyIdeas:10000,objectives:10000,vocabulary:10000,lessonFlow:15000,differentiation:10000,assessment:10000,mediaBrief:10000,reflection:10000};
+function isRecord(value){return value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.getPrototypeOf(value)===Object.prototype}
+function hasExactKeys(value,keys){return isRecord(value)&&Object.keys(value).length===keys.length&&keys.every(k=>Object.prototype.hasOwnProperty.call(value,k))}
+function validBackup(data){
+ if(!hasExactKeys(data,['format','version','packages'])||data.format!=='sem-material-packages'||data.version!==1||!Array.isArray(data.packages)||data.packages.length>PACKAGE_MAX_COUNT)throw new Error('This is not a supported SEM material backup.');
+ const ids=new Set();
+ const sourceKeys=['title','sourceType','sourceLanguage','lessonLanguage','grade','subject','topic','duration','sourceText'];
+ const packageKeys=['id','createdAt','updatedAt','source','outputs','reviewStatus'];
+ for(const p of data.packages){
+  if(!hasExactKeys(p,packageKeys)||typeof p.id!=='string'||!p.id.trim()||p.id.length>200||ids.has(p.id))throw new Error('A package has missing, invalid or duplicate identifiers.');
+  ids.add(p.id);
+  if(typeof p.createdAt!=='string'||Number.isNaN(Date.parse(p.createdAt))||typeof p.updatedAt!=='string'||Number.isNaN(Date.parse(p.updatedAt))||p.reviewStatus!=='Draft')throw new Error('A package has invalid dates or review status.');
+  if(!hasExactKeys(p.source,sourceKeys))throw new Error('A package source has an unsupported structure.');
+  for(const [key,max] of Object.entries(SOURCE_STRING_LIMITS)){if(typeof p.source[key]!=='string'||p.source[key].length>max)throw new Error('A source field is invalid or too long: '+key+'.')}
+  if(!Number.isInteger(p.source.duration)||p.source.duration<1||p.source.duration>600||typeof p.source.sourceText!=='string'||!p.source.sourceText.trim()||p.source.sourceText.length>SOURCE_MAX_CHARS)throw new Error('A source passage or lesson duration is invalid.');
+  if(!hasExactKeys(p.outputs,outputFields))throw new Error('A package has invalid lesson output fields.');
+  for(const [key,max] of Object.entries(OUTPUT_LIMITS)){if(typeof p.outputs[key]!=='string'||p.outputs[key].length>max)throw new Error('A lesson output is invalid or too long: '+key+'.')}
+ }
+ return data.packages;
+}
+async function importBackupFile(file){
+ if(!file) return;
+ if(file.size>BACKUP_MAX_BYTES)throw new Error('Backup is too large. Maximum size is 2 MB.');
+ const raw=await file.text();
+ const data=JSON.parse(raw,(key,value)=>{
+  if(key==='__proto__'||key==='prototype'||key==='constructor')throw new Error('Backup contains a prohibited object key.');
+  return value;
+ });
+ const incoming=validBackup(data);
+ const confirmed=confirm('This backup contains '+incoming.length+' package(s). Replace all '+packages.length+' currently saved local package(s) with this backup? Export your current backup first if you may need it.');
+ if(!confirmed)return;
+ const previous=packages;
+ try{
+  packages=incoming;
+  localStorage.setItem(KEY,JSON.stringify(packages));
+  activeId=null;$('packageCard').hidden=true;$('sourceView').hidden=true;$('sourceCard').hidden=false;
+  render();
+  alert('Backup restored successfully. '+packages.length+' package(s) are now saved in this browser.');
+ }catch(error){
+  packages=previous;
+  try{localStorage.setItem(KEY,JSON.stringify(previous))}catch(ignored){}
+  render();
+  throw new Error('Restore could not be saved. Your previous package list has been retained in memory.');
+ }
+}
+$('createBtn').addEventListener('click',createPackage);
+$('saveBtn').addEventListener('click',savePackage);
+$('lockBtn').addEventListener('click',()=>{const p=packages.find(x=>x.id===activeId);if(p){$('sourceCard').hidden=true;$('packageCard').hidden=true;$('sourceView').hidden=false}});
+$('newBtn').addEventListener('click',newSource);
+$('exportBtn').addEventListener('click',exportBackup);
+$('importBtn').addEventListener('click',()=>$('importFile').click());
+$('importFile').addEventListener('change',async event=>{const file=event.target.files?.[0];try{await importBackupFile(file)}catch(error){alert(error.message)}finally{event.target.value=''}});
+$('printBtn').addEventListener('click',()=>window.print());
+function load(){
+ try{const data=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(data))packages=data.filter(p=>p&&typeof p==='object'&&!Array.isArray(p)&&typeof p.id==='string'&&p.source&&typeof p.source==='object'&&typeof p.source.sourceText==='string'&&p.outputs&&typeof p.outputs==='object');}catch(e){packages=[]}
+ render();
+}
+load();
+</script>
+</body></html>
