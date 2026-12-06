@@ -28,6 +28,12 @@ test('lesson plan rejects mismatched activity minutes and saves a matching alloc
     assert.equal(await page.locator('#count').textContent(), '0 saved');
     assert.equal(await page.evaluate(() => localStorage.getItem('sem_teacher_plans_mvp_v1')), null);
 
+    // Zero-minute activities are invalid; malformed allocations must not save.
+    await page.locator('#timeAllocation').fill('Opening: 0\nModeling: 40');
+    await page.locator('#lessonForm button[type="submit"]').click();
+    assert.match(await page.locator('#timeAllocationError').textContent(), /Use one activity per line/);
+    assert.equal(await page.locator('#count').textContent(), '0 saved');
+
     await page.locator('#timeAllocation').fill('Opening: 5\nModeling: 10\nGuided practice: 15\nAssessment: 10');
     await page.locator('#lessonForm button[type="submit"]').click();
     assert.equal(await page.locator('#timeAllocationError').textContent(), '');
@@ -35,6 +41,18 @@ test('lesson plan rejects mismatched activity minutes and saves a matching alloc
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
     assert.equal(saved.length, 1);
     assert.equal(saved[0].timeAllocation, 'Opening: 5\nModeling: 10\nGuided practice: 15\nAssessment: 10');
+
+    // Time allocation is optional; an empty allocation should remain valid.
+    await page.locator('#title').fill('Quick review lesson');
+    await page.locator('#objectives').fill('Learners recall key ideas.');
+    await page.locator('#duration').fill('20');
+    await page.locator('#timeAllocation').fill('');
+    await page.locator('#lessonForm button[type="submit"]').click();
+    assert.equal(await page.locator('#timeAllocationError').textContent(), '');
+    assert.equal(await page.locator('#count').textContent(), '2 saved');
+    const bothSaved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(bothSaved.length, 2);
+    assert.equal(bothSaved[0].timeAllocation, '');
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
