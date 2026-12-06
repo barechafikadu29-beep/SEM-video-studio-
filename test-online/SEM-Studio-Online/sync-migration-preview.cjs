@@ -173,6 +173,7 @@ function summarizeCollection(workspace, collection, sourceKey, sourceReport, rec
     if (typeof id === 'string' && id.length) {
       const identityId = report.idType === 'uuid' ? id.toLowerCase() : id;
       const key = collection + '\\u0000' + identityId;
+      if (!idIndex.has(key)) idIndex.set(key, []);
       idIndex.get(key).push(report);
     }
     recordReports.push(report);
