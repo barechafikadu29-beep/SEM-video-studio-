@@ -339,3 +339,8 @@ PR #40 now includes a proposed multilingual QA plan for English, Afaan Oromoo an
 - Re-run a fixed regression subset after prompt, glossary, model, provider or translation-pipeline changes; preserve manual editing and rollback.
 
 This is a proposal and test plan, not evidence that the languages or any AI provider have passed validation. PR #40 remains Draft and unmerged for review.
+
+
+## 14. Teacher Assistant local planner security follow-up
+
+PR #43 isolates a concrete security fix for the first local lesson-planner prototype. The existing Open/Delete controls interpolated stored lesson-plan IDs into inline JavaScript handlers. The proposal replaces these with escaped data attributes and a delegated handler limited to the explicit `open` and `delete` actions, plus static and Chromium malicious-ID regression tests. Exact-head CI is pending at the time of this update; do not mark the fix validated until the workflow completes successfully. Keep PR #43 Draft and unmerged pending review.
