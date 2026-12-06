@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { indexedDB } = require('fake-indexeddb');
+const { checkFence } = require('../test-online/SEM-Studio-Online/sync-migration-lease.cjs');
 const {
   createIndexedDbMigrationLease,
   LEASE_STORE,
@@ -167,4 +168,25 @@ test('open failure and blocked database upgrade reject instead of proceeding', a
   await assert.rejects(blocked.acquire({
     accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 1000
   }), /blocked/);
+});
+
+test('fencing remains effective if the injected clock moves backwards after takeover', async () => {
+  const a = setup(1000);
+  const old = await a.adapter.acquire({
+    accountId: 'A', migrationId: 'old', holderId: 'old-tab', durationMs: 1000
+  });
+  a.setNow(2000);
+  const current = await a.adapter.acquire({
+    accountId: 'A', migrationId: 'new', holderId: 'new-tab', durationMs: 5000
+  });
+  a.setNow(500);
+  assert.equal(checkFence(current.record, {
+    accountId: 'A', migrationId: 'old', holderId: 'old-tab',
+    fence: old.record.fence, now: 500
+  }), false);
+  assert.equal(checkFence(current.record, {
+    accountId: 'A', migrationId: 'new', holderId: 'new-tab',
+    fence: current.record.fence, now: 500
+  }), true);
+  a.adapter.close();
 });
