@@ -14,6 +14,7 @@ test('backup validator bounds files, records, fields and text values', () => {
   assert.match(validatorLine, /Duplicate lesson-plan IDs/);
   assert.match(validatorLine, /Unsupported fields/);
   assert.match(validatorLine, /Number\(p\.duration\)>600/);
+  assert.ok(validatorLine.includes(String.raw`/^[1-9]\d{0,2}$/`), 'duration validation must use a digit class, not a literal backslash');
 });
 
 test('backup import validates before confirmation and persists before replacing memory', () => {
