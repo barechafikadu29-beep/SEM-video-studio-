@@ -80,15 +80,15 @@ test('detects a recognized key added between passes', () => {
   assert.deepEqual(result.changedKeys, [KEYS.owner]);
 });
 
-test('detects a recognized key removed between passes', () => {
+test('fails closed when a recognized key disappears during the first pass', () => {
   const storage = fakeStorage({ [KEYS.global]: 'legacy', [KEYS.owner]: 'owner' });
   storage.beforeGet = (key, count, values) => {
     if (count === 1 && key === KEYS.global) values.delete(KEYS.owner);
   };
   const result = captureWorkspaceStorage(storage);
-  assert.equal(result.status, 'unstable');
+  assert.equal(result.status, 'capture_failed');
+  assert.equal(result.errorCode, 'storage_value_missing_or_not_string');
   assert.deepEqual(result.entries, []);
-  assert.deepEqual(result.changedKeys, [KEYS.owner]);
 });
 
 test('fails closed when a storage read throws and does not return partial data', () => {
