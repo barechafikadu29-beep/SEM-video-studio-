@@ -51,6 +51,7 @@ Tenant isolation must be enforced by server/database rules, not by hiding browse
 ## 4. Product modules
 
 ### 4.1 Teacher Assistant
+- **MVP specification:** [SEM Teacher Assistant MVP — product and acceptance specification](docs/product/TEACHER_ASSISTANT_MVP_SPEC.md) (PR #40, Draft; defines pilot scope, screens, acceptance criteria, privacy defaults and release gates).
 - Lesson plans by grade, subject, outcomes, time and available resources.
 - Differentiation by readiness, language, pace, accessibility and classroom context.
 - Activities, demonstrations, discussion prompts, projects and formative checks.
@@ -145,12 +146,13 @@ Status terms: **Implemented in repository**, **CI verified**, **Draft/isolated**
 |---|---|---|
 | Default repository | Brand-asset guidance, starter archives, teacher-assistant MVP and sync risk register on `main` | No consolidated master roadmap was present when this document was started |
 | Teacher workspace | SEM Studio prototype manages episodes/scripts, content plans and media; local browser storage and direct Supabase sync exist in development work | Prototype, not a complete school platform |
+| Teacher Assistant MVP specification | PR #40 adds a teacher-first product and acceptance specification | Draft documentation only; no application implementation or learner-data pilot authorization |
 | Session lifecycle | Session-fence work and cross-browser tests documented in risk register/development branches | Mocked browser tests do not prove server authorization |
 | Durable IndexedDB outbox | PR #30 | Draft, isolated, unmerged; not production-integrated |
 | Migration recovery | PR #32 | Draft, isolated, unmerged |
 | Migration lease | PR #33 | Draft, isolated, unmerged; browser clock remains untrusted |
 | Dynamic handler security | PR #34 and PR #15 | Draft branches; preserve prerequisite stack |
-| Backup import validation | PR #36; exact-head PR CI passed on `c90d6b4df2e14a742ee434b3c33b9805c144936d` | Draft, unmerged; validates current browser backup only |
+| Backup import validation | PR #36; exact-head PR CI passed on `c90d6b4df2e14a742ee434b3c33b9805c144936d` | Draft, unmerged; validates current browser backup only; top-level record field-count follow-up is isolated in PR #41 and its latest head has no reported CI runs/status checks yet |
 | Prerequisite test repair | PR #11; exact head `cebac2bbfff279ef8f3345e7f746454e94bc851a` has `docx-runtime` and `syntax` checks green (rechecked 2026-12-06) | Draft/open; dependent security work must retain its dependency and human review is still required |
 | Production Supabase | Four existing SEM content tables reviewed read-only; broader-than-needed grants/default function privileges and leaked-password warning documented in risk register | No production changes authorized or applied |
 | AI media pipeline | Workflow and requirements defined | Planned; no verified production job pipeline |
@@ -159,7 +161,7 @@ Status terms: **Implemented in repository**, **CI verified**, **Draft/isolated**
 | Parent/learner portals | Roles and safeguards defined here | Planned |
 | Automated publishing | Approval-first requirement defined | Planned; no unattended publishing authorized |
 
-PRs #11, #15, #30, #32, #33, #34 and #36 must remain Draft/unmerged unless separately reviewed and explicitly authorized.
+PRs #11, #15, #30, #32, #33, #34, #36, #39, #40 and #41 must remain Draft/unmerged unless separately reviewed and explicitly authorized.
 
 ## 7. Prioritized roadmap
 
@@ -175,7 +177,7 @@ PRs #11, #15, #30, #32, #33, #34 and #36 must remain Draft/unmerged unless separ
 **Exit:** owner-reviewed architecture; clear prototype/production boundaries.
 
 ### Phase 1 — Stabilize the teacher workspace
-- [ ] Complete backup-import validation and human review.
+- [ ] Complete backup-import validation and human review; assess PR #41's top-level field-count hardening separately after exact-head CI evidence is available.
 - [ ] Finish dynamic-handler and import security review on the correct prerequisite branch.
 - [ ] Regression tests for local save, cloud-sync failure, session changes and reload.
 - [ ] Improve unsynced-state and retry messaging.
@@ -305,7 +307,7 @@ A green CI workflow does not prove production authorization, legal compliance, d
 3. Resolve PR #11 → PR #15 dependency through review; no automatic merge.
 4. Review PR #15's remaining import validation and local-save/cloud-failure evidence.
 5. Establish ADRs for tenant identity, sync, media jobs and human approvals.
-6. Start the Teacher Assistant MVP backlog after current workspace safety gates stabilize.
+6. Review the Teacher Assistant MVP specification in PR #40; then derive a small, testable backlog without introducing learner personal data.
 7. Keep IndexedDB outbox and migration prototypes isolated until server-side and production security gates are approved.
 
 ## 12. Owner decisions still open
