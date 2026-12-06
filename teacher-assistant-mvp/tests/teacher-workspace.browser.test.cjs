@@ -420,12 +420,12 @@ test('material workspace preserves the original multilingual source separately f
 test('material workspace requires source permission and safely renders hostile source titles as text', async () => {
   await withBrowser(async (browser, origin) => {
     const page = await browser.newPage();
-    page.on('dialog', dialog => dialog.accept());
     await page.goto(origin + '/materials');
     await page.locator('#sourceTitle').fill('<img src=x onerror="window.__semSourceInjected=1">');
     await page.locator('#sourceText').fill('A teacher-authored source passage.');
+    const permissionDialogPromise = page.waitForEvent('dialog');
     await page.locator('#createBtn').click();
-    const permissionDialog = await page.waitForEvent('dialog');
+    const permissionDialog = await permissionDialogPromise;
     assert.match(permissionDialog.message(), /authorized to use/);
     await permissionDialog.accept();
     assert.equal(await page.evaluate(() => window.__semSourceInjected || 0), 0);
