@@ -7,7 +7,29 @@ const { chromium } = require('playwright');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
-test('invalid backup import leaves saved plans unchanged; valid legacy backup imports', async () => {
+async function importFileAndHandleDialogs(page, name, payload) {
+  const firstDialogPromise = page.waitForEvent('dialog');
+  await page.locator('#importFile').setInputFiles({
+    name,
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(payload))
+  });
+  const first = await firstDialogPromise;
+  const messages = [first.message()];
+  if (first.type() === 'confirm') {
+    const secondDialogPromise = page.waitForEvent('dialog');
+    await first.accept();
+    const second = await secondDialogPromise;
+    messages.push(second.message());
+    await second.accept();
+  } else {
+    await first.accept();
+  }
+  await page.waitForFunction(() => document.getElementById('importFile').value === '');
+  return messages;
+}
+
+test('invalid backup import leaves saved plans unchanged; storage failure is atomic; valid legacy backup imports', async () => {
   const server = http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     res.end(html);
@@ -16,12 +38,8 @@ test('invalid backup import leaves saved plans unchanged; valid legacy backup im
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage();
-    const dialogs = [];
-    page.on('dialog', async dialog => {
-      dialogs.push(dialog.message());
-      if (dialog.type() === 'confirm') await dialog.accept();
-      else await dialog.accept();
-    });
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
     await page.addInitScript(() => {
       localStorage.setItem('sem_teacher_plans_mvp_v1', JSON.stringify([{
         id: 'existing-1', title: 'Existing plan', objectives: 'Existing objective',
@@ -30,20 +48,15 @@ test('invalid backup import leaves saved plans unchanged; valid legacy backup im
     });
     await page.goto('http://127.0.0.1:' + server.address().port + '/');
     const before = await page.evaluate(() => localStorage.getItem('sem_teacher_plans_mvp_v1'));
+
     const duplicate = [
       { id: 'duplicate', title: 'One', objectives: 'Objective' },
       { id: 'duplicate', title: 'Two', objectives: 'Objective' }
     ];
-    await page.locator('#importFile').setInputFiles({
-      name: 'duplicate-backup.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(duplicate))
-    });
-    await page.waitForFunction(() => document.getElementById('importFile').value === '');
+    const invalidDialogs = await importFileAndHandleDialogs(page, 'duplicate-backup.json', duplicate);
+    assert.ok(invalidDialogs[0].includes('Duplicate lesson-plan IDs'), invalidDialogs.join(' | '));
     const afterInvalid = await page.evaluate(() => localStorage.getItem('sem_teacher_plans_mvp_v1'));
     assert.equal(afterInvalid, before);
-    assert.ok(dialogs.some(message => message.includes('Duplicate lesson-plan IDs')));
-    assert.equal(dialogs.some(message => message.startsWith('Merge ')), false);
 
     const storageFailurePlan = [{ title: 'Storage failure plan', objectives: 'This must not be saved' }];
     await page.evaluate(() => {
@@ -53,28 +66,19 @@ test('invalid backup import leaves saved plans unchanged; valid legacy backup im
         return window.__nativeSetItem.call(this, key, value);
       };
     });
-    await page.locator('#importFile').setInputFiles({
-      name: 'storage-failure.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(storageFailurePlan))
-    });
-    await page.waitForFunction(() => document.getElementById('importFile').value === '');
+    const storageDialogs = await importFileAndHandleDialogs(page, 'storage-failure.json', storageFailurePlan);
+    assert.ok(storageDialogs.some(message => message.includes('Storage quota exceeded')), storageDialogs.join(' | '));
     const afterStorageFailure = await page.evaluate(() => ({
       stored: localStorage.getItem('sem_teacher_plans_mvp_v1'),
       count: document.getElementById('count').textContent
     }));
     assert.equal(afterStorageFailure.stored, before);
     assert.equal(afterStorageFailure.count, '1 saved');
-    assert.ok(dialogs.some(message => message.includes('Storage quota exceeded')));
     await page.evaluate(() => { Storage.prototype.setItem = window.__nativeSetItem; });
 
     const legacy = [{ title: 'Imported legacy plan', objectives: 'Learners explain the idea' }];
-    await page.locator('#importFile').setInputFiles({
-      name: 'legacy-backup.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(legacy))
-    });
-    await page.waitForFunction(() => document.getElementById('importFile').value === '');
+    const validDialogs = await importFileAndHandleDialogs(page, 'legacy-backup.json', legacy);
+    assert.ok(validDialogs.some(message => message === 'Backup merged successfully.'), validDialogs.join(' | '));
     const result = await page.evaluate(() => ({
       plans: JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')),
       count: document.getElementById('count').textContent
@@ -83,7 +87,7 @@ test('invalid backup import leaves saved plans unchanged; valid legacy backup im
     assert.equal(result.plans[1].title, 'Imported legacy plan');
     assert.match(result.plans[1].id, /^import-/);
     assert.equal(result.count, '2 saved');
-    assert.ok(dialogs.some(message => message === 'Backup merged successfully.'));
+    assert.deepEqual(pageErrors, []);
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));
