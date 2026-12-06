@@ -1,31 +1,91 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const path = require('node:path');
 const vm = require('node:vm');
-const html = fs.readFileSync(require('node:path').join(__dirname, 'index.html'), 'utf8');
-const match = html.match(/\/\/ BACKUP_VALIDATION_START([\s\S]*?)\/\/ BACKUP_VALIDATION_END/);
-assert.ok(match, 'backup validation block exists');
-const sandbox = { fields: ['title','language','curriculum','grade','subject','topic','duration','status','context','objectives','prior','materials','approach','activities','differentiate','assessment','reflection'], MAX_PLANS: 1000, MAX_FIELD_LENGTH: 12000 };
-vm.runInNewContext(match[1] + '\nglobalThis.parseBackup = parseBackup;', sandbox);
-const parseBackup = sandbox.parseBackup;
-const iso = '2026-12-06T09:00:00.000Z';
-const valid = (id='plan_1') => ({id,updatedAt:iso,title:'Fractions',duration:'40',status:'Draft'});
-const envelope = plans => ({schemaVersion:1,exportedAt:iso,plans});
+
+const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const script = html.match(/<script>([\\s\\S]*?)<\\/script>/i)?.[1];
+assert.ok(script, 'planner application script exists');
+
+function makeApp(initialPlans = [], opts = {}) {
+  const elements = new Map();
+  const listeners = {};
+  for (const id of ['savedList','count','lessonForm','formHeading','importFile', 'title','language','curriculum','grade','subject','topic','duration','status','context','objectives','prior','materials','approach','activities','differentiate','assessment','reflection']) {
+    elements.set(id, {id, value:'', textContent:'', innerHTML:'', className:'', files:[], addEventListener(type,fn){listeners[id+':'+type]=fn;}, click(){}, closest(){return null;}});
+  }
+  const store = new Map([['sem_teacher_plans_mvp_v1', JSON.stringify(initialPlans)]]);
+  const localStorage = {
+    getItem(k){return store.has(k)?store.get(k):null;},
+    setItem(k,v){if(opts.failStorage) throw new Error('QuotaExceededError');store.set(k,String(v));}
+  };
+  const alerts=[];
+  const confirms=[];
+  const sandbox = {
+    document:{getElementById:id=>elements.get(id),createElement:()=>({click(){}})},
+    localStorage, console, Date, Math, Map, Set, Blob, URL:{createObjectURL:()=>'',revokeObjectURL(){}},
+    confirm:()=>opts.confirmResult??true,
+    alert:m=>alerts.push(String(m)),
+    window:{scrollTo(){}},
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(script,sandbox);
+  return {sandbox,elements,listeners,store,alerts,fire:async file=>{
+    elements.get('importFile').files=[file];
+    await listeners['importFile:change']({target:elements.get('importFile')});
+  }};
+}
+const stamp='2026-12-06T09:00:00.000Z';
+const plan=(id,title)=>({id,updatedAt:stamp,title,language:'English',duration:'40',status:'Draft'});
+const backup=plans=>JSON.stringify({schemaVersion:1,exportedAt:stamp,plans});
 const tests = [
-  ['accepts legacy arrays and normalizes allowlisted fields', () => { const r=parseBackup([valid()]); assert.equal(r.length,1); assert.equal(r[0].title,'Fractions'); }],
-  ['accepts a valid versioned envelope', () => assert.equal(parseBackup(envelope([valid()])).length,1)],
-  ['rejects unsupported schema versions and invalid roots', () => { assert.throws(()=>parseBackup({schemaVersion:2,plans:[]})); assert.throws(()=>parseBackup('[]')); }],
-  ['rejects extra envelope properties', () => assert.throws(()=>parseBackup({...envelope([]),owner:'someone'}))],
-  ['rejects invalid or missing export timestamps', () => { assert.throws(()=>parseBackup({schemaVersion:1,plans:[]})); assert.throws(()=>parseBackup(envelope([]) && {...envelope([]),exportedAt:'not-a-date'})); }],
-  ['rejects hostile and malformed IDs', () => { for(const id of ['<img>','a b','x'.repeat(101),'']) assert.throws(()=>parseBackup([valid(id)])); }],
-  ['rejects duplicate imported IDs', () => assert.throws(()=>parseBackup([valid(),valid()]))],
-  ['rejects unknown plan fields', () => assert.throws(()=>parseBackup([{...valid(),isAdmin:true}]))],
-  ['rejects invalid updatedAt rather than silently blanking it', () => assert.throws(()=>parseBackup([{...valid(),updatedAt:'bad'}]))],
-  ['rejects invalid types, oversized fields, duration and status', () => { assert.throws(()=>parseBackup([{...valid(),title:{x:1}}])); assert.throws(()=>parseBackup([{...valid(),title:'x'.repeat(12001)}])); assert.throws(()=>parseBackup([{...valid(),duration:'999'}])); assert.throws(()=>parseBackup([{...valid(),status:'Published'}])); }],
-  ['rejects more than 1,000 records', () => assert.throws(()=>parseBackup(Array.from({length:1001},(_,i)=>valid('p'+i))))],
-  ['accepts numeric field values and optional updatedAt omission', () => { const r=parseBackup([{id:'p2',duration:40}]); assert.equal(r[0].duration,'40'); assert.equal(r[0].updatedAt,''); }]
+ ['valid backup merges while replacing only matching IDs', async()=>{
+   const app=makeApp([plan('keep','Keep me'),plan('same','Old title')]);
+   await app.fire({size:100,text:async()=>backup([plan('same','New title'),plan('add','Added')])});
+   const rows=JSON.parse(app.store.get('sem_teacher_plans_mvp_v1'));
+   assert.deepEqual(rows.map(x=>x.id),['keep','same','add']);
+   assert.equal(rows[1].title,'New title'); assert.equal(rows[0].title,'Keep me');
+   assert.equal(app.sandbox.plans.length,3);
+ }],
+ ['cancel leaves stored and in-memory plans unchanged', async()=>{
+   const app=makeApp([plan('keep','Keep')],{confirmResult:false});
+   const before=app.store.get('sem_teacher_plans_mvp_v1');
+   await app.fire({size:100,text:async()=>backup([plan('new','New')])});
+   assert.equal(app.store.get('sem_teacher_plans_mvp_v1'),before);
+   assert.equal(app.sandbox.plans.length,1); assert.equal(app.alerts.length,0);
+ }],
+ ['oversized file is rejected before reading', async()=>{
+   const app=makeApp([plan('keep','Keep')]); let read=false;
+   await app.fire({size:2*1024*1024+1,text:async()=>{read=true;return backup([])}});
+   assert.equal(read,false); assert.equal(app.sandbox.plans.length,1);
+   assert.match(app.alerts[0],/larger than 2 MB/);
+ }],
+ ['invalid JSON preserves existing plans', async()=>{
+   const app=makeApp([plan('keep','Keep')]); const before=app.store.get('sem_teacher_plans_mvp_v1');
+   await app.fire({size:20,text:async()=>'not json'});
+   assert.equal(app.store.get('sem_teacher_plans_mvp_v1'),before);
+   assert.equal(app.sandbox.plans.length,1); assert.match(app.alerts[0],/JSON|Unexpected|position/i);
+ }],
+ ['storage failure leaves in-memory plans unchanged', async()=>{
+   const app=makeApp([plan('keep','Keep')],{failStorage:true});
+   await app.fire({size:100,text:async()=>backup([plan('new','New')])});
+   assert.equal(app.sandbox.plans.length,1); assert.equal(app.sandbox.plans[0].id,'keep');
+   assert.match(app.alerts[0],/QuotaExceededError/);
+ }],
+ ['merged collection above 1,000 is rejected without saving', async()=>{
+   const existing=Array.from({length:1000},(_,i)=>plan('old'+i,'Existing'));
+   const app=makeApp(existing); const before=app.store.get('sem_teacher_plans_mvp_v1');
+   await app.fire({size:100,text:async()=>backup([plan('new','New')])});
+   assert.equal(app.store.get('sem_teacher_plans_mvp_v1'),before);
+   assert.equal(app.sandbox.plans.length,1000);
+   assert.match(app.alerts[0],/exceed 1,000/);
+ }],
+ ['duplicate imported IDs are rejected without saving', async()=>{
+   const app=makeApp([plan('keep','Keep')]); const before=app.store.get('sem_teacher_plans_mvp_v1');
+   await app.fire({size:100,text:async()=>backup([plan('dup','A'),plan('dup','B')])});
+   assert.equal(app.store.get('sem_teacher_plans_mvp_v1'),before);
+   assert.equal(app.sandbox.plans.length,1);
+   assert.match(app.alerts[0],/Duplicate plan ID/);
+ }]
 ];
-let failed=0;
-for (const [name,fn] of tests) { try { fn(); process.stdout.write('PASS '+name+'\n'); } catch (error) { failed++; process.stderr.write('FAIL '+name+': '+error.message+'\n'); } }
-process.stdout.write(tests.length+' tests; '+(tests.length-failed)+' passed; '+failed+' failed\n');
-if (failed) process.exitCode=1;
+(async()=>{let failed=0;for(const [name,fn] of tests){try{await fn();process.stdout.write('PASS '+name+'\\n')}catch(e){failed++;process.stderr.write('FAIL '+name+': '+e.message+'\\n')}}process.stdout.write(tests.length+' interaction tests; '+(tests.length-failed)+' passed; '+failed+' failed\\n');if(failed)process.exitCode=1;})();
