@@ -236,10 +236,54 @@ The conflict-preview integration test now consumes the adapter's actual `readSna
 
 ### Remaining verification and limits
 
-- A dedicated real-browser test that writes from another tab while `readSnapshot()` is running is still pending. The single read-only transaction is the intended consistency boundary, but the specific cross-tab snapshot scenario must be tested before claiming it has been demonstrated.
+- A dedicated real-browser cross-tab race test has now been added in `browser-tests/indexeddb-workspace.spec.cjs`. It seeds 40 records, races deletes from one tab against `readSnapshot()` in a second tab, and checks that each identity appears as either a visible record or a matching tombstone plus pending delete operation, never a partial combination.
+- The test was included in the browser workflow configured for Chromium, Firefox, and WebKit. All five PR workflows passed for commit `847f356e9c1c4f36bc49a4856c7581508f5df8bc`. This verifies the implemented test scenario in the configured CI matrix; it does not prove behavior in every browser version, device, storage failure mode, or production application path.
 - This is still an isolated adapter API. It is not wired into the current SEM application, live Supabase, a download flow, or any restore writer.
 - The snapshot is a local recovery view, not proof of account identity, server authority, backup durability, or cryptographic integrity.
 - Lease metadata is omitted from the returned snapshot; the source IndexedDB operation rows are not modified.
 - No credentials scanning, encryption, checksum/authenticity, cloud backup, restore, or automatic replay is provided by this reader or the conflict preview.
 
 The next safe milestone is the dedicated browser-level concurrent-tab snapshot test, followed by documenting the observed result. Any write-capable restore or production integration remains subject to separate review and explicit authorization.
+
+
+## 15. Current application sync boundary and integration gates
+
+A source review of `test-online/SEM-Studio-Online/index.html` on the current branch identifies the following behavior in the existing application. This is a code-path review, not a live-data test.
+
+### 15.1 Existing application behavior
+
+- The active application workspace is serialized under `semStudioV1` or an account-scoped localStorage key. The application calls `localStorage.setItem()` before starting its cloud upsert flow.
+- `save()` persists the complete in-memory workspace locally and then calls `syncCurrentData()` for a signed-in user.
+- `syncCurrentData()` normalizes non-UUID local IDs in the in-memory collections, clones the complete workspace, and issues collection-level Supabase upserts for `sem_scripts`, `sem_content_plans`, and `sem_media_assets`. It does not currently send `sem_approval_items` in this batch.
+- The upsert batches use `onConflict: 'id'`. They do not include a revision compare-and-swap, immutable operation receipt, or deletion tombstone contract. A failed batch reports a sync issue, but the existing localStorage record is not represented as a durable per-operation queue.
+- `loadCloud()` fetches the three cloud collections, maps them into the application shape, then merges remote rows first and appends local rows only when their IDs are absent remotely. For a matching ID, the remote row wins in this merge. It then persists the merged workspace and calls `syncCurrentData()`.
+- `removePlan()` removes a plan from the in-memory array and localStorage before issuing a direct Supabase DELETE for UUID IDs. If that request fails, the plan is already absent locally and there is no durable delete operation or tombstone in the current application storage path.
+- New local episodes, plans, and media entries initially use timestamp-prefixed IDs rather than UUIDs; UUID normalization occurs later in `syncCurrentData()`. This is another reason a future outbox adapter must define identity creation and migration before it receives writes.
+- The current `backup()` exports the in-memory `data` object as a simple JSON file. It does not include a verified consistent snapshot, account/owner proof, IndexedDB outbox rows, deletion tombstones, or a cryptographic integrity mechanism. The current import path merges collections into the local workspace and then calls `save()`; it is not the isolated validator/restore-preview workflow described in Sections 11–13.
+- `resetData()` replaces the local workspace with sample data and calls `save()`. It is not a cloud-wide deletion or a safe restore operation; the full-collection upsert behavior must not be interpreted as deleting cloud rows that are absent locally.
+
+### 15.2 Integration hazards
+
+1. **Two independent local stores would not make an atomic save.** The current app writes localStorage, while the outbox prototype writes IndexedDB. Writing one and then the other creates a crash window: the workspace change may exist without its delivery operation, or a queue operation may exist without the corresponding workspace state.
+2. **A second writer could race with the existing sync path.** If the outbox sender and `syncCurrentData()` both write the same cloud tables, operation ordering, revision expectations, retries, and acknowledgements become ambiguous.
+3. **Remote-first merge is not conflict-safe.** The current merge selects remote content for matching IDs without comparing local and remote revisions or presenting a conflict. The outbox prototype does not currently repair this behavior because it is not connected to `loadCloud()`.
+4. **Deletes are especially unsafe to bridge by inference.** A missing local row does not prove that the user intended a delete. The current direct DELETE path has no durable tombstone if the request fails. A future migration must capture an explicit delete intent before the old path is disabled.
+5. **Identity normalization needs a one-time, recoverable plan.** Existing local IDs may be non-UUID values while the cloud tables use UUID primary keys. Do not silently generate new IDs on every retry, and do not assume the existing local and cloud rows can be paired without a reviewed mapping.
+6. **The current backup/import UI is not interchangeable with the isolated recovery format.** Do not feed the simple app JSON directly to the IndexedDB preview validator or claim that the current download is a complete recovery backup.
+
+### 15.3 Required gates before any application integration
+
+The following are mandatory design and test gates. Passing the isolated adapter tests alone does not authorize application integration.
+
+- **Choose one authoritative local transaction boundary.** Prefer moving the application workspace and outbox into a shared IndexedDB database so a user edit and its immutable delivery operation can be committed in one transaction. If a staged migration must temporarily use two stores, specify and test a write-ahead/reconciliation protocol with crash injection at every boundary; do not use best-effort dual writes.
+- **Define record identity and normalized payloads per table.** Preserve existing UUIDs; map legacy IDs deterministically; include all required fields and explicit null/default semantics; validate each record type against the reviewed server contract. Never send partial objects to the current replacement-style server prototype.
+- **Make the outbox the sole cloud writer for migrated record types.** Disable or isolate direct collection upserts and direct deletes for each migrated type only after the new path has passed staged tests. Do not run the old and new writers concurrently.
+- **Replace remote-first merge with revision-aware reconciliation.** Require server revisions, conflict receipts, tombstone handling, and a human-readable conflict workflow. No last-write-wins or implicit overwrite.
+- **Preserve deletion intent durably.** In one local transaction, update the visible workspace state, create the tombstone, and create the immutable delete operation. Do not infer deletes from missing rows in a full snapshot.
+- **Design account transition behavior.** Sign-out, account switching, session expiry, offline mode, and multiple tabs must not expose one account's workspace to another or discard pending operations. Local account partition strings are not authorization.
+- **Rebuild backup and restore around the complete recovery unit.** Export visible records, tombstones, and pending operations from one consistent transaction. Validate and preview before any write. Restore must be separately designed, staged, rollback-tested, and explicitly confirmed.
+- **Test realistic failures.** Include browser reload/termination between writes, quota/storage errors, offline edits, duplicate delivery, unknown network outcomes, concurrent tabs, stale cloud snapshots, account switching, legacy ID conversion, and partial server failures.
+- **Review security and production contracts independently.** Confirm RLS, minimum grants, server-derived ownership, idempotency receipt retention, revision/CAS behavior, tombstone retention, payload allowlists, and function privileges in a disposable environment first. No production Supabase changes are implied or authorized.
+- **Use a staged, reversible rollout.** Back up and inventory existing local/cloud records, provide a read-only migration preview, compare counts and identities, preserve rollback data, and require an explicit release approval before deployment or production writes.
+
+**Current decision:** keep the IndexedDB workspace, outbox, snapshot, backup validator, and conflict preview isolated. Do not import application localStorage automatically, do not wire a sender, and do not modify the current application sync code until the gates above have individual implementation plans and tests. PR #30 remains a Draft engineering prototype, not a production-ready migration.
