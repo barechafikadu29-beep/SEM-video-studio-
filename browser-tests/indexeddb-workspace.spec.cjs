@@ -201,3 +201,74 @@ test('workspace connection releases its database handle for a later version upgr
   expect(reopened).toBe(2);
   await context.close();
 });
+
+test('two real tabs read an atomic recovery snapshot while workspace deletes race', async ({ browser }) => {
+  const context = await browser.newContext();
+  const writerPage = await context.newPage();
+  const readerPage = await context.newPage();
+  await Promise.all([
+    writerPage.goto('http://127.0.0.1:4173'),
+    readerPage.goto('http://127.0.0.1:4173')
+  ]);
+
+  const dbName = 'sem-workspace-snapshot-race-' + Date.now();
+  const ids = Array.from({ length: 40 }, (_, index) => 'race-plan-' + index);
+  await writerPage.evaluate(async ({ dbName, ids }) => {
+    const workspace = window.SEMWorkspace.createIndexedDbWorkspace({ dbName });
+    await Promise.all(ids.map(recordId => workspace.putRecord({
+      accountId: 'teacher-A',
+      recordType: 'sem_content_plans',
+      recordId,
+      revision: 4,
+      record: { id: recordId, title: 'Concurrent snapshot fixture' }
+    })));
+  }, { dbName, ids });
+
+  const [deleteResults, snapshot] = await Promise.all([
+    writerPage.evaluate(async ({ dbName, ids }) => {
+      const workspace = window.SEMWorkspace.createIndexedDbWorkspace({ dbName });
+      return Promise.all(ids.map((recordId, index) => workspace.deleteRecord({
+        accountId: 'teacher-A',
+        recordType: 'sem_content_plans',
+        recordId,
+        operationId: 'race-delete-' + index,
+        expectedRevision: 4
+      })));
+    }, { dbName, ids }),
+    readerPage.evaluate(async dbName => {
+      const workspace = window.SEMWorkspace.createIndexedDbWorkspace({ dbName });
+      return workspace.readSnapshot('teacher-A');
+    }, dbName)
+  ]);
+
+  expect(deleteResults).toHaveLength(ids.length);
+  expect(snapshot.accountPartition).toBe('teacher-A');
+  expect(snapshot.complete).toBe(true);
+
+  const visibleIds = new Set(snapshot.records.map(row => row.recordId));
+  const tombstonesById = new Map(snapshot.tombstones.map(row => [row.recordId, row]));
+  const operationsById = new Map(snapshot.pendingOperations.map(row => [row.recordId, row]));
+
+  for (const recordId of ids) {
+    const isVisible = visibleIds.has(recordId);
+    const tombstone = tombstonesById.get(recordId);
+    const operation = operationsById.get(recordId);
+
+    // Every row must represent either the complete pre-delete state or the
+    // complete post-delete state; a mixed/partial triple is never a valid snapshot.
+    if (isVisible) {
+      expect(tombstone, recordId + ' must not have a tombstone while visible').toBeUndefined();
+      expect(operation, recordId + ' must not have a delete operation while visible').toBeUndefined();
+    } else {
+      expect(tombstone, recordId + ' must be represented by a tombstone').toBeTruthy();
+      expect(operation, recordId + ' must retain its pending delete operation').toBeTruthy();
+      expect(operation.type).toBe('delete');
+      expect(operation.operationId).toBe(tombstone.operationId);
+      expect(operation.expectedRevision).toBe(tombstone.expectedRevision);
+    }
+  }
+
+  expect(visibleIds.size + tombstonesById.size).toBe(ids.length);
+  expect(snapshot.pendingOperations).toHaveLength(tombstonesById.size);
+  await context.close();
+});
