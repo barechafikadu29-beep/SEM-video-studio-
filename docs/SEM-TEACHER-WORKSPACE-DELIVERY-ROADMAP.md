@@ -171,8 +171,9 @@ Never use real student data in test fixtures. Use synthetic data only.
 4. Add template-version association to the local data model with backward-compatible tests and no data deletion.
 5. Build the complete lesson-cycle sections as optional, teacher-controlled fields.
 6. Expand multilingual authoring: per-section language metadata, true interface localization, and Unicode export coverage. Current language selection is lesson-level metadata only.
-7. Only then begin a separately reviewed AI-assistance prototype.
-8. Defer cloud/school workspaces until identity, authorization, backup and migration gates are approved.
+7. Define and prototype the local-only source-material workspace and editable lesson/media briefs, following the separate transformation specification in PR #44. Keep source text, teacher edits and system suggestions distinct; do not call external AI services.
+8. Only after the local workflow and privacy gates pass, begin a separately reviewed AI-assistance prototype.
+9. Defer cloud/school workspaces until identity, authorization, backup and migration gates are approved.
 
 ## 6. Non-goals and protected boundaries
 
@@ -194,3 +195,5 @@ This roadmap does not authorize:
 - 2026-12-06: Clarified that the planner's lesson-language selector records content-language metadata only, added an explicit mixed-language choice and a visible no-automatic-translation note, and added a browser regression for mixed Afaan Oromoo–Amharic content persistence. Exact-head CI is pending on PR #38 head `6f5e2a7ef8a00639c926613dbbf1620319e83ae6`. No translation engine, cloud service or production system was added.
 
 - 2026-12-06: Added optional source-material language metadata independently of lesson delivery language in the Teacher Workspace. Added regression coverage for distinct values and for opening/editing legacy plans that lack the new field. Exact-head CI pending on PR #38 head `8f68c79f2a8f5acfd4aa78af49e77030527481fe`. No translation, cloud sync or production integration was added.
+
+- 2026-12-06: Added a separate Draft specification in PR #44 for a teacher-controlled material-to-lesson workflow. It defines source provenance, independent source/lesson/section language metadata, local-only first implementation, editable lesson structures and media briefs, copyright/privacy safeguards, acceptance criteria, and a gated future AI phase. Roadmap priority updated to implement the local source workspace before optional AI assistance. Specification only; no application behavior or production system changed.
