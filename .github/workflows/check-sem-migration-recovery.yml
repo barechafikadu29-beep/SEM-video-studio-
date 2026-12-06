@@ -1,0 +1,27 @@
+name: SEM migration recovery state machine
+on:
+  push:
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-migration-recovery-state.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-recovery-state.test.cjs'
+      - '.github/workflows/check-sem-migration-recovery.yml'
+  pull_request:
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-migration-recovery-state.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-recovery-state.test.cjs'
+      - '.github/workflows/check-sem-migration-recovery.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migration-recovery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test isolated migration recovery state machine
+        run: node --test teacher-assistant-mvp/sem-sync-migration-recovery-state.test.cjs
