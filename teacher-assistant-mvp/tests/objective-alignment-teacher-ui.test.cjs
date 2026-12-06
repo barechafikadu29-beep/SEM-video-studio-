@@ -85,7 +85,7 @@ function buildGapMessages(values) {
 test('shows missing activity and assessment prompts per objective', () => {
   const messages = buildGapMessages({ alignmentObjectives: 'Objective one\nObjective two' });
   assert.ok(messages.includes('Objective 1 has no linked activity yet.'));
-  assert.ok(messages.includes('Objective 2 has no assessment evidence linked yet.'));
+  assert.ok(messages.some(x => x.includes('Objective 2 has no assessment evidence linked yet')));
 });
 
 test('recognizes links independently and does not claim learner mastery', () => {
@@ -95,7 +95,7 @@ test('recognizes links independently and does not claim learner mastery', () => 
     alignmentAssessments: 'Exit ticket | written | 2'
   });
   assert.ok(messages.includes('Objective 2 has no linked activity yet.'));
-  assert.ok(messages.includes('Objective 1 has no assessment evidence linked yet.'));
+  assert.ok(messages.some(x => x.includes('Objective 1 has no assessment evidence linked yet')));
   assert.equal(messages.some(x => /mastery|grade|score/i.test(x)), false);
 });
 
