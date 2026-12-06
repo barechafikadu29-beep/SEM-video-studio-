@@ -231,3 +231,22 @@ test('malformed archive key blocks ownership classification', () => {
   assert.equal(report.sources[0].ownership.kind, 'ownership_ambiguous');
   assert.equal(report.migrationReadiness, 'blocked');
 });
+
+
+test('missing, null, and empty required fields are reported distinctly', () => {
+  const data = workspace();
+  delete data.episodes[0].body;
+  data.plans[0].date = null;
+  data.media[0].url = '';
+  const report = run([entry(KEYS.global, data)]);
+  const episode = report.records.find(r => r.collection === 'episodes');
+  const plan = report.records.find(r => r.collection === 'plans');
+  const media = report.records.find(r => r.collection === 'media');
+  assert.equal(episode.validation, 'missing_required_fields');
+  assert.deepEqual(episode.missingFields, ['body']);
+  assert.equal(plan.validation, 'invalid_field_type');
+  assert.deepEqual(plan.invalidFields, ['date']);
+  assert.equal(media.validation, 'valid_with_empty_fields');
+  assert.deepEqual(media.emptyFields, ['url']);
+  assert.equal(report.migrationReadiness, 'review_required');
+});
