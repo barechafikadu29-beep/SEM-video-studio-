@@ -144,3 +144,18 @@ Do not deploy this prototype or enter real school, teacher or learner data until
 4. Fix sync coalescing and deletion reconciliation for every resource type.
 5. Add browser-level planner regression tests and continue teacher workspace implementation only on isolated branches.
 
+
+
+### Existing branch and PR reconciliation — 2026-12-06
+
+- Added `SEM_EXISTING_BRANCH_AND_PR_RECONCILIATION.md`, mapping open PRs, feature-branch dependencies, overlapping work and safe integration order.
+- `main` is still the stable minimal baseline. The broader MVP/template/DOCX work is on draft PR #2; it is a leading candidate foundation, not an adopted or released base.
+- Local planner XSS work already exists in PR #4; cloud/local browser security tests exist in PR #15. The separate `sem-teacher-planner-hardening` branch overlaps those fixes and should not be opened as a duplicate PR. Its stricter versioned backup validation is a candidate to reconcile into the existing work.
+- PR #22 adds explicit legacy-workspace import consent and account-scoped browser storage; PR #29 adds sync coalescing on top of that branch. Both are open drafts, not released.
+- PR #27 includes a recovered historical migration and documented RLS baseline; the live Supabase project was not queried in this review, so current live policies remain unverified.
+- PRs #24–30 form dependent conflict/outbox/server-contract work. Keep them isolated until disposable database, RLS, conflict, deletion and recovery tests pass. PR #30 remains unmerged.
+- The root ZIP archives remain unchanged and do not inherit fixes made in feature-branch source files.
+
+### Canonical foundation decision
+
+No current branch is approved as the production source of truth. Review `mvp-foundation-2026-12-03` as the leading teacher-workspace foundation candidate, while preserving `main` as the stable baseline. Consolidate security and account-isolation fixes into existing PR work rather than creating duplicate branches or parallel PRs.
