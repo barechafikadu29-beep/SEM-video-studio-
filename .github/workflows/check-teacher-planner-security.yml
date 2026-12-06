@@ -46,3 +46,5 @@ jobs:
       - name: Test time allocation in Chromium when present
         if: hashFiles('teacher-assistant-mvp/tests/lesson-plan-time-allocation.browser.test.cjs') != ''
         run: node --test teacher-assistant-mvp/tests/lesson-plan-time-allocation.browser.test.cjs
+
+# Keep the browser suite active for optional, malformed and exact-total allocation cases.
