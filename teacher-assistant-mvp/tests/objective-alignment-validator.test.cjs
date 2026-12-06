@@ -51,7 +51,7 @@ test('rejects oversized text, IDs and collections', () => {
 
 test('rejects assessment without evidence type and invalid notes', () => {
   const missing = valid(); delete missing.assessments[0].evidenceType;
-  assert.throws(() => validateObjectiveAlignment(missing), /evidenceType must be text/);
+  assert.throws(() => validateObjectiveAlignment(missing), /evidenceType is required/);
   const longNotes = valid(); longNotes.reviewNotes = 'x'.repeat(2001);
   assert.throws(() => validateObjectiveAlignment(longNotes), /exceeds 2000/);
 });
