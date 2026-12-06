@@ -10,6 +10,7 @@ const { chromium } = require('playwright');
 const root = path.join(__dirname, '..');
 const plannerHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const templateHtml = fs.readFileSync(path.join(root, 'template-builder.html'), 'utf8');
+const materialHtml = fs.readFileSync(path.join(root, 'material-workspace.html'), 'utf8');
 
 async function withBrowser(run) {
   const server = http.createServer((req, res) => {
@@ -378,5 +379,61 @@ test('older saved lesson plans without source language remain editable', async (
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
     assert.equal(saved[0].sourceLanguage, 'Afaan Oromoo');
     assert.equal(saved[0].title, 'Older lesson');
+  });
+});
+
+
+test('material workspace preserves the original multilingual source separately from editable lesson outputs across reload', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    page.on('dialog', dialog => dialog.accept());
+    await page.goto(origin + '/materials');
+    await page.locator('#sourceTitle').fill('Science: water cycle');
+    await page.locator('#sourceLanguage').selectOption('Afaan Oromoo');
+    await page.locator('#lessonLanguage').selectOption('Multiple languages / mixed');
+    await page.locator('#grade').fill('Grade 5');
+    await page.locator('#subject').fill('Science');
+    await page.locator('#sourceText').fill('Bishaan marsaa uumamaa keessa socho’a. ውሃ በተፈጥሮ ዑደት ውስጥ ይንቀሳቀሳል.');
+    await page.locator('#permission').check();
+    await page.locator('#createBtn').click();
+
+    const original = 'Bishaan marsaa uumamaa keessa socho’a. ውሃ በተፈጥሮ ዑደት ውስጥ ይንቀሳቀሳል.';
+    await page.locator('#objectives').fill('Explain the stages of the water cycle.');
+    await page.locator('#mediaBrief').fill('Draw a labelled water-cycle diagram.');
+    await page.locator('#saveBtn').click();
+
+    let stored = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
+    assert.equal(stored.length, 1);
+    assert.equal(stored[0].source.sourceText, original);
+    assert.equal(stored[0].source.sourceLanguage, 'Afaan Oromoo');
+    assert.equal(stored[0].source.lessonLanguage, 'Multiple languages / mixed');
+    assert.equal(stored[0].outputs.objectives, 'Explain the stages of the water cycle.');
+
+    await page.reload();
+    await page.locator('#savedList').getByRole('button', { name: 'Open' }).click();
+    assert.equal(await page.locator('#sourcePreview').textContent(), original);
+    assert.equal(await page.locator('#objectives').inputValue(), 'Explain the stages of the water cycle.');
+    assert.equal(await page.locator('#mediaBrief').inputValue(), 'Draw a labelled water-cycle diagram.');
+  });
+});
+
+test('material workspace requires source permission and safely renders hostile source titles as text', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    page.on('dialog', dialog => dialog.accept());
+    await page.goto(origin + '/materials');
+    await page.locator('#sourceTitle').fill('<img src=x onerror="window.__semSourceInjected=1">');
+    await page.locator('#sourceText').fill('A teacher-authored source passage.');
+    await page.locator('#createBtn').click();
+    const permissionDialog = await page.waitForEvent('dialog');
+    assert.match(permissionDialog.message(), /authorized to use/);
+    await permissionDialog.accept();
+    assert.equal(await page.evaluate(() => window.__semSourceInjected || 0), 0);
+
+    await page.locator('#permission').check();
+    await page.locator('#createBtn').click();
+    assert.equal(await page.locator('#savedList img').count(), 0);
+    assert.match(await page.locator('#savedList').innerText(), /<img src=x onerror=/);
+    assert.equal(await page.evaluate(() => window.__semSourceInjected || 0), 0);
   });
 });
