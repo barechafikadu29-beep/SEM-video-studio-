@@ -31,7 +31,7 @@ The broader teacher-template, DOCX parsing, cloud sync and security work is dist
 | #27 | Schema mapping | Recovered migration and documented table/RLS mapping, plus recommended revision/tombstone/receipt design | Mapping says existing policies are user-scoped; no live verification was performed in this review. It is not an additive migration or production change. |
 | #28 | Outbox immutability | Deeply immutable operation snapshots | Dependency for reliable outbox behavior; still draft. |
 | #29 | Sync coalescing | Queues a second sync pass when edits occur during an active request; synthetic tests cover latest snapshot, failure and account switch | Addresses the dropped-overlapping-save risk. It does not provide conflict-safe offline sync or deletion tombstones. |
-| #30 | Durable IndexedDB outbox | Account-scoped durable outbox prototype and tests | Keep draft and unmerged. Do not merge or connect to production without separate approval and all release gates. |
+| #30 | Durable IndexedDB outbox | Account-scoped durable outbox prototype and tests; current head `9082cf8b2f6c16fec5a4c3309edba4e9927c9d22` | All 7 associated workflows passed on the current head, but PR remains open/draft. Keep unmerged; do not connect to production without separate approval and all release gates. |
 
 Other open work includes identity/access-control architecture (#13), sync recovery plan (#14), notification centre (#12) and tutor marketplace (#10). These remain planning or isolated work and should not outrank core teacher workflow, privacy, template import, account isolation and recovery.
 
@@ -72,7 +72,7 @@ The actual helper/function bodies on the open draft branches were exercised with
 
 - PR #22 account-storage helper: 6 scenarios passed — decline and archive, explicit consent, invalid legacy JSON preservation, second-account isolation, returning-account restoration and one-time legacy detection.
 - PR #29 sync function: 3 scenarios passed — a save during an active request causes a latest-snapshot second pass, a failed write is not reported as success, and an account switch retries under the new account.
-- These are focused synthetic checks, not the repository's full CI suite, browser tests, live Supabase tests or proof of production readiness.
+- These are focused synthetic checks, not the repository's full CI suite, live Supabase tests or proof of production readiness. Separately, GitHub Actions currently reports success for PR #15's dynamic-handler security workflow; all three PR #16 template/DOCX workflows; PR #22's legacy-consent workflow; both PR #29 workflows; and all seven PR #30 workflows on its current head. PR #4 and PR #27 have no workflow runs associated with their current heads.
 
 ## Supabase evidence boundary
 
@@ -83,6 +83,18 @@ The current schema mapping also documents important limits: no revision columns,
 ## Template builder static inspection
 
 The cumulative `sem-sync-schema-mapping-review` branch contains `teacher-assistant-mvp/template-builder.html` (45.8 KB) and a Playwright browser suite with 21 named scenarios. The UI truthfully limits current browser import to TXT, Markdown and CSV (1 MB cap); DOCX is a separate parser pilot and not enabled in the upload UI. The prototype is local-only and explicitly warns against confidential or student-identifying files. Static checks in this review passed: embedded JavaScript syntax, no inline event-handler attributes, no `innerHTML` assignment in the script, text-only rendering helpers, a 1 MB size limit and no network fetch in the builder script. The 21 Playwright tests were inspected but not executed in this review.
+
+## Latest GitHub Actions snapshot
+
+As of 2026-12-06, the current PR heads were re-fetched. PRs #4, #15, #16, #17, #22, #27, #29 and #30 are all open, draft and unmerged. The associated completed checks are:
+- #15: dynamic-handler security workflow — success.
+- #16: DOCX parser runtime, template builder and template-builder browser workflows — all success.
+- #22: legacy-workspace import-consent workflow — success.
+- #29: legacy-consent and sync-coalescing workflows — both success.
+- #30: migration preview, session fence, conflict resolution, outbox core, browser safety, disposable PostgreSQL contract and durable IndexedDB outbox workflows — all seven success on head `9082cf8b2f6c16fec5a4c3309edba4e9927c9d22`.
+- #4 and #27: no workflow runs associated with their current heads.
+
+A green workflow is evidence for its specific tests only; it is not approval to merge, deploy or treat a prototype as production-ready.
 
 ## Recommended canonicalization decision
 
