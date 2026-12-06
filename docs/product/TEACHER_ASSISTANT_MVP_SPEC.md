@@ -269,3 +269,63 @@ The first implementation should be a small, useful vertical slice. It must work 
 - Do not introduce learner records until purpose, consent/authorization, retention, access and incident processes are approved.
 - Every slice needs unit and browser tests, keyboard/accessibility checks, responsive/mobile review, export checks and a rollback note.
 - Mark each capability Planned, Implemented, CI verified, Reviewed or Production approved; never infer one status from another.
+
+
+## 13. Multilingual quality-assurance plan (proposal)
+
+This section defines how the first language-quality pilot should be evaluated. It is a test plan, not a claim that any language model or translation is already validated.
+
+### 13.1 Build a small, permissioned evaluation set
+
+Create a versioned set of teacher-reviewed examples for English, Afaan Oromoo and Amharic. Use synthetic classroom scenarios or materials the school has permission to use. Do not include identifiable learner records.
+
+Each example should record:
+- Stable case ID, language, subject, grade/age band and task type.
+- Source text or prompt, including source language and permission/provenance note.
+- Expected meaning, required terminology and any unacceptable meaning changes.
+- Reviewer notes and a severity label for likely errors.
+- Evaluation-set version and reviewer sign-off date.
+
+Include examples from lesson planning, instructions, assessment questions and answer keys, explanations, vocabulary, parent communication drafts and source-material summaries. Include short and long text, mixed numerals, dates, names, tables, mathematical notation and code-switching where naturally appropriate.
+
+### 13.2 Required checks for every language
+
+| Dimension | What reviewers check | Failure examples |
+|---|---|---|
+| Meaning fidelity | Intended facts, instructions and relationships remain intact | Negation omitted; cause/effect reversed |
+| Grammar and naturalness | Output is understandable and natural for the intended audience | Unnatural literal translation; broken agreement |
+| Terminology | Subject and curriculum terms match the approved glossary or are flagged | Same term translated inconsistently within one resource |
+| Age and grade suitability | Vocabulary, sentence complexity and examples fit the selected grade | Adult-level wording in early-grade material |
+| Assessment integrity | Question, options, key and explanation agree | Correct answer absent from options; key contradicts question |
+| Cultural/contextual fit | Examples are respectful and locally intelligible | Unexplained foreign assumptions or stereotypes |
+| Script and rendering | Characters, punctuation, directionality where relevant and line breaks render correctly | Missing glyphs, clipped text, broken copy/paste |
+| Source fidelity | Source claims and references are preserved without invented citations | Fabricated page number or unsupported claim |
+
+### 13.3 Review workflow
+
+1. A teacher selects a case and records the expected teaching purpose.
+2. The system generates or translates a draft and stores its source/version relationship.
+3. A fluent reviewer checks meaning, grammar, terminology and grade suitability independently of the generation step.
+4. A subject reviewer checks factual and assessment correctness where the case is subject-specific.
+5. Disagreements are recorded with the case ID and resolved by a designated language/subject lead.
+6. Corrections are added to a new evaluation-set version; prior results remain reproducible.
+7. Only reviewed cases may be used as approved examples. A passing score does not authorize unattended classroom distribution or public publication.
+
+### 13.4 Severity and release gates
+
+- **Critical:** meaning reversal, unsafe/discriminatory content, fabricated source attribution, or answer-key error likely to mislead teaching. Any critical error blocks the affected task/language release until corrected and retested.
+- **Major:** materially incorrect terminology, grade mismatch, missing essential instruction or meaning loss. Major errors require correction and targeted regression before release.
+- **Minor:** stylistic awkwardness or formatting defect that does not change meaning. Track and prioritize; do not conceal it from reviewers.
+
+Report results separately by language, subject, grade band and task type. Do not average away a weak language result by combining it with stronger languages. Publish sample size, reviewer qualifications, unresolved disagreements and known limitations with every evaluation report.
+
+The owner and language leads must set numerical pass thresholds after inspecting the pilot baseline. Do not invent a universal accuracy percentage before the evaluation set and review rubric are calibrated.
+
+### 13.5 Regression and drift monitoring
+
+- Keep a fixed, versioned regression subset so model/provider changes can be compared.
+- Add a regression case for each confirmed critical or major defect.
+- Re-run the subset after prompt, glossary, model, provider or translation-pipeline changes.
+- Keep source and translated versions linked; do not silently replace reviewed translations.
+- If a change causes regression in one language, disable that affected capability or revert to the last reviewed version while retaining manual editing.
+- Store only the minimum prompt/output data needed for quality review, with approved retention and access controls.
