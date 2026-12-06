@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - sem-teacher-planner-id-hardening
+      - sem-teacher-planner-backup-validation
+      - sem-teacher-planner-time-allocation
     paths:
       - "teacher-assistant-mvp/index.html"
       - "teacher-assistant-mvp/tests/**"
@@ -11,6 +13,7 @@ on:
   pull_request:
     branches:
       - main
+      - sem-teacher-planner-backup-validation
     paths:
       - "teacher-assistant-mvp/index.html"
       - "teacher-assistant-mvp/tests/**"
@@ -33,3 +36,13 @@ jobs:
         run: node --test teacher-assistant-mvp/tests/lesson-plan-id-security.test.cjs
       - name: Test malicious imported lesson-plan IDs
         run: node --test teacher-assistant-mvp/tests/lesson-plan-id-security.browser.test.cjs
+      - name: Run backup validation static tests
+        run: node --test teacher-assistant-mvp/tests/lesson-plan-backup-validation.test.cjs
+      - name: Test backup import preservation in Chromium
+        run: node --test teacher-assistant-mvp/tests/lesson-plan-backup-validation.browser.test.cjs
+      - name: Run time-allocation validation tests when present
+        if: hashFiles('teacher-assistant-mvp/tests/lesson-plan-time-allocation.test.cjs') != ''
+        run: node --test teacher-assistant-mvp/tests/lesson-plan-time-allocation.test.cjs
+      - name: Test time allocation in Chromium when present
+        if: hashFiles('teacher-assistant-mvp/tests/lesson-plan-time-allocation.browser.test.cjs') != ''
+        run: node --test teacher-assistant-mvp/tests/lesson-plan-time-allocation.browser.test.cjs
