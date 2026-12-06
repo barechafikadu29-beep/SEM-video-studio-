@@ -102,6 +102,17 @@ test('account mismatch and malformed persisted records fail closed', () => {
   }, { ...base, holderId: 'tab-2' }));
 });
 
+test('inconsistent released and active fencing records fail closed', () => {
+  assert.throws(() => decideAcquire({
+    version: 1, accountId, migrationId: null, holderId: null,
+    fence: 3, leaseUntil: 0, lastFence: 3
+  }, base));
+  assert.throws(() => decideAcquire({
+    version: 1, accountId, migrationId, holderId: 'tab-1',
+    fence: 1, leaseUntil: 50000, lastFence: 2
+  }, base));
+});
+
 test('lease duration and counter bounds fail closed', () => {
   assert.throws(() => decideAcquire(null, { ...base, durationMs: MAX_LEASE_MS + 1 }));
   assert.throws(() => decideAcquire({
