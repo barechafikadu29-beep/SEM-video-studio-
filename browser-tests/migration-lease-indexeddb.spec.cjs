@@ -126,7 +126,7 @@ test('database versionchange closes adapter connection for upgrade', async ({ br
     request.onerror = () => reject(request.error);
     request.onblocked = () => reject(new Error('adapter did not close on versionchange'));
   }), dbName);
-  expect(upgrade).toEqual({ version: 2, hasProbe: true });
+  expect(upgrade).toEqual({ version: 3, hasProbe: true });
   await context.close();
 });
 
