@@ -107,3 +107,13 @@ This remains proof-of-concept validation. No production parser integration, DOCX
 ### Teacher template backup portability
 
 The browser template builder now supports importing a previously exported SEM template JSON backup (maximum 256 KB). Imports are parsed as data only, checked for 1–60 sections, unique non-empty field IDs, non-empty labels, supported answer types and explicit required/optional flags, then shown in the normal teacher review screen. The teacher must still confirm the structure before SEM uses it. This is a local-browser portability feature, not cloud sync or a general-purpose DOCX/PDF importer. It does not execute imported content or upload the backup.
+
+### Material-package backup and restore
+
+The local material-to-lesson workspace supports **Export backup** and **Import backup** for its own SEM JSON format (`sem-material-packages`, version 1`). Export the backup regularly and keep a copy somewhere separate from the browser/device. Clearing browser data, changing browsers or using another device does not transfer the locally saved packages.
+
+Import accepts JSON backup files up to **2 MB** and at most **1,000 packages**. It validates the format/version, package structure, unique package IDs, dates, source metadata, source text (up to 30,000 characters), lesson duration and output-field limits. Unsafe object keys are rejected. An invalid backup is rejected without replacing the current saved package list. A valid backup displays a confirmation explaining that it will **replace the entire current local package list**; cancel to keep the existing packages. Export the current list first if you may need to restore it later. An empty valid backup is also a replacement with an empty list.
+
+Import and export run in the browser only. The backup is not uploaded to SEM or any server, and importing it does not create cloud sync, sharing, AI generation, translation or publishing. Treat exported JSON as potentially sensitive because it contains the original pasted source and teacher-authored outputs; store it securely and only include material you are authorized to use.
+
+The browser regression suite covers multilingual restore, invalid-backup preservation, cancelled replacement and rejection of prototype-pollution keys. File-size and broader malformed-input edge-case coverage remain follow-up test work; passing CI does not mean the prototype has undergone an independent security audit.
