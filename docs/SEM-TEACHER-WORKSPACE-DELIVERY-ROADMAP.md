@@ -99,7 +99,7 @@ Add in small, separately testable increments:
 
 Work items:
 1. Separate interface locale from lesson content language and source-material language.
-2. Store lesson-content language metadata separately from future interface locale; the current local prototype offers English, Afaan Oromoo, Amharic, Tigrigna, multiple/mixed and other/multilingual choices. Mixed-language selection is metadata only; it does not translate content. Stable language tags and per-section language metadata remain planned.
+2. Store lesson-content language metadata separately from future interface locale; the current local prototype offers English, Afaan Oromoo, Amharic, Tigrigna, multiple/mixed and other/multilingual choices. Mixed-language selection is metadata only; it does not translate content. Stable language tags and per-section language metadata remain planned. The prototype now also stores optional source-material language separately from lesson delivery language, with backward-compatible handling for older saved plans.
 3. Externalize interface labels and messages into translation resources.
 4. Review Afaan Oromoo, Amharic, English and Tigrigna labels with competent human reviewers.
 5. Preserve Unicode, Ethiopic scripts, punctuation, mixed-direction text and font fallbacks in forms, exports and print.
@@ -192,3 +192,5 @@ This roadmap does not authorize:
 - 2026-12-06: Recorded independent lesson-plan duplication and A4 print layout as implemented in the local prototype and verified by browser CI on PR #38 head `f89ddd3900f4d1cd9fc054ded5a662238ea70c14`. No production system changed.
 
 - 2026-12-06: Clarified that the planner's lesson-language selector records content-language metadata only, added an explicit mixed-language choice and a visible no-automatic-translation note, and added a browser regression for mixed Afaan Oromoo–Amharic content persistence. Exact-head CI is pending on PR #38 head `6f5e2a7ef8a00639c926613dbbf1620319e83ae6`. No translation engine, cloud service or production system was added.
+
+- 2026-12-06: Added optional source-material language metadata independently of lesson delivery language in the Teacher Workspace. Added regression coverage for distinct values and for opening/editing legacy plans that lack the new field. Exact-head CI pending on PR #38 head `8f68c79f2a8f5acfd4aa78af49e77030527481fe`. No translation, cloud sync or production integration was added.
