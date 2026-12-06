@@ -34,6 +34,18 @@ test('lesson plan rejects mismatched activity minutes and saves a matching alloc
     assert.match(await page.locator('#timeAllocationError').textContent(), /Use one activity per line/);
     assert.equal(await page.locator('#count').textContent(), '0 saved');
 
+    // Decimal minutes are rejected because allocations use whole minutes.
+    await page.locator('#timeAllocation').fill('Opening: 2.5\nPractice: 37.5');
+    await page.locator('#lessonForm button[type="submit"]').click();
+    assert.match(await page.locator('#timeAllocationError').textContent(), /Use one activity per line/);
+    assert.equal(await page.locator('#count').textContent(), '0 saved');
+
+    // Non-empty malformed lines must not be silently ignored.
+    await page.locator('#timeAllocation').fill('Opening: 10\nthis line has no duration\nClosing: 30');
+    await page.locator('#lessonForm button[type="submit"]').click();
+    assert.match(await page.locator('#timeAllocationError').textContent(), /Use one activity per line/);
+    assert.equal(await page.locator('#count').textContent(), '0 saved');
+
     await page.locator('#timeAllocation').fill('Opening: 5\nModeling: 10\nGuided practice: 15\nAssessment: 10');
     await page.locator('#lessonForm button[type="submit"]').click();
     assert.equal(await page.locator('#timeAllocationError').textContent(), '');
