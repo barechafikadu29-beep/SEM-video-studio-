@@ -4,11 +4,15 @@ on:
     paths:
       - 'test-online/SEM-Studio-Online/sync-migration-recovery-state.cjs'
       - 'teacher-assistant-mvp/sem-sync-migration-recovery-state.test.cjs'
+      - 'test-online/SEM-Studio-Online/sync-migration-lease.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-lease.test.cjs'
       - '.github/workflows/check-sem-migration-recovery.yml'
   pull_request:
     paths:
       - 'test-online/SEM-Studio-Online/sync-migration-recovery-state.cjs'
       - 'teacher-assistant-mvp/sem-sync-migration-recovery-state.test.cjs'
+      - 'test-online/SEM-Studio-Online/sync-migration-lease.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-lease.test.cjs'
       - '.github/workflows/check-sem-migration-recovery.yml'
   workflow_dispatch:
 
@@ -24,4 +28,4 @@ jobs:
         with:
           node-version: 22
       - name: Test isolated migration recovery state machine
-        run: node --test teacher-assistant-mvp/sem-sync-migration-recovery-state.test.cjs
+        run: node --test teacher-assistant-mvp/sem-sync-migration-recovery-state.test.cjs teacher-assistant-mvp/sem-sync-migration-lease.test.cjs
