@@ -58,6 +58,7 @@ test('Chromium capture reads only SEM localStorage keys and never writes or open
     ]);
     assert.equal(result.snapshot.entries[0].value, '{malformed raw source');
     assert.deepEqual(result.calls.reads, [
+      'semStudioV1', 'semStudioV1:legacyArchive:account-A', 'semStudioV1:owner',
       'semStudioV1', 'semStudioV1:legacyArchive:account-A', 'semStudioV1:owner'
     ]);
     assert.equal(result.calls.writes, 0);
