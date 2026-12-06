@@ -608,3 +608,67 @@ test('material backup rejects malformed source metadata before changing local pa
     assert.equal(saved[0].id, 'preserve-malformed');
   });
 });
+
+test('material backup export can be imported again without losing source text or teacher outputs', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    page.on('dialog', dialog => dialog.accept());
+    await page.goto(origin + '/materials');
+    await page.locator('#sourceTitle').fill('Round-trip water lesson');
+    await page.locator('#sourceLanguage').selectOption('Afaan Oromoo');
+    await page.locator('#lessonLanguage').selectOption('English');
+    await page.locator('#grade').fill('Grade 5');
+    await page.locator('#subject').fill('Science');
+    await page.locator('#sourceText').fill('Bishaan ni hurka; booda duumessa ta’a.');
+    await page.locator('#permission').check();
+    await page.locator('#createBtn').click();
+    await page.locator('#objectives').fill('Explain evaporation and condensation.');
+    await page.locator('#assessment').fill('Ask learners to describe the stages.');
+    await page.locator('#saveBtn').click();
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.locator('#exportBtn').click();
+    const download = await downloadPromise;
+    const backupBuffer = fs.readFileSync(await download.path());
+    const exported = JSON.parse(backupBuffer.toString('utf8'));
+    assert.equal(exported.format, 'sem-material-packages');
+    assert.equal(exported.version, 1);
+    assert.equal(exported.packages.length, 1);
+
+    await page.evaluate(() => localStorage.setItem('sem_material_packages_v1', '[]'));
+    await page.locator('#importFile').setInputFiles({
+      name: 'round-trip.json',
+      mimeType: 'application/json',
+      buffer: backupBuffer
+    });
+    const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
+    assert.equal(restored.length, 1);
+    assert.equal(restored[0].source.sourceText, 'Bishaan ni hurka; booda duumessa ta’a.');
+    assert.equal(restored[0].source.sourceLanguage, 'Afaan Oromoo');
+    assert.equal(restored[0].source.lessonLanguage, 'English');
+    assert.equal(restored[0].outputs.objectives, 'Explain evaporation and condensation.');
+    assert.equal(restored[0].outputs.assessment, 'Ask learners to describe the stages.');
+  });
+});
+
+test('a confirmed empty material backup intentionally clears the local package list', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/materials');
+    await page.evaluate(() => localStorage.setItem('sem_material_packages_v1', JSON.stringify([
+      { id: 'existing-before-empty-restore', source: { title: 'Existing', sourceText: 'Keep until confirmed.' }, outputs: {} }
+    ])));
+    const confirmPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'empty-sem-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ format: 'sem-material-packages', version: 1, packages: [] }))
+    });
+    const confirmation = await confirmPromise;
+    assert.equal(confirmation.type(), 'confirm');
+    assert.match(confirmation.message(), /Replace all 1 currently saved local package/);
+    await confirmation.accept();
+    await page.waitForFunction(() => localStorage.getItem('sem_material_packages_v1') === '[]');
+    assert.equal(await page.locator('#count').textContent(), '0 saved');
+  });
+});
