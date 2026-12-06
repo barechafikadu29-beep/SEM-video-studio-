@@ -18,12 +18,12 @@ function captureSemStorage(storage, limits = {}) {
   for (const [name, value] of Object.entries({ maxKeys, maxValueCharacters, maxTotalCharacters })) {
     if (!Number.isSafeInteger(value) || value < 0) throw new TypeError('Invalid capture limit: ' + name);
   }
-  if (!storage || typeof storage.length !== 'number' ||
-      typeof storage.key !== 'function' || typeof storage.getItem !== 'function') {
-    throw new TypeError('A readable Storage-like object is required');
-  }
 
   try {
+    if (!storage || typeof storage.length !== 'number' ||
+        typeof storage.key !== 'function' || typeof storage.getItem !== 'function') {
+      throw new TypeError('invalid Storage-like object');
+    }
     const keys = [];
     const length = storage.length;
     if (!Number.isSafeInteger(length) || length < 0) throw new Error('invalid storage length');
