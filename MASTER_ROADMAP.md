@@ -304,12 +304,13 @@ A green CI workflow does not prove production authorization, legal compliance, d
 
 ## 11. Immediate next actions
 
-1. Complete review of PR #36 backup validation.
-2. Keep PR #36 stacked on PR #15 and retain PR #11 as upstream prerequisite.
-3. Resolve PR #11 → PR #15 dependency through review; no automatic merge.
-4. Review PR #15's remaining import validation and local-save/cloud-failure evidence.
-5. Establish ADRs for tenant identity, sync, media jobs and human approvals.
-6. Review the Teacher Assistant MVP specification in PR #40; then derive a small, testable backlog without introducing learner personal data.
+1. Complete human review of PR #36 backup validation and its documented limitations.
+2. Run and review exact-head CI for PR #41's 100-field-per-record limit; do not treat absent workflow runs as a pass.
+3. Keep PR #36 stacked on PR #15 and retain PR #11 as the upstream prerequisite.
+4. Resolve the PR #11 → PR #15 dependency through review; no automatic merge.
+5. Review PR #15's import validation and local-save/cloud-failure evidence.
+6. Review the Teacher Assistant MVP specification and four-slice backlog in PR #40; keep the first pilot free of learner personal data.
+7. Review ADR #42 before selecting AI providers or implementing asynchronous media jobs.
 8. Keep IndexedDB outbox and migration prototypes isolated until server-side and production security gates are approved.
 
 ## 12. Owner decisions still open
