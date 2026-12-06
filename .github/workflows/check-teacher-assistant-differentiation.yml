@@ -1,0 +1,23 @@
+name: Check Teacher Assistant differentiation contract
+
+on:
+  pull_request:
+    branches:
+      - sem-teacher-controlled-differentiation
+  push:
+    branches:
+      - sem-teacher-controlled-differentiation
+
+permissions:
+  contents: read
+
+jobs:
+  differentiation-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test teacher-controlled differentiation validator
+        run: node --test teacher-assistant-mvp/tests/differentiation-validator.test.cjs
