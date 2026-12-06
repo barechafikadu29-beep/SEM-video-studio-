@@ -1,0 +1,31 @@
+name: SEM pre-activation migration capture
+on:
+  pull_request:
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-migration-storage-capture.cjs'
+      - 'test-online/SEM-Studio-Online/sync-migration-preview.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-storage-capture.test.cjs'
+      - '.github/workflows/check-migration-storage-capture.yml'
+  push:
+    branches: [sem-indexeddb-outbox-adapter]
+    paths:
+      - 'test-online/SEM-Studio-Online/sync-migration-storage-capture.cjs'
+      - 'test-online/SEM-Studio-Online/sync-migration-preview.cjs'
+      - 'teacher-assistant-mvp/sem-sync-migration-storage-capture.test.cjs'
+      - '.github/workflows/check-migration-storage-capture.yml'
+permissions:
+  contents: read
+concurrency:
+  group: sem-migration-capture-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test pre-activation read-only capture
+        run: node --test teacher-assistant-mvp/sem-sync-migration-storage-capture.test.cjs
