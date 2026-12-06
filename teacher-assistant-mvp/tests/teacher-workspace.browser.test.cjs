@@ -474,9 +474,11 @@ test('invalid material backup is rejected and leaves existing packages unchanged
     await page.goto(origin + '/materials');
     await page.evaluate(() => localStorage.setItem('sem_material_packages_v1', JSON.stringify([{ id: 'keep-me', source: { title: 'Existing safe package', sourceText: 'Keep this.' }, outputs: {} }])));
     const invalid = { format: 'sem-material-packages', version: 1, packages: [{ id: 'duplicate', createdAt: '2026-12-06T10:00:00Z', updatedAt: '2026-12-06T10:00:00Z', reviewStatus: 'Draft', source: {}, outputs: {} }] };
-    let message = '';
-    page.once('dialog', async dialog => { message = dialog.message(); await dialog.accept(); });
+    const invalidDialogPromise = page.waitForEvent('dialog');
     await page.locator('#importFile').setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(invalid)) });
+    const invalidDialog = await invalidDialogPromise;
+    const message = invalidDialog.message();
+    await invalidDialog.accept();
     assert.match(message, /source has an unsupported structure/);
     const after = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_material_packages_v1')));
     assert.equal(after[0].id, 'keep-me');
@@ -502,9 +504,11 @@ test('material backup rejects prototype-pollution keys before confirmation', asy
     const page = await browser.newPage();
     await page.goto(origin + '/materials');
     const malicious = '{"format":"sem-material-packages","version":1,"packages":[],"__proto__":{"polluted":true}}';
-    let message = '';
-    page.once('dialog', async dialog => { message = dialog.message(); await dialog.accept(); });
+    const hostileDialogPromise = page.waitForEvent('dialog');
     await page.locator('#importFile').setInputFiles({ name: 'hostile.json', mimeType: 'application/json', buffer: Buffer.from(malicious) });
+    const hostileDialog = await hostileDialogPromise;
+    const message = hostileDialog.message();
+    await hostileDialog.accept();
     assert.match(message, /prohibited object key/);
     assert.equal(await page.evaluate(() => ({}).polluted || false), false);
     assert.equal(await page.evaluate(() => localStorage.getItem('sem_material_packages_v1')), null);
