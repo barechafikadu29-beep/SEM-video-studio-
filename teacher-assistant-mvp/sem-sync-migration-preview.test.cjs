@@ -174,7 +174,7 @@ test('rejects cycles, symbol keys, undefined and non-finite values in inputs', (
   const symbol = { key: KEYS.global, value: '{}' };
   symbol[Symbol('private')] = true;
   assert.throws(() => run([symbol]), /symbol keys/);
-  assert.throws(() => run([{ key: KEYS.global, value: undefined }]), /string key and value/);
+  assert.throws(() => run([{ key: KEYS.global, value: undefined }]), /undefined/);
   assert.throws(() => run([{ key: KEYS.global, value: JSON.stringify({ episodes: [NaN], plans: [], media: [] }) }]), /non-finite/);
 });
 
