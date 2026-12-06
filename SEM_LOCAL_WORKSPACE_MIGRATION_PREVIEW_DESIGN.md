@@ -257,7 +257,7 @@ Tests added:
 
 ## 12. Pre-activation storage capture prototype
 
-The pure migration preview accepts explicit storage entries; it does not itself read browser storage. The isolated helper `test-online/SEM-Studio-Online/sync-migration-storage-capture.cjs` now provides a read-only way to collect the recognized SEM localStorage keys before account activation.
+The pure migration preview accepts explicit storage entries; it does not itself read browser storage. The isolated helper `test-online/SEM-Studio-Online/sync-migration-capture.cjs` now provides a read-only way to collect the recognized SEM localStorage keys before account activation.
 
 The helper:
 
@@ -272,4 +272,4 @@ The helper:
 
 The capture must be called before `activateUserStorage()` and before `loadCloud()` if a future integration is approved. The current sign-in flow is intentionally unchanged; this prototype is not wired into the app. The caller must pass the returned entries to the existing pure `previewWorkspaceMigration()` function and stop for human review whenever capture status is not `captured`.
 
-Unit tests cover stable reads, changed values, key additions/removals, read failures, interface validation, recognized-key filtering, and zero writes. A dedicated GitHub Actions workflow runs those tests. Passing these tests demonstrates the helper's tested behavior only; it does not establish atomicity, production integration, account authorization, or migration safety.
+The existing unit and Chromium browser tests cover stable reads, changed values, key-set changes, read failures, interface validation, recognized-key filtering, and zero writes. The capture remains an isolated prototype and is not wired into sign-in. Passing these tests demonstrates the helper's tested behavior only; it does not establish atomicity, production integration, account authorization, or migration safety.
