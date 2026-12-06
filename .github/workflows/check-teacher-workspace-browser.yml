@@ -1,0 +1,47 @@
+name: Check SEM teacher workspace browser regressions
+
+on:
+  push:
+    branches:
+      - sem-teacher-workspace-browser-regression
+    paths:
+      - "teacher-assistant-mvp/index.html"
+      - "teacher-assistant-mvp/template-builder.html"
+      - "teacher-assistant-mvp/material-workspace.html"
+      - "teacher-assistant-mvp/README.md"
+      - "teacher-assistant-mvp/tests/teacher-workspace.browser.test.cjs"
+      - ".github/workflows/check-teacher-workspace-browser.yml"
+  pull_request:
+    branches:
+      - sem-development
+      - sem-teacher-workspace-browser-regression
+    paths:
+      - "teacher-assistant-mvp/index.html"
+      - "teacher-assistant-mvp/template-builder.html"
+      - "teacher-assistant-mvp/material-workspace.html"
+      - "teacher-assistant-mvp/README.md"
+      - "teacher-assistant-mvp/tests/teacher-workspace.browser.test.cjs"
+      - ".github/workflows/check-teacher-workspace-browser.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sem-teacher-workspace-browser-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  teacher-workspace-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned browser-test dependency
+        run: npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Test teacher workspace browser flows
+        run: node --test teacher-assistant-mvp/tests/teacher-workspace.browser.test.cjs

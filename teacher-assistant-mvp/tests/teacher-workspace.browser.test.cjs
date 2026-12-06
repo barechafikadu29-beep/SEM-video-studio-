@@ -1,0 +1,382 @@
+'use strict';
+
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+
+const root = path.join(__dirname, '..');
+const plannerHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const templateHtml = fs.readFileSync(path.join(root, 'template-builder.html'), 'utf8');
+
+async function withBrowser(run) {
+  const server = http.createServer((req, res) => {
+    if (req.url === '/planner' || req.url === '/planner/') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(plannerHtml);
+      return;
+    }
+    if (req.url === '/template' || req.url === '/template/') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(templateHtml);
+      return;
+    }
+    res.writeHead(404).end('Not found');
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const browser = await chromium.launch({ headless: true });
+  try {
+    await run(browser, 'http://127.0.0.1:' + server.address().port);
+  } finally {
+    await browser.close();
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+}
+
+test('lesson planner creates, reloads, edits and deletes a plan without losing local data', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    page.on('dialog', dialog => dialog.accept());
+    await page.goto(origin + '/planner');
+    await page.locator('#title').fill('Understanding fractions');
+    await page.locator('#language').selectOption('Afaan Oromoo');
+    await page.locator('#grade').fill('Grade 5');
+    await page.locator('#subject').fill('Mathematics');
+    await page.locator('#objectives').fill('Represent simple fractions using visual models.');
+    await page.locator('#status').selectOption('Ready for review');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+
+    let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].title, 'Understanding fractions');
+    assert.equal(saved[0].language, 'Afaan Oromoo');
+    assert.equal(saved[0].status, 'Ready for review');
+    assert.equal(await page.locator('#count').textContent(), '1 saved');
+
+    await page.reload();
+    await page.locator('#savedList button[data-action="open"]').click();
+    assert.equal(await page.locator('#title').inputValue(), 'Understanding fractions');
+    await page.locator('#title').fill('Fractions with local objects');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+    saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved.length, 1, 'editing must update the existing plan rather than duplicate it');
+    assert.equal(saved[0].title, 'Fractions with local objects');
+
+    await page.locator('#savedList button[data-action="delete"]').click();
+    saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved.length, 0);
+    assert.equal(await page.locator('#count').textContent(), '0 saved');
+  });
+});
+
+test('lesson planner rejects malformed backups without mutating saved plans and merges a valid backup only after confirmation', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/planner');
+    await page.locator('#title').fill('Existing teacher plan');
+    await page.locator('#objectives').fill('Keep this plan unchanged when an invalid backup is selected.');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+
+    const before = await page.evaluate(() => localStorage.getItem('sem_teacher_plans_mvp_v1'));
+    const malformedDialogPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'malformed-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ not: 'an array' }))
+    });
+    const malformedDialog = await malformedDialogPromise;
+    assert.equal(malformedDialog.type(), 'alert');
+    assert.match(malformedDialog.message(), /Invalid lesson-plan backup/);
+    await malformedDialog.accept();
+    await page.waitForFunction(() => document.querySelector('#importFile').value === '');
+    assert.equal(await page.evaluate(() => localStorage.getItem('sem_teacher_plans_mvp_v1')), before);
+
+    const confirmDialogPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'valid-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify([{
+        id: 'imported-plan-1',
+        title: 'Imported teacher plan',
+        language: 'Afaan Oromoo',
+        grade: 'Grade 4',
+        subject: 'Science',
+        status: 'Draft'
+      }]))
+    });
+    const confirmDialog = await confirmDialogPromise;
+    assert.equal(confirmDialog.type(), 'confirm');
+    assert.match(confirmDialog.message(), /Merge imported plans/);
+    await confirmDialog.accept();
+    await page.waitForFunction(() => {
+      const saved = JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1') || '[]');
+      return saved.length === 2 && saved.some(p => p.title === 'Imported teacher plan');
+    });
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved.some(p => p.title === 'Existing teacher plan'), true);
+    assert.equal(saved.some(p => p.title === 'Imported teacher plan'), true);
+  });
+});
+
+test('lesson planner renders teacher-entered titles as text, not executable markup', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/planner');
+    await page.locator('#title').fill('<img src=x onerror="window.__semInjected=1">');
+    await page.locator('#objectives').fill('Explain why the title is displayed as text.');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+
+    assert.equal(await page.locator('#savedList img').count(), 0);
+    assert.equal(await page.evaluate(() => window.__semInjected || 0), 0);
+    assert.match(await page.locator('#savedList').innerText(), /<img src=x onerror=/);
+  });
+});
+
+test('teacher template builder confirms a teacher-defined format, saves a plan and restores it after reload', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/template');
+    await page.locator('#permission').check();
+    await page.locator('#sampleBtn').click();
+    await page.locator('#reviewCard').waitFor({ state: 'visible' });
+    await page.locator('#detectedTitle').fill('My school lesson format');
+    await page.locator('#confirmBtn').click();
+    await page.locator('#builderCard').waitFor({ state: 'visible' });
+
+    for (let i = 0; i < 5; i++) {
+      await page.locator('#answer-' + i).fill('Teacher-approved sample content ' + i);
+    }
+    await page.locator('#savePlanBtn').click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_template_builder_plans_v1')));
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].templateName, 'My school lesson format');
+    assert.equal(saved[0].fields.length, 11);
+    assert.equal(saved[0].values.f1, 'Teacher-approved sample content 0');
+
+    await page.reload();
+    await page.locator('#builderCard').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#confirmedSummary').textContent(), /restored saved template/);
+    await page.locator('#savedPlans button').click();
+    await page.locator('#builderCard').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#answer-0').inputValue(), 'Teacher-approved sample content 0');
+    assert.match(await page.locator('#planStatus').textContent(), /Saved plan opened/);
+  });
+});
+
+
+test('lesson planner exposes save feedback to assistive technology and visible keyboard focus', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/planner');
+    assert.equal(await page.locator('#count').getAttribute('aria-live'), 'polite');
+    assert.equal(await page.locator('#savedList').getAttribute('aria-live'), 'polite');
+    assert.equal(await page.locator('#savedList').getAttribute('role'), 'region');
+    assert.equal(await page.locator('#savedList').getAttribute('aria-label'), 'Saved lesson plans');
+
+    await page.keyboard.press('Tab');
+    const firstControl = page.locator(':focus');
+    assert.equal(await firstControl.evaluate(el => el.matches(':focus-visible')), true);
+    assert.notEqual(await firstControl.evaluate(el => getComputedStyle(el).outlineStyle), 'none');
+  });
+});
+
+
+test('complete lesson-cycle fields persist when a teacher reopens a saved plan', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(origin + '/planner');
+    const values = {
+      title: 'Inclusive Grade 5 Science',
+      grade: 'Grade 5',
+      subject: 'Science',
+      topic: 'States of matter',
+      context: 'Mixed readiness; limited classroom materials',
+      objectives: 'Learners classify solids, liquids and gases',
+      prior: 'Learners know examples of solids; some confuse gas with air only',
+      materials: 'Water, stones, transparent containers and drawings',
+      approach: 'Teacher-selected demonstration and peer discussion',
+      activities: 'Observe, predict, discuss, classify and explain',
+      differentiate: 'Use picture cards and peer support; offer extension explanations',
+      assessment: 'Ask learners to classify a new example and explain why',
+      reflection: 'Record which misconception remained after the activity'
+    };
+    for (const [id, value] of Object.entries(values)) {
+      await page.locator('#' + id).fill(value);
+    }
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+    await page.getByRole('button', { name: 'Open' }).click();
+    for (const [id, value] of Object.entries(values)) {
+      assert.equal(await page.locator('#' + id).inputValue().catch(async () => page.locator('#' + id).inputValue()), value);
+    }
+    await page.reload();
+    await page.getByRole('button', { name: 'Open' }).click();
+    for (const [id, value] of Object.entries(values)) {
+      assert.equal(await page.locator('#' + id).inputValue(), value);
+    }
+    assert.equal(await page.locator('body').evaluate(el => el.scrollWidth <= window.innerWidth), true);
+  });
+});
+
+
+test('lesson planner produces a clean A4 print layout without controls or side panel', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/planner');
+    await page.locator('#title').fill('Print-ready Grade 5 lesson');
+    await page.locator('#objectives').fill('Learners explain the water cycle.');
+    await page.emulateMedia({ media: 'print' });
+
+    const printState = await page.evaluate(() => ({
+      bodyBackground: getComputedStyle(document.body).backgroundColor,
+      bodyColor: getComputedStyle(document.body).color,
+      sideDisplay: getComputedStyle(document.querySelector('.side')).display,
+      actionDisplay: getComputedStyle(document.querySelector('.top .actions')).display,
+      layoutDisplay: getComputedStyle(document.querySelector('.layout')).display,
+      fieldBreak: getComputedStyle(document.querySelector('.field')).breakInside,
+      inputBackground: getComputedStyle(document.querySelector('#title')).backgroundColor,
+      inputColor: getComputedStyle(document.querySelector('#title')).color
+    }));
+
+    assert.equal(printState.bodyBackground, 'rgb(255, 255, 255)');
+    assert.equal(printState.bodyColor, 'rgb(17, 17, 17)');
+    assert.equal(printState.sideDisplay, 'none');
+    assert.equal(printState.actionDisplay, 'none');
+    assert.equal(printState.layoutDisplay, 'block');
+    assert.equal(printState.fieldBreak, 'avoid');
+    assert.equal(printState.inputBackground, 'rgba(0, 0, 0, 0)');
+    assert.equal(printState.inputColor, 'rgb(17, 17, 17)');
+  });
+});
+
+
+test('teacher can duplicate a lesson plan without changing the original', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/planner');
+    await page.locator('#title').fill('Original Grade 6 lesson');
+    await page.locator('#grade').fill('Grade 6');
+    await page.locator('#subject').fill('Science');
+    await page.locator('#objectives').fill('Explain a scientific concept with evidence.');
+    await page.locator('#activities').fill('Observe, discuss and explain.');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+
+    const original = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1'))[0]);
+    await page.locator('#savedList button[data-action="duplicate"]').click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved.length, 2);
+    const duplicate = saved[0];
+    const preserved = saved.find(plan => plan.id === original.id);
+    assert.notEqual(duplicate.id, original.id);
+    assert.equal(duplicate.title, 'Copy of Original Grade 6 lesson');
+    assert.equal(duplicate.status, 'Draft');
+    assert.equal(duplicate.objectives, original.objectives);
+    assert.equal(duplicate.activities, original.activities);
+    assert.deepEqual(preserved, original);
+    assert.equal(await page.locator('#title').inputValue(), duplicate.title);
+
+    await page.locator('#title').fill('Adapted Grade 6 lesson');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+    const afterEdit = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(afterEdit.find(plan => plan.id === original.id).title, original.title);
+    assert.equal(afterEdit.find(plan => plan.id === duplicate.id).title, 'Adapted Grade 6 lesson');
+  });
+});
+
+
+test('lesson planner preserves Afaan Oromoo and Ethiopic-script lesson content through save, reload and print', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/planner');
+    const title = 'Marsaa bishaanii • የውሃ ዑደት • ዑደት ማይ';
+    const objectives = 'Barattoonni marsaa bishaanii ibsu. ተማሪዎች የውሃ ዑደትን ያብራራሉ። ተማሃሮ ዑደት ማይ ይገልጹ።';
+    await page.locator('#title').fill(title);
+    await page.locator('#language').selectOption('Other / multilingual');
+    await page.locator('#objectives').fill(objectives);
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+
+    let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved[0].title, title);
+    assert.equal(saved[0].objectives, objectives);
+    assert.match(saved[0].objectives, /ተማሪዎች/);
+    assert.match(saved[0].objectives, /ተማሃሮ/);
+
+    await page.reload();
+    await page.getByRole('button', { name: 'Open' }).click();
+    assert.equal(await page.locator('#title').inputValue(), title);
+    assert.equal(await page.locator('#objectives').inputValue(), objectives);
+    await page.emulateMedia({ media: 'print' });
+    const printText = await page.locator('#objectives').inputValue();
+    assert.equal(printText, objectives);
+  });
+});
+
+
+test('teacher can explicitly mark a lesson as mixed-language without implying automatic translation', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/planner');
+    const language = page.locator('#language');
+    assert.equal(await page.getByLabel('Lesson content language(s)').count(), 1);
+    assert.equal(await language.locator('option').allTextContents().then(items => items.includes('Multiple languages / mixed')), true);
+    assert.match(await page.locator('.field:has(#language) small').innerText(), /does not translate content/i);
+
+    await page.locator('#title').fill('Afaan Oromoo and Amharic science lesson');
+    await language.selectOption('Multiple languages / mixed');
+    await page.locator('#objectives').fill('Barattoonni bishaan ibsu. ተማሪዎች ውሃን ያብራራሉ።');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+
+    let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved[0].language, 'Multiple languages / mixed');
+    assert.match(saved[0].objectives, /Barattoonni/);
+    assert.match(saved[0].objectives, /ተማሪዎች/);
+
+    await page.reload();
+    await page.getByRole('button', { name: 'Open' }).click();
+    assert.equal(await language.inputValue(), 'Multiple languages / mixed');
+    assert.equal(await page.locator('#objectives').inputValue(), 'Barattoonni bishaan ibsu. ተማሪዎች ውሃን ያብራራሉ።');
+  });
+});
+
+
+test('source material language is stored separately from lesson content language', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/planner');
+    await page.locator('#title').fill('Multilingual source-based lesson');
+    await page.locator('#language').selectOption('Afaan Oromoo');
+    await page.locator('#sourceLanguage').selectOption('Amharic');
+    await page.locator('#objectives').fill('Barattoonni yaada ijoo ibsu.');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+
+    let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved[0].language, 'Afaan Oromoo');
+    assert.equal(saved[0].sourceLanguage, 'Amharic');
+
+    await page.reload();
+    await page.getByRole('button', { name: 'Open' }).click();
+    assert.equal(await page.locator('#language').inputValue(), 'Afaan Oromoo');
+    assert.equal(await page.locator('#sourceLanguage').inputValue(), 'Amharic');
+  });
+});
+
+test('older saved lesson plans without source language remain editable', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/planner');
+    await page.evaluate(() => localStorage.setItem('sem_teacher_plans_mvp_v1', JSON.stringify([{
+      id: 'legacy-plan', title: 'Older lesson', language: 'English', grade: 'Grade 3',
+      subject: 'Science', objectives: 'Describe a plant.', duration: '40', status: 'Draft'
+    }])));
+    await page.reload();
+    await page.getByRole('button', { name: 'Open' }).click();
+    assert.equal(await page.locator('#title').inputValue(), 'Older lesson');
+    assert.equal(await page.locator('#sourceLanguage').inputValue(), '');
+    await page.locator('#sourceLanguage').selectOption('Afaan Oromoo');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved[0].sourceLanguage, 'Afaan Oromoo');
+    assert.equal(saved[0].title, 'Older lesson');
+  });
+});
