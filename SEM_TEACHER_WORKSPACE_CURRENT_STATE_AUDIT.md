@@ -104,16 +104,22 @@ After that hardening, implement the smallest teacher-workspace workflow: dashboa
 
 ## 6. Explicit non-actions
 
-This audit did not:
-- unpack or modify either ZIP archive;
+This audit and the subsequent archive review did not:
 - inspect or change production databases, authentication, RLS, secrets or permissions;
 - connect the planner to the IndexedDB outbox prototype;
 - add real student data or access browser storage;
 - deploy, publish or merge any pull request.
 
+The two root ZIP archives were inspected in memory without modifying them:
+- `SEM-Studio-Online.zip`: README and a single-page Supabase-connected prototype. A separate static security review records critical cross-account localStorage adoption and destructive backup-import risks, plus unverified RLS, incomplete deletion reconciliation, dropped concurrent sync requests and non-authoritative approval status.
+- `SEM-Video-Studio-Starter.zip`: README, brand-asset guidance, open-source workflow, architecture, production checklist and approved English Episode 001 script. No generated video, portrait assets or reviewed translations are included.
+
+See `SEM_CLOUD_PROTOTYPE_SECURITY_REVIEW.md` for the detailed static findings and remediation sequence.
+
 ## 7. Next audit targets
 
-- Inspect both ZIP archives in an isolated workspace and inventory their files before deciding whether they contain reusable teacher modules.
+- Keep the cloud prototype isolated until account-boundary and backup-recovery issues are fixed and Supabase RLS is independently verified.
+- Build synthetic cross-account tests and transactional/rollback backup-import tests.
 - Inspect the full application branch/PR file tree and map duplicate or competing entry points.
 - Compare the planner source on `main` with the current development branch before any code update.
-- Build automated regression coverage for the import/rendering boundary before adding features.
+- Add browser-level regression coverage for the planner rendering and import/export round trip.
