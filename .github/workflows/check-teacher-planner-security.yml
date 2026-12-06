@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - sem-teacher-planner-id-hardening
+      - sem-teacher-planner-backup-validation
     paths:
       - "teacher-assistant-mvp/index.html"
       - "teacher-assistant-mvp/tests/**"
@@ -33,3 +34,7 @@ jobs:
         run: node --test teacher-assistant-mvp/tests/lesson-plan-id-security.test.cjs
       - name: Test malicious imported lesson-plan IDs
         run: node --test teacher-assistant-mvp/tests/lesson-plan-id-security.browser.test.cjs
+      - name: Run backup validation static tests
+        run: node --test teacher-assistant-mvp/tests/lesson-plan-backup-validation.test.cjs
+      - name: Test backup import preservation in Chromium
+        run: node --test teacher-assistant-mvp/tests/lesson-plan-backup-validation.browser.test.cjs
