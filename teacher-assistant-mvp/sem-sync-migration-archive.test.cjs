@@ -138,3 +138,36 @@ test('storage exceptions are sanitized and never echo raw source content', () =>
   assert.equal(result.status, 'invalid_input_or_storage_failure');
   assert.equal(JSON.stringify(result).includes('private raw source value'), false);
 });
+
+
+test('archive read failure is sanitized and source remains present', () => {
+  const raw = 'preserve-me';
+  const storage = storageWith({ [SOURCE]: raw });
+  const getItem = storage.getItem.bind(storage);
+  storage.getItem = key => {
+    if (key === ARCHIVE) throw new Error('archive read failed');
+    return getItem(key);
+  };
+
+  const result = prepareLegacyArchive(storage, { archiveKey: ARCHIVE });
+  assert.equal(result.status, 'invalid_input_or_storage_failure');
+  assert.equal(storage.values.get(SOURCE), raw);
+  assert.equal(storage.calls.some(([name]) => name === 'removeItem'), false);
+});
+
+test('source recheck read failure keeps original and any copied archive', () => {
+  const raw = 'preserve-through-recheck-error';
+  const storage = storageWith({ [SOURCE]: raw });
+  const getItem = storage.getItem.bind(storage);
+  let sourceReads = 0;
+  storage.getItem = key => {
+    if (key === SOURCE && ++sourceReads === 2) throw new Error('source recheck failed');
+    return getItem(key);
+  };
+
+  const result = prepareLegacyArchive(storage, { archiveKey: ARCHIVE });
+  assert.equal(result.status, 'source_recheck_failed');
+  assert.equal(storage.values.get(SOURCE), raw);
+  assert.equal(storage.values.get(ARCHIVE), raw);
+  assert.equal(storage.calls.some(([name]) => name === 'removeItem'), false);
+});
