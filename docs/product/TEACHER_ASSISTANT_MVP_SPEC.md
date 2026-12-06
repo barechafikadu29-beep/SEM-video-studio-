@@ -83,6 +83,32 @@ Acceptance:
 - No learner marks or progress are generated from imagined evidence.
 - Teacher can edit, reorder, remove and export questions and keys separately.
 
+### 4.3.1 Objective–activity–assessment alignment
+
+Use an editable alignment map so teachers can see whether each lesson objective is actually taught and checked, rather than relying on a generic lesson-quality score.
+
+For each teacher-selected objective, the planner should expose:
+- **Objective:** the exact teacher-authored learning outcome; optionally suggest a clearer, observable wording while retaining the original for comparison.
+- **Learning evidence:** what a learner would say, make, demonstrate, solve or explain to show progress toward that objective.
+- **Learning activity:** the specific teacher and learner actions that give learners a reasonable opportunity to develop that evidence.
+- **Formative check:** the prompt, task or observation cue that elicits the evidence during or at the end of the lesson.
+- **Success criteria:** concise, observable features the teacher can use to interpret the evidence; avoid implying that one response proves mastery.
+
+Alignment rules:
+- Every assessment item and rubric criterion must link to at least one stated objective; flag unlinked items for teacher review rather than silently assigning an objective.
+- Every objective should have at least one planned learning opportunity and at least one formative check, or be explicitly marked by the teacher as not assessed in this lesson.
+- Keep objective wording, activities, question stems, answer keys and rubric criteria semantically consistent. Flag a mismatch for review; do not rewrite teacher content without consent.
+- Allow one activity or assessment item to support multiple objectives when the teacher confirms the links.
+- Do not require a single taxonomy, verb list, teaching method or assessment format. Suitability depends on subject, grade, language, context and the teacher's intended outcome.
+- Distinguish planned evidence from observed learner evidence. The planner may help design a check, but it must not claim learners achieved an objective without teacher-entered evidence.
+
+Acceptance:
+- The teacher can inspect and edit every objective-to-activity and objective-to-check link.
+- The preview identifies objectives with no learning opportunity, objectives without a check, and assessment items with no objective link.
+- A changed objective prompts a visible review of its linked activities, checks and criteria; no dependent content is silently treated as still aligned.
+- A teacher can intentionally retain an unassessed objective with an explicit note, without the system inventing evidence.
+- Alignment warnings are explanatory and non-blocking unless the teacher requests a stricter local checklist; they are not a numeric teacher or learner rating.
+
 ### 4.4 Teaching-material transformation
 Transform teacher-provided content into:
 - Plain-language explanations and examples.
