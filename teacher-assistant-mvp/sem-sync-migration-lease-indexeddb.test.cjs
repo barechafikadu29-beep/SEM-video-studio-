@@ -123,3 +123,24 @@ test('adapter creates only its isolated lease and protected-stage stores', async
   assert.deepEqual(names, [LEASE_STORE, STAGE_STORE].sort());
   a.adapter.close();
 });
+
+test('adapter renewal and release persist transactionally and preserve fence history', async () => {
+  const a = setup(10000);
+  const first = await a.adapter.acquire({ accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 30000 });
+  a.setNow(20000);
+  const renewed = await a.adapter.renew({
+    accountId: 'A', migrationId: 'm1', holderId: 'tab-1',
+    fence: first.record.fence, durationMs: 30000
+  });
+  assert.equal(renewed.status, 'renewed');
+  assert.equal(renewed.record.leaseUntil, 50000);
+  const released = await a.adapter.release({
+    accountId: 'A', migrationId: 'm1', holderId: 'tab-1', fence: first.record.fence
+  });
+  assert.equal(released.status, 'released');
+  const next = await a.adapter.acquire({
+    accountId: 'A', migrationId: 'm2', holderId: 'tab-2', durationMs: 30000
+  });
+  assert.equal(next.record.fence, first.record.fence + 1);
+  a.adapter.close();
+});
