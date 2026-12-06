@@ -16,9 +16,11 @@ on:
     branches:
       - sem-development
       - sem-fix-template-json-ci-tests
+      - sem-cloud-prototype-inline-handler-hardening-v2
     paths:
       - "test-online/SEM-Studio-Online/index.html"
       - "test-online/SEM-Studio-Online/tests/**"
+      - "test-online/SEM-Studio-Online/sync-backup-validator.js"
       - "teacher-assistant-mvp/index.html"
       - "teacher-assistant-mvp/tests/lesson-plan-id-security.browser.test.cjs"
       - ".github/workflows/check-cloud-prototype-security.yml"
