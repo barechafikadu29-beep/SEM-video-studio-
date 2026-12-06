@@ -1,0 +1,25 @@
+name: SEM planner backup validation
+on:
+  push:
+    branches: [sem-planner-backup-validation-integration]
+    paths:
+      - 'teacher-assistant-mvp/index.html'
+      - 'teacher-assistant-mvp/sem-planner-backup-validation.test.cjs'
+      - '.github/workflows/sem-planner-backup-validation.yml'
+  pull_request:
+    paths:
+      - 'teacher-assistant-mvp/index.html'
+      - 'teacher-assistant-mvp/sem-planner-backup-validation.test.cjs'
+      - '.github/workflows/sem-planner-backup-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node teacher-assistant-mvp/sem-planner-backup-validation.test.cjs
