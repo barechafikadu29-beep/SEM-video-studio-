@@ -1,0 +1,117 @@
+'use strict';
+
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+
+const root = path.join(__dirname, '..');
+const plannerHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const templateHtml = fs.readFileSync(path.join(root, 'template-builder.html'), 'utf8');
+
+async function withBrowser(run) {
+  const server = http.createServer((req, res) => {
+    if (req.url === '/planner' || req.url === '/planner/') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(plannerHtml);
+      return;
+    }
+    if (req.url === '/template' || req.url === '/template/') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(templateHtml);
+      return;
+    }
+    res.writeHead(404).end('Not found');
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const browser = await chromium.launch({ headless: true });
+  try {
+    await run(browser, 'http://127.0.0.1:' + server.address().port);
+  } finally {
+    await browser.close();
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+}
+
+test('lesson planner creates, reloads, edits and deletes a plan without losing local data', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    page.on('dialog', dialog => dialog.accept());
+    await page.goto(origin + '/planner');
+    await page.locator('#title').fill('Understanding fractions');
+    await page.locator('#language').selectOption('Afaan Oromoo');
+    await page.locator('#grade').fill('Grade 5');
+    await page.locator('#subject').fill('Mathematics');
+    await page.locator('#objectives').fill('Represent simple fractions using visual models.');
+    await page.locator('#status').selectOption('Ready for review');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+
+    let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].title, 'Understanding fractions');
+    assert.equal(saved[0].language, 'Afaan Oromoo');
+    assert.equal(saved[0].status, 'Ready for review');
+    assert.equal(await page.locator('#count').textContent(), '1 saved');
+
+    await page.reload();
+    await page.locator('#savedList button[data-action="open"]').click();
+    assert.equal(await page.locator('#title').inputValue(), 'Understanding fractions');
+    await page.locator('#title').fill('Fractions with local objects');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+    saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved.length, 1, 'editing must update the existing plan rather than duplicate it');
+    assert.equal(saved[0].title, 'Fractions with local objects');
+
+    await page.locator('#savedList button[data-action="delete"]').click();
+    saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved.length, 0);
+    assert.equal(await page.locator('#count').textContent(), '0 saved');
+  });
+});
+
+test('lesson planner renders teacher-entered titles as text, not executable markup', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/planner');
+    await page.locator('#title').fill('<img src=x onerror="window.__semInjected=1">');
+    await page.locator('#objectives').fill('Explain why the title is displayed as text.');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+
+    assert.equal(await page.locator('#savedList img').count(), 0);
+    assert.equal(await page.evaluate(() => window.__semInjected || 0), 0);
+    assert.match(await page.locator('#savedList').innerText(), /<img src=x onerror=/);
+  });
+});
+
+test('teacher template builder confirms a teacher-defined format, saves a plan and restores it after reload', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/template');
+    await page.locator('#permission').check();
+    await page.locator('#sampleBtn').click();
+    await page.locator('#reviewCard').waitFor({ state: 'visible' });
+    await page.locator('#detectedTitle').fill('My school lesson format');
+    await page.locator('#confirmBtn').click();
+    await page.locator('#builderCard').waitFor({ state: 'visible' });
+
+    for (let i = 0; i < 5; i++) {
+      await page.locator('#answer-' + i).fill('Teacher-approved sample content ' + i);
+    }
+    await page.locator('#savePlanBtn').click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_template_builder_plans_v1')));
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].templateName, 'My school lesson format');
+    assert.equal(saved[0].fields.length, 11);
+    assert.equal(saved[0].values.f1, 'Teacher-approved sample content 0');
+
+    await page.reload();
+    await page.locator('#builderCard').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#confirmedSummary').textContent(), /restored saved template/);
+    await page.locator('#savedPlans button').click();
+    await page.locator('#builderCard').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#answer-0').inputValue(), 'Teacher-approved sample content 0');
+    assert.match(await page.locator('#planStatus').textContent(), /Saved plan opened/);
+  });
+});
