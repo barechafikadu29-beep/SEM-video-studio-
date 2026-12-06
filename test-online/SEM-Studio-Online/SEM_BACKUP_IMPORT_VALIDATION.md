@@ -9,7 +9,7 @@ The cloud-prototype workspace backup is the JSON serialization of the local work
 1. Reject files larger than 25 MiB before parsing.
 2. Validate the complete envelope and all three collections before showing the merge confirmation.
 3. Require plain JSON record objects and a non-empty string `title` for each record.
-4. Bound collection sizes, known string fields, nested extension values, object depth, and field counts.
+4. Bound collection sizes, known string fields, top-level record fields (100 per record), nested extension values (100 keys per nested object), object depth, and field counts.
 5. Reject empty record IDs and duplicate IDs within each collection.
 6. Accept records without IDs for older local backups; assign a fresh local ID only after confirmation.
 7. Preserve bounded JSON-safe extension fields. Reject prototype-sensitive field names (`__proto__`, `prototype`, and `constructor`).
