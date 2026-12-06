@@ -81,6 +81,7 @@
       result[groupName] = rows.map((row, index) => {
         if (!isPlainRecord(row)) fail('Invalid ' + groupName + ' record at position ' + (index + 1) + '.');
         const keys = Object.keys(row);
+        if (keys.length > 100) fail('A backup record contains too many fields.');
         const copy = {};
         for (const key of keys) {
           if (key === '__proto__' || key === 'prototype' || key === 'constructor') {
