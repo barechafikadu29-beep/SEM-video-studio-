@@ -23,3 +23,10 @@ test('backup import validates before confirmation and persists before replacing 
   assert.ok(importLine.indexOf('localStorage.setItem(KEY,JSON.stringify(nextPlans))') < importLine.indexOf('plans=nextPlans'));
   assert.match(importLine, /file\.size>5\*1024\*1024/);
 });
+
+
+test('backup import validates activity time allocation against the lesson duration', () => {
+  assert.ok(validatorLine);
+  assert.match(validatorLine, /validateTimeAllocation/);
+  assert.match(validatorLine, /Invalid activity time allocation/);
+});
