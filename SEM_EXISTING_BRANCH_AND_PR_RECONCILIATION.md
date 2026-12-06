@@ -171,3 +171,22 @@ A direct source comparison of `sem-teacher-planner-hardening` with PR #4 confirm
 The branch has six focused Node tests covering legacy/versioned formats, normalization, hostile IDs, unknown fields, duplicate IDs, oversized fields, duration/status validation and collection limits. These tests were inspected but not run in this audit. The import flow confirms the merge count but does not provide a detailed per-ID collision preview; decide whether that UX is required before adoption. The `Reviewed` status remains a local label, not authenticated review.
 
 **Port recommendation:** use the hardening branch's bounded parser/normalizer and regression tests as a candidate patch to PR #4's already-safe delegated renderer. Preserve the PR #4 branch's existing UI/security fix and add browser tests for malformed/oversized backups, quota/write failure and merge behavior. Do not merge the standalone hardening branch wholesale or open a duplicate PR.
+
+
+## Follow-up verification — 2026-12-06
+
+### Planner backup-validation branch versus existing PRs
+
+The current `sem-planner-backup-validation-integration` branch head is `309db7a918cf05faf84fb49886024e7657e975d3`. Its ancestry starts at PR #4's exact head `9e301c29cadba3fd746a3491d06ab1910ba73fda`. PR #4 is still open/draft, targets `main`, and changes only the local planner HTML. The backup-validation branch is therefore a direct focused extension of PR #4 and should be reconciled there rather than opened as a second standalone planner security PR.
+
+PR #15 remains a separate open/draft change based on `sem-fix-template-json-ci-tests`. It changes the cloud-connected prototype and adds a Chromium regression for the local planner. Its local planner test covers malicious imported IDs on Open/Delete; its cloud prototype changes and tests cover plan removal and allowlisted approval-status actions. Preserve this complementary browser coverage, but do not confuse the cloud app file with the PR #4 local planner file.
+
+**CI evidence correction:** run [47633779543](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47633779543) succeeded on the preceding branch commit `df4a44a`, and its actual log reports seven import-interaction tests passed. The current branch head `309db7a` was pushed afterward to retrigger the workflow; the successful run does not identify that newer SHA as its tested head. The inspected test file contains seven Node VM interaction cases. Do not claim 19 tests or a separate 12-case parser suite based on this evidence. The strict parser's schema/field/record rules are implemented in the actual import handler, but need a dedicated parser test suite to provide direct, granular regression coverage.
+
+Recommended next code action: add dedicated table-driven parser tests for legacy and versioned envelopes, unsupported schema/root, unexpected envelope keys, invalid timestamps, malformed/duplicate IDs, unknown fields, type/length/duration/status bounds, record count and normalization. Keep the existing seven import-interaction tests. Then rerun the workflow on the exact final branch head and review the patch against PR #4 before deciding whether to update that PR branch. No merge or deployment.
+
+### PR #33 migration-lease adapter — isolated, CI not verified
+
+PR #33 is still open/draft and based on `sem-migration-recovery-state-machine`. Its changed files add a standalone IndexedDB adapter, documentation, unit/browser tests and a workflow. The adapter restricts database names to the `sem-migration-lease-prototype-` prefix and stores leases/stages in its own prototype database. The design note explicitly says it is not authentication or authorization and is not approved for integration.
+
+The latest migration-lease workflow attempts were cancelled, and the related durable-outbox workflow was also cancelled before test execution. Cancellation is not a pass or a failure result; no current green evidence was established in this inspection. Keep PR #33 draft and isolated. Do not connect it to PR #30's outbox, PR #32's migration runner, existing workspace data, sign-in, Supabase, production sync or deployment. Browser wall-clock expiry remains a coordination hint, not an authorization boundary.
