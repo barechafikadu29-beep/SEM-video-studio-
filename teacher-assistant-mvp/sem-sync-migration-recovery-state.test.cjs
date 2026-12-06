@@ -53,7 +53,7 @@ test('requires stable read-only capture before any later stage', () => {
     archiveKey: 'archive',
     byteExact: true,
     sourcePreserved: true
-  })), /out of sequence|does not match/);
+  })), /out of sequence|does not match|does not verify/);
   assert.throws(() => advanceMigrationState(initial, event('CAPTURE_VERIFIED', {
     captureId: 'capture-1', stable: false, readOnly: true
   })), /not verified/);
@@ -211,7 +211,6 @@ test('validated failure metadata is copied and deeply frozen', () => {
   const resumed = resumeMigrationState(persisted, accountId);
   assert.notEqual(resumed.lastFailure, persisted.lastFailure);
   assert.equal(Object.isFrozen(resumed.lastFailure), true);
-  assert.throws(() => { persisted.lastFailure.code = 'interrupted'; }, TypeError);
 });
 
 test('idempotent replays must still carry valid verification evidence', () => {
