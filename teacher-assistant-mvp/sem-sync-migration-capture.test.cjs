@@ -78,5 +78,11 @@ test('key count, per-value, and total limits fail closed without partial snapsho
 
 test('rejects malformed limits and non-Storage-like inputs', () => {
   assert.throws(() => captureSemStorage(fakeStorage([]), { maxKeys: -1 }), /Invalid capture limit/);
-  assert.throws(() => captureSemStorage(null), /Storage-like object/);
+  assert.throws(() => captureSemStorage(null), /SEM storage capture failed/);
+  const throwingLength = Object.defineProperty({}, 'length', { get() { throw new Error('private source value'); } });
+  assert.throws(() => captureSemStorage(throwingLength), error => {
+    assert.equal(error.message, 'SEM storage capture failed; no snapshot was returned');
+    assert.equal(error.message.includes('private source value'), false);
+    return true;
+  });
 });
