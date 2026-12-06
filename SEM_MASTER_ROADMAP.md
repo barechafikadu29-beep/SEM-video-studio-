@@ -205,3 +205,12 @@ The seven-commit divergence was inspected at file level. The net main-side addit
 - The DOCX XML security review explicitly keeps parser components development-only and not approved for untrusted production uploads. Retain this boundary; do not enable DOCX upload or add the parser dependency to production dependencies until adversarial differential tests, representative real Word/LibreOffice fixtures, independent security review and hosted isolation gates are met.
 - Recommended integration sequence: (1) reconcile planner renderer/import safety in existing #4/#15 work; (2) review and test #16 as a discrete local-only teacher-template feature, with #17 release checklist; (3) separately verify live Supabase state read-only before any cloud/workspace integration; (4) keep #22/#29 account migration/sync safeguards in their dependent chain; (5) keep DOCX isolated and disabled until all parser release gates are met.
 - No merge, deployment, publishing, production database change or paid infrastructure action was performed.
+
+
+### Planner import-hardening integration candidate — 2026-12-06
+
+- Re-reviewed PR #4's current local planner source: imported plan IDs are now rendered through escaped `data-id` attributes and delegated actions; remaining inline handlers are static page controls. The JSON import still has no file-size/schema/field/record limits and accepts arbitrary object properties.
+- Re-reviewed PR #15's current cloud prototype source: dynamic plan-removal and approval-status controls use escaped data attributes and a delegated listener; the inspected page has no remaining inline `onclick` attributes. Rendered lists still use `innerHTML`, so preserve escaping discipline and browser regression tests for every dynamic sink.
+- Re-reviewed the existing `sem-teacher-planner-hardening` branch as a candidate port, not a merge. It validates version-1 and legacy backups; caps input at 2 MiB, records at 1,000 and fields at 12,000 characters; allowlists fields; validates IDs, duplicates, duration and status; and has six focused Node tests. Those tests were inspected but not executed in this audit.
+- Recommended next code slice: port the strict backup parser/normalizer into PR #4's safe renderer, then add browser tests for file limits, malformed backups, duplicate IDs, quota/write failures and merge behavior. Do not merge the hardening branch wholesale or create a duplicate PR.
+- The cloud prototype's `Approved` status remains a local label, not authenticated reviewer authorization or an auditable server-side approval event.
