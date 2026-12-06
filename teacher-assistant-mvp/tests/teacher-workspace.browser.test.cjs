@@ -553,7 +553,10 @@ test('material backup rejects files larger than 2 MB without replacing saved pac
       { id: 'keep-after-large-file', source: { title: 'Existing', sourceText: 'Keep.' }, outputs: {} }
     ])));
     const alertPromise = page.waitForEvent('dialog');
-    await page.locator('#importFile').setInputFiles({
+    const chooserPromise = page.waitForEvent('filechooser');
+    await page.locator('#importBtn').click();
+    const chooser = await chooserPromise;
+    await chooser.setFiles({
       name: 'oversized.json',
       mimeType: 'application/json',
       buffer: Buffer.alloc(2 * 1024 * 1024 + 1, 32)
@@ -654,10 +657,12 @@ test('material backup export can be imported again without losing source text or
 test('a confirmed empty material backup intentionally clears the local package list', async () => {
   await withBrowser(async (browser, origin) => {
     const page = await browser.newPage();
-    await page.goto(origin + '/materials');
-    await page.evaluate(() => localStorage.setItem('sem_material_packages_v1', JSON.stringify([
-      { id: 'existing-before-empty-restore', source: { title: 'Existing', sourceText: 'Keep until confirmed.' }, outputs: {} }
+    await page.addInitScript(() => localStorage.setItem('sem_material_packages_v1', JSON.stringify([
+      { id: 'existing-before-empty-restore', createdAt: '2026-12-06T10:00:00.000Z', updatedAt: '2026-12-06T10:00:00.000Z', reviewStatus: 'Draft',
+        source: { title: 'Existing', sourceType: 'Teacher-written notes', sourceLanguage: 'English', lessonLanguage: 'English', grade: '', subject: '', topic: '', duration: 40, sourceText: 'Keep until confirmed.' },
+        outputs: { keyIdeas: '', objectives: '', vocabulary: '', lessonFlow: '', differentiation: '', assessment: '', mediaBrief: '', reflection: '' } }
     ])));
+    await page.goto(origin + '/materials');
     const confirmPromise = page.waitForEvent('dialog');
     await page.locator('#importFile').setInputFiles({
       name: 'empty-sem-backup.json',
