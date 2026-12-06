@@ -84,7 +84,7 @@ test('rejects records with more than 100 top-level fields', () => {
 
 test('accepts a record at the 100-field boundary', () => {
   const input = valid();
-  for (let i = 0; i < 93; i += 1) input.episodes[0]['extension' + i] = i;
+  for (let i = 0; i < 92; i += 1) input.episodes[0]['extension' + i] = i;
   assert.equal(Object.keys(validateBackup(input).episodes[0]).length, 100);
 });
 
