@@ -59,6 +59,14 @@ Review dependencies in order. Do not cherry-pick a downstream branch into `main`
 - The local lesson planner on `main` has the same imported-ID inline-handler risk. PR #4 addresses it; PR #15 also adds a browser regression test for the local planner.
 - The separate `sem-teacher-planner-hardening` branch adds stricter versioned backup validation and atomic local persistence on top of a similar renderer fix. It is not a replacement for PR #4/#15 and should not become a duplicate PR. Reconcile its import-validation ideas into the existing planner security work after review.
 
+## Focused verification performed during this review
+
+The actual helper/function bodies on the open draft branches were exercised with synthetic in-memory state:
+
+- PR #22 account-storage helper: 6 scenarios passed — decline and archive, explicit consent, invalid legacy JSON preservation, second-account isolation, returning-account restoration and one-time legacy detection.
+- PR #29 sync function: 3 scenarios passed — a save during an active request causes a latest-snapshot second pass, a failed write is not reported as success, and an account switch retries under the new account.
+- These are focused synthetic checks, not the repository's full CI suite, browser tests, live Supabase tests or proof of production readiness.
+
 ## Supabase evidence boundary
 
 PR #27's schema mapping branch includes a recovered historical migration with four user-owned tables and RLS policies, and its document records a read-only baseline from 2026-12-04. That is stronger evidence than the ZIP alone, but this review did not connect to or query the live Supabase project. Confirm current live schema, grants, policies, Auth settings and storage configuration in a separate read-only audit before declaring account isolation verified.
