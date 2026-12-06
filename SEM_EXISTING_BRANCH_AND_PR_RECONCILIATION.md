@@ -116,3 +116,28 @@ Keep `main` as the stable baseline while:
 5. keeping #24–30 sync components isolated until database-level tests pass.
 
 No PR was merged, closed, retargeted or modified during this review. No production deployment, live database write or publishing action was performed.
+
+
+## Teacher-template and DOCX integration decision — 2026-12-06
+
+### PR #16 and #17 boundaries
+
+PR #16 is a focused eight-file teacher-template feature based on `sem-development`. Its changed files are limited to the template-builder browser UI, template-specific tests, teacher-assistant README, import architecture and two CI workflows. The current head has three successful checks: DOCX parser runtime, template builder and template-builder browser. PR #17 adds only the template-builder release checklist on top of PR #16. Keep this as a separately reviewable feature slice; do not bundle it with cloud sync or production identity work.
+
+The template builder is local-only. TXT, Markdown and CSV import and SEM template JSON backup are available; the teacher reviews and confirms detected structure. Browser source-file size is capped at 1 MiB and JSON template backup at 256 KiB. Saved templates/plans use this browser's local storage. There is no cloud template store, school sharing, organization permissions, multi-device sync or exact-layout export.
+
+### DOCX parser pilot — remain disabled
+
+The DOCX parser is not enabled in the browser upload UI and is not connected to cloud storage. The runtime uses a worker thread with bounded input, timeout and V8 heap, plus ZIP preflight limits and a restricted-container pilot. A worker thread is not an OS security sandbox. The Docker pilot must be invoked with non-root, read-only, no-network and resource limits; CI execution does not establish a hosted upload service.
+
+The DOCX XML security review explicitly says the parser is development-only and not approved for untrusted production uploads. Keep it disabled until differential/adversarial XML tests, a representative non-sensitive Word/LibreOffice fixture corpus, independent security review, hosted OS-level isolation, and privacy/security approval are complete. Do not describe DOCX as a supported upload format.
+
+### Integration order
+
+1. Reconcile the safe planner renderer and strict import validation within existing PR #4/#15 work; do not create a duplicate planner-hardening PR.
+2. Review PR #16 as a discrete local-only teacher-template feature; use PR #17 as its release/QA gate.
+3. Keep PR #21/#27 schema evidence separate and verify the live Supabase project read-only before claiming live RLS or workspace isolation.
+4. Keep PR #22/#29 account-scoped storage and sync-coalescing safeguards in their dependent chain; they do not establish conflict-safe, durable offline sync.
+5. Keep DOCX parser research isolated and the upload feature disabled until its release gates pass.
+
+No PR was merged, retargeted or modified during this audit. No deployment, publishing, production database write or paid infrastructure action was performed.
