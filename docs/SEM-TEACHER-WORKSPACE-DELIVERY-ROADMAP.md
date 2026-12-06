@@ -89,7 +89,7 @@ Add in small, separately testable increments:
 4. Differentiation: optional supports and extensions by readiness, language, accessibility and available resources. Avoid fixed ability labels or sensitive learner profiling.
 5. Assessment: objective-linked checks for understanding, evidence to observe, success indicators and feedback prompts.
 6. Reflection: what worked, what needs adjustment, learner voice/evidence and next lesson actions.
-7. Reuse: duplicate a plan, adapt it to another class/grade/language and preserve the original. **Prototype status:** independent duplication is implemented and browser-tested on PR #38 head `f89ddd3900f4d1cd9fc054ded5a662238ea70c14`; A4 print styling is also browser-tested on that PR.
+7. Reuse: duplicate a plan, adapt it to another class/grade/language and preserve the original. **Prototype status:** independent duplication and A4 print styling are implemented and browser-tested on PR #38. Mixed Afaan Oromoo and Ethiopic-script content is also covered by save/reload/print regression tests on PR #38 head `73627479702bce44cb7df9042015072d1c6fb2b6`.
 
 **Exit criteria:** Each section can be completed independently; saving/reopening preserves content; the teacher can omit irrelevant sections; print/export is readable; no section is presented as mandatory unless the selected template requires it.
 
@@ -99,7 +99,7 @@ Add in small, separately testable increments:
 
 Work items:
 1. Separate interface locale from lesson content language and source-material language.
-2. Store language metadata using stable language tags and allow mixed-language sections.
+2. Store lesson-content language metadata separately from future interface locale; the current local prototype offers English, Afaan Oromoo, Amharic, Tigrigna, multiple/mixed and other/multilingual choices. Mixed-language selection is metadata only; it does not translate content. Stable language tags and per-section language metadata remain planned.
 3. Externalize interface labels and messages into translation resources.
 4. Review Afaan Oromoo, Amharic, English and Tigrigna labels with competent human reviewers.
 5. Preserve Unicode, Ethiopic scripts, punctuation, mixed-direction text and font fallbacks in forms, exports and print.
@@ -170,7 +170,7 @@ Never use real student data in test fixtures. Use synthetic data only.
 3. Resolve accessibility and mobile usability defects found by that suite.
 4. Add template-version association to the local data model with backward-compatible tests and no data deletion.
 5. Build the complete lesson-cycle sections as optional, teacher-controlled fields.
-6. Improve multilingual UI/content separation and Unicode export coverage.
+6. Expand multilingual authoring: per-section language metadata, true interface localization, and Unicode export coverage. Current language selection is lesson-level metadata only.
 7. Only then begin a separately reviewed AI-assistance prototype.
 8. Defer cloud/school workspaces until identity, authorization, backup and migration gates are approved.
 
@@ -190,3 +190,5 @@ This roadmap does not authorize:
 
 - 2026-12-06: Initial execution roadmap created from the inspected master architecture, Teacher Assistant MVP requirements and teacher-assistant prototype documentation. No application behavior or production system changed.
 - 2026-12-06: Recorded independent lesson-plan duplication and A4 print layout as implemented in the local prototype and verified by browser CI on PR #38 head `f89ddd3900f4d1cd9fc054ded5a662238ea70c14`. No production system changed.
+
+- 2026-12-06: Clarified that the planner's lesson-language selector records content-language metadata only, added an explicit mixed-language choice and a visible no-automatic-translation note, and added a browser regression for mixed Afaan Oromoo–Amharic content persistence. Exact-head CI is pending on PR #38 head `6f5e2a7ef8a00639c926613dbbf1620319e83ae6`. No translation engine, cloud service or production system was added.
