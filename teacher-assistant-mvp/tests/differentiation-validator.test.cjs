@@ -58,7 +58,7 @@ test('rejects dangling and duplicate objective references', () => {
 test('enforces collection, ID and text bounds', () => {
   const many = Array.from({ length: 13 }, (_, i) => ({ id: 'v' + i, label: 'Group', activity: 'Task', objectiveIds: [] }));
   assert.throws(() => validateDifferentiation({ version: 1, variants: many }), /limit of 12/);
-  assert.throws(() => validateDifferentiation({ version: 1, variants: [{ id: 'x'.repeat(129), label: 'Core', activity: 'Task', objectiveIds: [] }] }), /ID.*exceeds/);
+  assert.throws(() => validateDifferentiation({ version: 1, variants: [{ id: 'x'.repeat(129), label: 'Core', activity: 'Task', objectiveIds: [] }] }), /id exceeds 128/);
   assert.throws(() => validateDifferentiation({ version: 1, variants: [{ id: 'v', label: 'x'.repeat(501), activity: 'Task', objectiveIds: [] }] }), /label exceeds/);
 });
 
