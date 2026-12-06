@@ -5,6 +5,12 @@ This folder contains two separate prototypes:
 - `index.html` — the original fixed-field, browser-local lesson planner.
 - `template-builder.html` — an early Bring-Your-Own Lesson-Plan Format builder.
 
+## Local material-to-lesson workspace
+
+Open `material-workspace.html` in a modern browser to paste authorized source text, record source and lesson languages separately, and create an editable teaching-package scaffold. The original source is preserved separately from teacher-authored lesson outputs. Packages remain in this browser's local storage and can be exported as JSON.
+
+This is an early local-only prototype: it accepts pasted text only, does not upload files, call AI services, translate content, render media, sync to cloud or publish. Its lesson sections are blank teacher-editable scaffolds, not automatically generated lesson content. Confirm permission to use source material and do not enter confidential school records or identifiable student information.
+
 ## Try the template builder
 
 Open `template-builder.html` in a modern browser, select a TXT, Markdown or CSV template, confirm permission to use it, and choose **Read and detect sections**. Review and edit the detected fields, then confirm the structure and complete the generated form.
