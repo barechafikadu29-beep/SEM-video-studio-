@@ -114,6 +114,11 @@ function createIndexedDbMigrationLease(options = {}) {
           try { tx.abort(); } catch (_) { /* transaction may already be inactive */ }
         });
       } catch (error) {
+        // If setup queued any requests before throwing, abort the transaction so
+        // no queued write can commit after the caller has received a rejection.
+        if (tx) {
+          try { tx.abort(); } catch (_) { /* transaction may already be inactive */ }
+        }
         reject(error);
         return;
       }
