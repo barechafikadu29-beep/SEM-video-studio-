@@ -1,0 +1,23 @@
+name: Check Teacher Assistant objective alignment
+
+on:
+  pull_request:
+    branches:
+      - sem-teacher-planner-time-allocation-v2
+  push:
+    branches:
+      - sem-objective-alignment-validator
+
+permissions:
+  contents: read
+
+jobs:
+  objective-alignment-validator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test objective alignment validator
+        run: node --test teacher-assistant-mvp/tests/objective-alignment-validator.test.cjs
