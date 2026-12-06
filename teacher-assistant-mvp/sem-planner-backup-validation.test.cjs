@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const html = fs.readFileSync(require('node:path').join(__dirname, 'index.html'), 'utf8');
 const match = html.match(/\/\/ BACKUP_VALIDATION_START([\s\S]*?)\/\/ BACKUP_VALIDATION_END/);
 assert.ok(match, 'backup validation block exists');
-const sandbox = {};
+const sandbox = { fields: ['title','language','curriculum','grade','subject','topic','duration','status','context','objectives','prior','materials','approach','activities','differentiate','assessment','reflection'], MAX_PLANS: 1000, MAX_FIELD_LENGTH: 12000 };
 vm.runInNewContext(match[1] + '\nglobalThis.parseBackup = parseBackup;', sandbox);
 const parseBackup = sandbox.parseBackup;
 const iso = '2026-12-06T09:00:00.000Z';
