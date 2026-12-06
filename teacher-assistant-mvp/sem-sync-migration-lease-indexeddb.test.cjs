@@ -120,6 +120,75 @@ test('transaction abort rejects instead of reporting a protected stage commit', 
   a.adapter.close();
 });
 
+
+test('synchronous quota-style stage write failure aborts without persisting a partial stage', async () => {
+  const dbName = 'sem-migration-lease-prototype-quota-' + (++sequence);
+  const quotaFactory = {
+    open(name, version) {
+      const request = indexedDB.open(name, version);
+      return new Proxy(request, {
+        get(target, property) {
+          if (property === 'result') {
+            const db = target.result;
+            return new Proxy(db, {
+              get(dbTarget, dbProperty) {
+                if (dbProperty === 'transaction') {
+                  return (...args) => {
+                    const tx = dbTarget.transaction(...args);
+                    return new Proxy(tx, {
+                      get(txTarget, txProperty) {
+                        if (txProperty === 'objectStore') {
+                          return storeName => {
+                            const store = txTarget.objectStore(storeName);
+                            if (storeName !== STAGE_STORE) return store;
+                            return new Proxy(store, {
+                              get(storeTarget, storeProperty) {
+                                if (storeProperty === 'put') {
+                                  return () => {
+                                    throw new DOMException('Simulated quota exhaustion', 'QuotaExceededError');
+                                  };
+                                }
+                                return Reflect.get(storeTarget, storeProperty, storeTarget);
+                              }
+                            });
+                          };
+                        }
+                        return Reflect.get(txTarget, txProperty, txTarget);
+                      }
+                    });
+                  };
+                }
+                return Reflect.get(dbTarget, dbProperty, dbTarget);
+              }
+            });
+          }
+          return Reflect.get(target, property, target);
+        },
+        set(target, property, value) {
+          return Reflect.set(target, property, value, target);
+        }
+      });
+    }
+  };
+  const adapter = createIndexedDbMigrationLease({
+    indexedDB: quotaFactory,
+    dbName,
+    now: () => 1000
+  });
+  const lease = await adapter.acquire({
+    accountId: 'A', migrationId: 'm1', holderId: 'tab-1', durationMs: 5000
+  });
+  await assert.rejects(
+    adapter.commitProtectedStage(
+      { accountId: 'A', migrationId: 'm1', holderId: 'tab-1', fence: lease.record.fence },
+      { accountId: 'A', migrationId: 'm1', stageId: 'quota-failure', value: 'must-not-commit' }
+    ),
+    error => error.name === 'QuotaExceededError'
+  );
+  assert.deepEqual(await adapter.readProtectedStages('A', 'm1'), []);
+  adapter.close();
+});
+
 test('malformed proof and mismatched stage identity fail closed', async () => {
   const a = setup();
   await assert.rejects(a.adapter.commitProtectedStage(
