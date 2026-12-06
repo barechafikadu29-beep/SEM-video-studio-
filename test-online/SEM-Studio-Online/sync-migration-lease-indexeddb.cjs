@@ -32,7 +32,9 @@ function safeNow(clock) {
 }
 
 function createIndexedDbMigrationLease(options = {}) {
-  const factory = options.indexedDB || globalThis.indexedDB;
+  const factory = Object.prototype.hasOwnProperty.call(options, 'indexedDB')
+    ? options.indexedDB
+    : globalThis.indexedDB;
   const dbName = options.dbName || 'sem-migration-lease-prototype-default';
   const clock = options.now || Date.now;
   if (!factory || typeof factory.open !== 'function') {
