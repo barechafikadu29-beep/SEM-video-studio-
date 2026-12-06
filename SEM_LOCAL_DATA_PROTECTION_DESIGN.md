@@ -237,7 +237,8 @@ The conflict-preview integration test now consumes the adapter's actual `readSna
 ### Remaining verification and limits
 
 - A dedicated real-browser cross-tab race test has now been added in `browser-tests/indexeddb-workspace.spec.cjs`. It seeds 40 records, races deletes from one tab against `readSnapshot()` in a second tab, and checks that each identity appears as either a visible record or a matching tombstone plus pending delete operation, never a partial combination.
-- The test was included in the browser workflow configured for Chromium, Firefox, and WebKit. All five PR workflows passed for commit `847f356e9c1c4f36bc49a4856c7581508f5df8bc`. This verifies the implemented test scenario in the configured CI matrix; it does not prove behavior in every browser version, device, storage failure mode, or production application path.
+- The test was included in the browser workflow configured for Chromium, Firefox, and WebKit. The workflow log confirms the new test passed in all three engines; the complete Playwright suite reported **81 passed (28.2s)** on commit `847f356e9c1c4f36bc49a4856c7581508f5df8bc`, and all five PR workflows passed for that exact commit.
+- This verifies the implemented test scenario in the configured CI matrix; it does not prove behavior in every browser version, device, storage failure mode, or production application path.
 - This is still an isolated adapter API. It is not wired into the current SEM application, live Supabase, a download flow, or any restore writer.
 - The snapshot is a local recovery view, not proof of account identity, server authority, backup durability, or cryptographic integrity.
 - Lease metadata is omitted from the returned snapshot; the source IndexedDB operation rows are not modified.
