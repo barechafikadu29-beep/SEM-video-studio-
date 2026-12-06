@@ -103,7 +103,7 @@ The Playwright workflow completed **81 passed** across Chromium, Firefox, and We
 
 This closes the earlier prototype-only task to demonstrate a shared local transaction and cross-tab snapshot test for the tested scenarios. It does **not** close application integration, localStorage migration, deterministic legacy-ID mapping, quota/crash recovery, revision-aware cloud reconciliation, or server receipt integration.
 
-**Next safe work:** specify and test a deterministic migration preview for existing localStorage rows and legacy IDs, without moving or rewriting user data. The preview must report duplicate/colliding IDs, malformed rows, account ownership ambiguity, and cloud/local matches; it must not make changes or call Supabase.
+**Follow-up completed in section 10:** the deterministic, read-only migration-preview engine and its unit/browser safety tests are now implemented. Application integration, real-device data inspection, and actual migration remain explicitly out of scope.
 
 
 ## 10. Migration-preview implementation and current integration gate (2026-12-06)
