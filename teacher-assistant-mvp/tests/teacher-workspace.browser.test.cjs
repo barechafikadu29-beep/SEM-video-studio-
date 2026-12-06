@@ -681,3 +681,26 @@ test('a confirmed empty material backup intentionally clears the local package l
     assert.equal(await page.locator('#count').textContent(), '0 saved');
   });
 });
+
+
+test('material backup enforces the 1,000-package limit before asking to replace saved data', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/materials');
+    const packages = Array.from({ length: 1001 }, (_, index) =>
+      validMaterialBackupPackage('package-' + String(index).padStart(4, '0'))
+    );
+    const backup = { format: 'sem-material-packages', version: 1, packages };
+    const alertPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'over-limit-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup))
+    });
+    const alert = await alertPromise;
+    assert.equal(alert.type(), 'alert');
+    assert.match(alert.message(), /maximum.*1000/i);
+    await alert.accept();
+    assert.equal(await page.evaluate(() => localStorage.getItem('sem_material_packages_v1')), null);
+  });
+});
