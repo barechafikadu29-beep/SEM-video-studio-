@@ -181,3 +181,40 @@ test('lesson planner exposes save feedback to assistive technology and visible k
     assert.notEqual(await firstControl.evaluate(el => getComputedStyle(el).outlineStyle), 'none');
   });
 });
+
+
+test('complete lesson-cycle fields persist when a teacher reopens a saved plan', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(origin + '/planner');
+    const values = {
+      title: 'Inclusive Grade 5 Science',
+      grade: 'Grade 5',
+      subject: 'Science',
+      topic: 'States of matter',
+      context: 'Mixed readiness; limited classroom materials',
+      objectives: 'Learners classify solids, liquids and gases',
+      prior: 'Learners know examples of solids; some confuse gas with air only',
+      materials: 'Water, stones, transparent containers and drawings',
+      approach: 'Teacher-selected demonstration and peer discussion',
+      activities: 'Observe, predict, discuss, classify and explain',
+      differentiate: 'Use picture cards and peer support; offer extension explanations',
+      assessment: 'Ask learners to classify a new example and explain why',
+      reflection: 'Record which misconception remained after the activity'
+    };
+    for (const [id, value] of Object.entries(values)) {
+      await page.locator('#' + id).fill(value);
+    }
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+    await page.getByRole('button', { name: 'Open' }).click();
+    for (const [id, value] of Object.entries(values)) {
+      assert.equal(await page.locator('#' + id).inputValue().catch(async () => page.locator('#' + id).inputValue()), value);
+    }
+    await page.reload();
+    await page.getByRole('button', { name: 'Open' }).click();
+    for (const [id, value] of Object.entries(values)) {
+      assert.equal(await page.locator('#' + id).inputValue(), value);
+    }
+    assert.equal(await page.locator('body').evaluate(el => el.scrollWidth <= window.innerWidth), true);
+  });
+});
