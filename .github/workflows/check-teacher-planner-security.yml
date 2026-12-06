@@ -1,0 +1,35 @@
+name: Check SEM Teacher Assistant planner ID safety
+
+on:
+  push:
+    branches:
+      - sem-teacher-planner-id-hardening
+    paths:
+      - "teacher-assistant-mvp/index.html"
+      - "teacher-assistant-mvp/tests/**"
+      - ".github/workflows/check-teacher-planner-security.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "teacher-assistant-mvp/index.html"
+      - "teacher-assistant-mvp/tests/**"
+      - ".github/workflows/check-teacher-planner-security.yml"
+
+jobs:
+  planner-id-security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned browser-test dependency
+        run: npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run static planner security tests
+        run: node --test teacher-assistant-mvp/tests/lesson-plan-id-security.test.cjs
+      - name: Test malicious imported lesson-plan IDs
+        run: node --test teacher-assistant-mvp/tests/lesson-plan-id-security.browser.test.cjs
