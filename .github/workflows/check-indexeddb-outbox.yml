@@ -13,7 +13,6 @@ on:
       - 'browser-tests/indexeddb-workspace.spec.cjs'
       - 'test-online/SEM-Studio-Online/index.html'
       - 'teacher-assistant-mvp/sem-sync-outbox-indexeddb.test.cjs'
-      - 'browser-tests/**'
       - '.github/workflows/check-indexeddb-outbox.yml'
   push:
     branches: [sem-indexeddb-outbox-adapter]
@@ -26,9 +25,9 @@ on:
       - 'teacher-assistant-mvp/sem-sync-workspace-backup-conflict-preview.test.cjs'
       - 'teacher-assistant-mvp/sem-sync-workspace-backup-validator.test.cjs'
       - 'teacher-assistant-mvp/sem-sync-workspace-indexeddb.test.cjs'
+      - 'browser-tests/indexeddb-workspace.spec.cjs'
       - 'test-online/SEM-Studio-Online/index.html'
       - 'teacher-assistant-mvp/sem-sync-outbox-indexeddb.test.cjs'
-      - 'browser-tests/**'
       - '.github/workflows/check-indexeddb-outbox.yml'
 concurrency:
   group: sem-outbox-${{ github.head_ref || github.ref_name }}
@@ -59,4 +58,4 @@ jobs:
       - name: Test read-only backup conflict preview
         run: node --test teacher-assistant-mvp/sem-sync-workspace-backup-conflict-preview.test.cjs
       - name: Test real-browser IndexedDB outbox and workspace behavior in Chromium, Firefox and WebKit
-        run: npx playwright test --config browser-tests/playwright.config.cjs
+        run: npx playwright test --config browser-tests/playwright.config.cjs browser-tests/indexeddb-workspace.spec.cjs
