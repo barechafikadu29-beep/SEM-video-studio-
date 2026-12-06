@@ -25,3 +25,5 @@ jobs:
           node-version: 22
       - name: Test teacher-facing objective alignment editor
         run: node --test teacher-assistant-mvp/tests/objective-alignment-teacher-ui.test.cjs
+      - name: Test intentional non-assessment validator
+        run: node --test teacher-assistant-mvp/tests/objective-alignment-intentional-gaps.test.cjs
