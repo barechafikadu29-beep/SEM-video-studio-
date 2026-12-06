@@ -5,6 +5,7 @@ on:
     branches:
       - sem-cloud-prototype-inline-handler-hardening-v2
       - sem-backup-import-validation
+      - sem-backup-import-field-limit
     paths:
       - "test-online/SEM-Studio-Online/index.html"
       - "test-online/SEM-Studio-Online/tests/**"
@@ -17,6 +18,7 @@ on:
       - sem-development
       - sem-fix-template-json-ci-tests
       - sem-cloud-prototype-inline-handler-hardening-v2
+      - sem-backup-import-validation
     paths:
       - "test-online/SEM-Studio-Online/index.html"
       - "test-online/SEM-Studio-Online/tests/**"
