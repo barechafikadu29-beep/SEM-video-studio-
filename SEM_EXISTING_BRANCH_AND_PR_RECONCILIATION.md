@@ -41,6 +41,12 @@ Other open work includes identity/access-control architecture (#13), sync recove
 
 - `sem-development` is a broad working branch containing the teacher template builder, DOCX parser pilot, architecture/specification documents, tests and the working cloud prototype path.
 - The live compare against `main` reports `sem-development` as **368 commits ahead and 7 behind** (diverged). Do not merge it wholesale or treat its head as a release. Reconcile the divergence and review selected features/tests in small, traceable PRs.
+
+A direct file comparison identified the net source differences visible in the seven main-only commits:
+- `main` contains `SEM_SYNC_OUTBOX_RISK_REGISTER.md`, which is absent from `sem-development` and must be preserved if integrating the development line.
+- `sem-development` contains the safe delegated `data-action` / `data-id` planner renderer; `main` currently contains the older inline `onclick` renderer. The main-side history includes a restoration commit that reintroduced that older planner version. Preserve the safe renderer when reconciling.
+- The comparison also includes XML guard commits and subsequent reverts; review the actual final tree rather than assuming every commit message represents a retained change.
+
 - PR #16 is based on `sem-development`; PR #17 and PR #21 build on PR #16's clean template branch. PR #27 builds on PR #21. Therefore the `sem-sync-schema-mapping-review` branch tree is a cumulative snapshot of this broader line, not a standalone implementation introduced by PR #27.
 - `mvp-foundation-2026-12-03` / PR #2 is a separate, earlier documentation-and-hygiene branch from `main`; it is not the source of the template builder or DOCX parser.
 
