@@ -151,7 +151,7 @@ Status terms: **Implemented in repository**, **CI verified**, **Draft/isolated**
 | Migration lease | PR #33 | Draft, isolated, unmerged; browser clock remains untrusted |
 | Dynamic handler security | PR #34 and PR #15 | Draft branches; preserve prerequisite stack |
 | Backup import validation | PR #36; exact-head PR CI passed on `c90d6b4df2e14a742ee434b3c33b9805c144936d` | Draft, unmerged; validates current browser backup only |
-| Prerequisite test repair | PR #11 | Draft/open; dependent security work must retain its dependency |
+| Prerequisite test repair | PR #11; exact head `cebac2bbfff279ef8f3345e7f746454e94bc851a` has `docx-runtime` and `syntax` checks green (rechecked 2026-12-06) | Draft/open; dependent security work must retain its dependency and human review is still required |
 | Production Supabase | Four existing SEM content tables reviewed read-only; broader-than-needed grants/default function privileges and leaked-password warning documented in risk register | No production changes authorized or applied |
 | AI media pipeline | Workflow and requirements defined | Planned; no verified production job pipeline |
 | Localization QA | English, Afaan Oromoo and Amharic required initially | Planned; needs glossary, reviewers and parity tests |
