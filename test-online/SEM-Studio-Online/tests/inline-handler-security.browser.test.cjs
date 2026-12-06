@@ -27,6 +27,26 @@ test('malicious imported IDs cannot execute when plan and approval controls are 
 
     await page.evaluate(() => {
       window.__semXssTriggered = 0;
+      window.__semActionCalls = [];
+      window.__semClickTargets = [];
+      const originalRemovePlan = removePlan;
+      removePlan = async id => {
+        window.__semActionCalls.push(['removePlan', id]);
+        return originalRemovePlan(id);
+      };
+      const originalSetStatus = setStatus;
+      setStatus = (id, status) => {
+        window.__semActionCalls.push(['setStatus', id, status]);
+        return originalSetStatus(id, status);
+      };
+      document.addEventListener('click', event => {
+        window.__semClickTargets.push({
+          tag: event.target && event.target.tagName,
+          action: event.target && event.target.closest
+            ? event.target.closest('button[data-action][data-id]')?.dataset.action || null
+            : null
+        });
+      });
       const attackId = "record');window.__semXssTriggered=1;//";
       data.plans = [{
         id: attackId,
@@ -57,14 +77,24 @@ test('malicious imported IDs cannot execute when plan and approval controls are 
     const state = await page.evaluate(() => ({
       xss: window.__semXssTriggered,
       remainingPlans: data.plans.length,
-      episodeStatus: data.episodes[0]?.status
+      episodeStatus: data.episodes[0]?.status,
+      actionCalls: window.__semActionCalls,
+      clickTargets: window.__semClickTargets
     }));
 
     assert.deepEqual(state, {
       xss: 0,
       remainingPlans: 0,
-      episodeStatus: 'Approved'
-    });
+      episodeStatus: 'Approved',
+      actionCalls: [
+        ['removePlan', "record');window.__semXssTriggered=1;//"],
+        ['setStatus', "record');window.__semXssTriggered=1;//", 'Approved']
+      ],
+      clickTargets: [
+        { tag: 'BUTTON', action: 'remove-plan' },
+        { tag: 'BUTTON', action: 'set-status' }
+      ]
+    }, JSON.stringify({ state, pageErrors }));
     assert.deepEqual(pageErrors, []);
   } finally {
     await browser.close();
