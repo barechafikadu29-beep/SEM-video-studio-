@@ -66,20 +66,19 @@ function createMigrationState({ accountId, migrationId }) {
 }
 
 function validateMigrationState(state) {
-  if (!isObject(state) || state.version !== 1 ||
-      typeof state.accountId !== 'string' || !state.accountId ||
-      typeof state.migrationId !== 'string' || !state.migrationId ||
-      !STAGES.includes(state.stage)) {
+  if (!isObject(state) || state.version !== 1 || !STAGES.includes(state.stage)) {
     throw new TypeError('Invalid migration recovery state');
   }
+  requireText(state.accountId, 'persisted accountId');
+  requireText(state.migrationId, 'persisted migrationId');
   const nullableText = ['captureId', 'archiveKey', 'workspaceKey', 'markerVersion'];
   for (const field of nullableText) {
-    if (state[field] !== null && (typeof state[field] !== 'string' || !state[field])) {
-      throw new TypeError('Invalid migration recovery state');
-    }
+    if (state[field] !== null) requireText(state[field], 'persisted ' + field);
   }
   if (state.lastFailure !== null &&
-      (!isObject(state.lastFailure) || !FAILURE_CODES.has(state.lastFailure.code) ||
+      (!isObject(state.lastFailure) ||
+       Object.keys(state.lastFailure).length !== 2 ||
+       !FAILURE_CODES.has(state.lastFailure.code) ||
        typeof state.lastFailure.atStage !== 'string' ||
        !STAGES.includes(state.lastFailure.atStage))) {
     throw new TypeError('Invalid migration recovery state');
@@ -91,7 +90,14 @@ function validateMigrationState(state) {
   if (index >= 4 && !state.markerVersion && state.stage === 'completed') {
     throw new TypeError('Completed state requires markerVersion');
   }
-  return freezeState(state);
+  const normalized = { ...state };
+  if (state.lastFailure !== null) {
+    normalized.lastFailure = Object.freeze({
+      code: state.lastFailure.code,
+      atStage: state.lastFailure.atStage
+    });
+  }
+  return freezeState(normalized);
 }
 
 function advanceMigrationState(current, event) {
@@ -115,21 +121,22 @@ function advanceMigrationState(current, event) {
   switch (event.type) {
     case 'CAPTURE_VERIFIED': {
       const captureId = requireText(event.captureId, 'captureId');
-      if (state.stage === 'captured' && state.captureId === captureId) return state;
-      if (state.stage !== 'not_started') throw new Error('Capture is out of sequence');
       if (event.stable !== true || event.readOnly !== true) {
         throw new Error('Capture evidence is not verified');
       }
+      if (state.stage === 'captured' && state.captureId === captureId) return state;
+      if (state.stage !== 'not_started') throw new Error('Capture is out of sequence');
       return freezeState({ ...state, stage: 'captured', captureId, lastFailure: null });
     }
     case 'ARCHIVE_VERIFIED': {
       const archiveKey = requireText(event.archiveKey, 'archiveKey');
-      if (state.stage === 'archived' && state.archiveKey === archiveKey) return state;
-      if (state.stage !== 'captured' || event.captureId !== state.captureId) {
-        throw new Error('Archive does not match the captured snapshot');
+      if (event.captureId !== state.captureId ||
+          event.byteExact !== true || event.sourcePreserved !== true) {
+        throw new Error('Archive evidence does not verify the captured snapshot');
       }
-      if (event.byteExact !== true || event.sourcePreserved !== true) {
-        throw new Error('Archive evidence is not verified');
+      if (state.stage === 'archived' && state.archiveKey === archiveKey) return state;
+      if (state.stage !== 'captured') {
+        throw new Error('Archive does not match the captured snapshot');
       }
       return freezeState({ ...state, stage: 'archived', archiveKey, lastFailure: null });
     }
@@ -140,19 +147,24 @@ function advanceMigrationState(current, event) {
       return freezeState({ ...state, stage: 'workspace_prepared', workspaceKey, lastFailure: null });
     }
     case 'WORKSPACE_VERIFIED': {
-      if (state.stage === 'workspace_verified') return state;
-      if (state.stage !== 'workspace_prepared' ||
-          event.workspaceKey !== state.workspaceKey ||
+      if (event.workspaceKey !== state.workspaceKey ||
           event.workspaceAccountId !== state.accountId ||
           event.verified !== true) {
+        throw new Error('Workspace verification evidence is not valid for this account');
+      }
+      if (state.stage === 'workspace_verified') return state;
+      if (state.stage !== 'workspace_prepared') {
         throw new Error('Workspace verification evidence is not valid for this account');
       }
       return freezeState({ ...state, stage: 'workspace_verified', lastFailure: null });
     }
     case 'COMPLETION_MARKED': {
       const markerVersion = requireText(event.markerVersion, 'markerVersion');
+      if (event.markerWritten !== true) {
+        throw new Error('Completion marker is forbidden before workspace verification');
+      }
       if (state.stage === 'completed' && state.markerVersion === markerVersion) return state;
-      if (state.stage !== 'workspace_verified' || event.markerWritten !== true) {
+      if (state.stage !== 'workspace_verified') {
         throw new Error('Completion marker is forbidden before workspace verification');
       }
       return freezeState({ ...state, stage: 'completed', markerVersion, lastFailure: null });
