@@ -18,7 +18,7 @@ h2{font-size:18px;margin:0 0 12px}.grid{display:grid;grid-template-columns:1fr 1
 </head>
 <body>
 <main class="wrap">
-<header class="top"><div><div class="brand">SEM • LEARN • LAUGH • GROW</div><h1>Material-to-Lesson Workspace</h1><div class="muted">Preserve a source and build an editable teaching package around it.</div></div><div class="actions"><button class="btn alt" id="newBtn" type="button">＋ New source</button><button class="btn alt" id="exportBtn" type="button">Export backup</button><button class="btn alt" id="printBtn" type="button">Print</button></div></header>
+<header class="top"><div><div class="brand">SEM • LEARN • LAUGH • GROW</div><h1>Material-to-Lesson Workspace</h1><div class="muted">Preserve a source and build an editable teaching package around it.</div></div><div class="actions"><button class="btn alt" id="newBtn" type="button">＋ New source</button><button class="btn alt" id="exportBtn" type="button">Export backup</button><button class="btn alt" id="importBtn" type="button">Import backup</button><input id="importFile" type="file" accept="application/json,.json" hidden><button class="btn alt" id="printBtn" type="button">Print</button></div></header>
 <div class="notice"><strong>Local prototype:</strong> Everything stays in this browser. No file is uploaded and no AI generation or translation occurs. Do not enter identifiable learner information or confidential school records. Confirm you have permission to use the source material. Your original source is preserved separately from editable teaching notes.</div>
 <div class="layout">
 <section>
@@ -53,7 +53,7 @@ h2{font-size:18px;margin:0 0 12px}.grid{display:grid;grid-template-columns:1fr 1
 </div>
 <div class="card" id="sourceView" hidden><h2>Preserved original source</h2><p class="muted" id="sourceMetadata"></p><pre id="sourcePreview" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"></pre></div>
 </section>
-<aside class="card side"><h2>My material packages</h2><div id="count" class="tag" aria-live="polite">0 saved</div><div id="savedList" class="empty" role="region" aria-label="Saved material packages" aria-live="polite">Your saved packages will appear here.</div><p class="muted" style="font-size:12px">Packages are stored only in this browser and device. Export a backup regularly. Clearing browser data may remove them.</p></aside>
+<aside class="card side"><h2>My material packages</h2><div id="count" class="tag" aria-live="polite">0 saved</div><div id="savedList" class="empty" role="region" aria-label="Saved material packages" aria-live="polite">Your saved packages will appear here.</div><p class="muted" style="font-size:12px">Packages are stored only in this browser and device. Export a backup regularly. Import replaces the current local package list only after validation and confirmation. Clearing browser data may remove them.</p></aside>
 </div>
 <p class="muted" style="text-align:center;font-size:11px">SEM Material Workspace MVP • Local-only • Human-led review • No AI generation or translation</p>
 </main>
@@ -120,11 +120,62 @@ function exportBackup(){
  const blob=new Blob([JSON.stringify({format:'sem-material-packages',version:1,packages},null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='SEM-material-packages-backup.json';a.click();URL.revokeObjectURL(url);
 }
+const BACKUP_MAX_BYTES=2*1024*1024;
+const SOURCE_MAX_CHARS=30000;
+const PACKAGE_MAX_COUNT=1000;
+const SOURCE_STRING_LIMITS={title:160,sourceType:100,sourceLanguage:80,lessonLanguage:80,grade:80,subject:100,topic:160};
+const OUTPUT_LIMITS={keyIdeas:10000,objectives:10000,vocabulary:10000,lessonFlow:15000,differentiation:10000,assessment:10000,mediaBrief:10000,reflection:10000};
+function isRecord(value){return value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.getPrototypeOf(value)===Object.prototype}
+function hasExactKeys(value,keys){return isRecord(value)&&Object.keys(value).length===keys.length&&keys.every(k=>Object.prototype.hasOwnProperty.call(value,k))}
+function validBackup(data){
+ if(!hasExactKeys(data,['format','version','packages'])||data.format!=='sem-material-packages'||data.version!==1||!Array.isArray(data.packages)||data.packages.length>PACKAGE_MAX_COUNT)throw new Error('This is not a supported SEM material backup.');
+ const ids=new Set();
+ const sourceKeys=['title','sourceType','sourceLanguage','lessonLanguage','grade','subject','topic','duration','sourceText'];
+ const packageKeys=['id','createdAt','updatedAt','source','outputs','reviewStatus'];
+ for(const p of data.packages){
+  if(!hasExactKeys(p,packageKeys)||typeof p.id!=='string'||!p.id.trim()||p.id.length>200||ids.has(p.id))throw new Error('A package has missing, invalid or duplicate identifiers.');
+  ids.add(p.id);
+  if(typeof p.createdAt!=='string'||Number.isNaN(Date.parse(p.createdAt))||typeof p.updatedAt!=='string'||Number.isNaN(Date.parse(p.updatedAt))||p.reviewStatus!=='Draft')throw new Error('A package has invalid dates or review status.');
+  if(!hasExactKeys(p.source,sourceKeys))throw new Error('A package source has an unsupported structure.');
+  for(const [key,max] of Object.entries(SOURCE_STRING_LIMITS)){if(typeof p.source[key]!=='string'||p.source[key].length>max)throw new Error('A source field is invalid or too long: '+key+'.')}
+  if(!Number.isInteger(p.source.duration)||p.source.duration<1||p.source.duration>600||typeof p.source.sourceText!=='string'||!p.source.sourceText.trim()||p.source.sourceText.length>SOURCE_MAX_CHARS)throw new Error('A source passage or lesson duration is invalid.');
+  if(!hasExactKeys(p.outputs,outputFields))throw new Error('A package has invalid lesson output fields.');
+  for(const [key,max] of Object.entries(OUTPUT_LIMITS)){if(typeof p.outputs[key]!=='string'||p.outputs[key].length>max)throw new Error('A lesson output is invalid or too long: '+key+'.')}
+ }
+ return data.packages;
+}
+async function importBackupFile(file){
+ if(!file) return;
+ if(file.size>BACKUP_MAX_BYTES)throw new Error('Backup is too large. Maximum size is 2 MB.');
+ const raw=await file.text();
+ const data=JSON.parse(raw,(key,value)=>{
+  if(key==='__proto__'||key==='prototype'||key==='constructor')throw new Error('Backup contains a prohibited object key.');
+  return value;
+ });
+ const incoming=validBackup(data);
+ const confirmed=confirm('This backup contains '+incoming.length+' package(s). Replace all '+packages.length+' currently saved local package(s) with this backup? Export your current backup first if you may need it.');
+ if(!confirmed)return;
+ const previous=packages;
+ try{
+  packages=incoming;
+  localStorage.setItem(KEY,JSON.stringify(packages));
+  activeId=null;$('packageCard').hidden=true;$('sourceView').hidden=true;$('sourceCard').hidden=false;
+  render();
+  alert('Backup restored successfully. '+packages.length+' package(s) are now saved in this browser.');
+ }catch(error){
+  packages=previous;
+  try{localStorage.setItem(KEY,JSON.stringify(previous))}catch(ignored){}
+  render();
+  throw new Error('Restore could not be saved. Your previous package list has been retained in memory.');
+ }
+}
 $('createBtn').addEventListener('click',createPackage);
 $('saveBtn').addEventListener('click',savePackage);
 $('lockBtn').addEventListener('click',()=>{const p=packages.find(x=>x.id===activeId);if(p){$('sourceCard').hidden=true;$('packageCard').hidden=true;$('sourceView').hidden=false}});
 $('newBtn').addEventListener('click',newSource);
 $('exportBtn').addEventListener('click',exportBackup);
+$('importBtn').addEventListener('click',()=>$('importFile').click());
+$('importFile').addEventListener('change',async event=>{const file=event.target.files?.[0];try{await importBackupFile(file)}catch(error){alert(error.message)}finally{event.target.value=''}});
 $('printBtn').addEventListener('click',()=>window.print());
 function load(){
  try{const data=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(data))packages=data.filter(p=>p&&typeof p==='object'&&!Array.isArray(p)&&typeof p.id==='string'&&p.source&&typeof p.source==='object'&&typeof p.source.sourceText==='string'&&p.outputs&&typeof p.outputs==='object');}catch(e){packages=[]}
