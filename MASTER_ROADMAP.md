@@ -1,0 +1,313 @@
+# Smart Education Media (SEM) — Master Product & Engineering Roadmap
+
+**Status:** Draft for owner review · **Version:** 0.1 · **Updated:** 2026-12-06  
+**Product principle:** teacher-first, multilingual, evidence-informed, privacy-conscious, human-approved.
+
+## 1. Vision
+
+Smart Education Media (SEM) is a multilingual education and media platform that helps teachers, schools, learners and families create, understand, teach, assess and share high-quality learning experiences.
+
+SEM is a flexible teaching assistant and professional partner—not a replacement for teachers and not a system that imposes one teaching method. It respects each teacher's professional judgment, teaching style, subject, language, culture, curriculum and classroom context.
+
+The product combines:
+1. A teacher workspace for lesson planning, differentiation, activities, assessment, feedback, reflection, communication and administration.
+2. Learning-material transformation from teacher-provided textbooks and resources into explanations, visuals, videos, stories, narration, drama, quizzes and differentiated exercises.
+3. An AI media studio for scripting, storyboarding, generation, editing, localization, review and approval.
+4. Multilingual education, initially English, Afaan Oromoo and Amharic, with Tigrigna and other languages as later expansions.
+5. School administration and assessment tools.
+6. Approved distribution to SEM channels and school-controlled destinations.
+
+Brand line: **LEARN • LAUGH • GROW**.
+
+## 2. Non-negotiable product principles
+
+- **Teacher agency:** AI suggestions are optional; teachers can edit, reject or replace them.
+- **Pedagogical quality:** age-appropriate, curriculum-aware, accessible and evidence-informed. Distinguish established evidence from suggestions and uncertain claims.
+- **Human approval:** generated content remains Draft until an authorized reviewer approves it. No unattended public publishing.
+- **Language parity:** Afaan Oromoo and Amharic are first-class languages, not low-quality afterthoughts. Use human review for terminology, spelling, register and cultural context.
+- **Learner protection:** minimize children's personal data; age-appropriate experiences, role-based access and guardian/school oversight.
+- **Privacy and ownership:** teachers and schools control their content and data. Do not use private school or learner data for public examples or model training without informed authorization.
+- **Accessibility:** keyboard support, readable typography, captions/transcripts, alternative text, low-bandwidth modes and mobile-friendly interfaces.
+- **Offline resilience:** preserve local work and clearly communicate unsynced status; never imply browser storage is a permanent backup.
+- **Security by design:** server-side authorization is authoritative. Client account IDs, local partitions and browser storage are not authorization boundaries.
+- **Traceability:** preserve sources, creators/editors, approvals, versions, language and publication history.
+- **Reversible change:** migrations and updates are versioned, tested, observable and recoverable. Never delete legacy data without an approved recovery plan.
+- **Cost discipline:** prefer free/open-source tools where practical; no paid service, production deployment or irreversible operation without owner approval.
+
+## 3. Users and roles
+
+| Role | Main needs | Access boundary |
+|---|---|---|
+| Platform owner / SEM administrator | Configuration, policy, integrations, audit and operations | Platform-wide, strongly protected |
+| School administrator | School profile, staff, classes, timetable, assessment and parent communication | One school tenant |
+| Teacher | Teaching assistant, plans, learning materials, assessments and media drafts | Own workspace and assigned classes |
+| Media/editorial reviewer | Script, media and localization review; approval and scheduling | Assigned content and language scope |
+| Learner | Age-appropriate resources, assignments and feedback | Own profile and authorized class resources |
+| Parent / guardian | Child's approved progress and school communication | Linked child/children only |
+| Translator / language reviewer | Translation, terminology and cultural quality review | Assigned content/language only |
+
+Tenant isolation must be enforced by server/database rules, not by hiding browser controls. One school must not see another school's learners, teachers or records.
+
+## 4. Product modules
+
+### 4.1 Teacher Assistant
+- Lesson plans by grade, subject, outcomes, time and available resources.
+- Differentiation by readiness, language, pace, accessibility and classroom context.
+- Activities, demonstrations, discussion prompts, projects and formative checks.
+- Assessment authoring, answer keys, rubrics, feedback and item analysis.
+- Reflection, peer observation and professional learning.
+- Communication, notices and reusable templates.
+- Import teacher-provided resources with source/title/page references.
+
+**Acceptance:** teachers can inspect, edit and export every generated plan; assumptions are visible; curriculum citations and learner facts are never invented.
+
+### 4.2 Learning-material transformation
+Inputs: teacher-authored text, documents, presentations, images and approved textbook extracts.  
+Outputs: explanations, lesson sequences, narrated slides, videos, diagrams, visual/3D explanations, stories, drama, audio, quizzes and revision sheets.
+
+Controls: source/page tracking; distinguish facts from creative dramatization; teacher review before classroom use; age, accessibility, language and copyright checks. Do not reproduce copyrighted textbook chapters or third-party media beyond permitted use.
+
+### 4.3 AI media studio
+Workflow: project brief → script/storyboard → narration/visuals/animation/captions → preview and language variants → quality checks → human review → approval → schedule/export → publication audit.
+
+Content lifecycle: **Idea → Draft → Generated → Needs review → Approved → Scheduled → Published → Archived**. Rejected items retain reviewer feedback and prior versions.
+
+Approval is required per content item and destination. Generation success never implies publication approval.
+
+### 4.4 Multilingual services
+Initial languages: English, Afaan Oromoo and Amharic. Tigrigna is a planned expansion, not a claim of current support.
+
+- Approved terminology glossaries by subject and grade.
+- Linked source/target versions, not overwritten text.
+- Human review for terminology, dialect/register and cultural context.
+- Meaning, learning objective and age-level parity across translations.
+- Language-specific font, diacritic, search, sorting, PDF, subtitle and voice tests.
+- Language-specific reviewer and correction status.
+
+### 4.5 School administration and assessment
+Planned: school/year/term/grade/class/subject setup; staff roles and workload; timetable; student enrollment and attendance; assessments, marks, results and item analysis; teacher observation and professional development; parent/guardian portal; aggregate dashboards with privacy thresholds.
+
+This is not automatically an official EMIS replacement. Confirm applicable Ethiopian education rules and school policy before treating SEM records as official.
+
+### 4.6 Media distribution
+- Language playlists, series and episode numbering.
+- Destination-specific formats, captions, thumbnails and descriptions.
+- Separate export/publish permissions for YouTube, TikTok, Facebook, Instagram and school channels.
+- Credentials via secure provider authorization; never in local workspace JSON or browser-visible records.
+- Publication audit, correction and takedown workflow.
+
+## 5. Target technical architecture
+
+This is a target design, not a claim that all components exist.
+
+| Layer | Responsibility | Boundary |
+|---|---|---|
+| Web/PWA client | Teacher, school, learner and parent interfaces | Browser data is untrusted |
+| Local workspace | Drafts, cache and offline queue | Local account key is partitioning only |
+| Identity/session | Sign-in, session lifecycle and role resolution | Server verifies identity; fence stale requests |
+| Application API | Tenant-aware business operations | Validate requests; derive owner from session |
+| Database | Tenant-scoped records, versions, approvals and audit | RLS plus least-privilege grants |
+| Sync service | Idempotency, revisions/CAS, tombstones and retry | Server is authoritative |
+| Media storage | Approved assets, derivatives and captions | Signed access and rights metadata |
+| AI adapters | Script, translation, voice, image and video generation | Provider abstraction, data minimization and cost controls |
+| Job orchestration | Long-running generation and rendering | Retry, timeout, cancellation, quotas and observability |
+| Quality/review | Content checks and human approval | No public release without authorized approval |
+| Analytics | Operational and learning-quality measures | Aggregate/minimize personal data |
+
+### Data domains to design
+Identity and tenant membership; schools and curriculum; teachers and classes; learners and guardians; attendance and assessments; source materials and licenses; media projects/assets/translations/captions; review and approval; publication; sync operations/revisions/tombstones; language glossaries and provider configuration.
+
+Do not create production tables or alter Supabase policies/grants through this roadmap. Each schema change needs a separately reviewed migration, rollback and test plan.
+
+### Offline and sync boundaries
+- Keep the current direct Supabase write path distinct from the isolated IndexedDB outbox prototype.
+- Do not connect the outbox to production until server idempotency, CAS, tombstone, ownership and authorization gates pass.
+- Every mutation is scoped to the authenticated tenant/owner on the server.
+- Persist local changes before network attempts; show unsynced/retrying/blocked/failed states.
+- Never infer deletion from an item missing in a collection snapshot.
+- A local lease coordinates tabs only; it cannot authorize remote actions or prove ownership.
+- Backup import validates the complete file before mutation, requires confirmation and preserves local data when cloud sync fails.
+
+## 6. Current verified project state (2026-12-06)
+
+Status terms: **Implemented in repository**, **CI verified**, **Draft/isolated**, **Planned**. A green test is not production approval.
+
+| Area | Evidence | Status / limitation |
+|---|---|---|
+| Default repository | Brand-asset guidance, starter archives, teacher-assistant MVP and sync risk register on `main` | No consolidated master roadmap was present when this document was started |
+| Teacher workspace | SEM Studio prototype manages episodes/scripts, content plans and media; local browser storage and direct Supabase sync exist in development work | Prototype, not a complete school platform |
+| Session lifecycle | Session-fence work and cross-browser tests documented in risk register/development branches | Mocked browser tests do not prove server authorization |
+| Durable IndexedDB outbox | PR #30 | Draft, isolated, unmerged; not production-integrated |
+| Migration recovery | PR #32 | Draft, isolated, unmerged |
+| Migration lease | PR #33 | Draft, isolated, unmerged; browser clock remains untrusted |
+| Dynamic handler security | PR #34 and PR #15 | Draft branches; preserve prerequisite stack |
+| Backup import validation | PR #36; exact-head PR CI passed on `c90d6b4df2e14a742ee434b3c33b9805c144936d` | Draft, unmerged; validates current browser backup only |
+| Prerequisite test repair | PR #11 | Draft/open; dependent security work must retain its dependency |
+| Production Supabase | Four existing SEM content tables reviewed read-only; broader-than-needed grants/default function privileges and leaked-password warning documented in risk register | No production changes authorized or applied |
+| AI media pipeline | Workflow and requirements defined | Planned; no verified production job pipeline |
+| Localization QA | English, Afaan Oromoo and Amharic required initially | Planned; needs glossary, reviewers and parity tests |
+| School administration | KG–Grade 8 requirements captured | Planned; no production SIS claim |
+| Parent/learner portals | Roles and safeguards defined here | Planned |
+| Automated publishing | Approval-first requirement defined | Planned; no unattended publishing authorized |
+
+PRs #11, #15, #30, #32, #33, #34 and #36 must remain Draft/unmerged unless separately reviewed and explicitly authorized.
+
+## 7. Prioritized roadmap
+
+### Phase 0 — Governance and architecture baseline
+- [ ] Owner review of this roadmap and priority order.
+- [ ] Architecture decision records for identity, tenancy, storage, sync, media jobs and approvals.
+- [ ] Dependency map for stacked PRs and prerequisite branches.
+- [ ] Consolidated risk register and security/privacy data inventory.
+- [ ] Role matrix and tenant-boundary threat model.
+- [ ] Definition of done covering tests, accessibility, localization, privacy, docs and rollback.
+- [ ] Release checklist and change log.
+
+**Exit:** owner-reviewed architecture; clear prototype/production boundaries.
+
+### Phase 1 — Stabilize the teacher workspace
+- [ ] Complete backup-import validation and human review.
+- [ ] Finish dynamic-handler and import security review on the correct prerequisite branch.
+- [ ] Regression tests for local save, cloud-sync failure, session changes and reload.
+- [ ] Improve unsynced-state and retry messaging.
+- [ ] Review record schemas and version compatibility.
+- [ ] Accessible forms, keyboard navigation and responsive layouts.
+- [ ] Safe export/restore documentation and teacher feedback workflow.
+
+**Exit:** exact-head CI green, human review complete, limitations documented; no production sync cutover.
+
+### Phase 2 — Teacher Assistant MVP
+- [ ] Lesson planning by grade, subject, outcome, duration and resources.
+- [ ] Differentiation and inclusive activity suggestions.
+- [ ] Assessment/question generation with answer keys and rubrics.
+- [ ] Feedback and reflection tools.
+- [ ] Source references for uploaded curriculum materials.
+- [ ] Printable/editable exports.
+- [ ] Small consenting teacher pilot and pedagogical feedback.
+
+**Exit:** teacher can independently review/edit/export; language/accessibility checks pass; basic planning does not require learner data.
+
+### Phase 3 — AI media studio MVP
+- [ ] Project/script/storyboard model and version history.
+- [ ] Asset library with rights, source and consent metadata.
+- [ ] Provider adapters for text, translation, voice, image and video.
+- [ ] Async generation job state, retry, timeout, cancellation and cost limits.
+- [ ] Preview, captions, transcript and language variants.
+- [ ] Factual, pedagogical, brand and accessibility review.
+- [ ] Role-based approval and publication audit.
+- [ ] Export package for manual publishing before direct platform API integration.
+
+**Exit:** generated media remains private until approved; failure/retry and cost controls are tested; rights/consent are recorded.
+
+### Phase 4 — Multilingual quality
+- [ ] Subject/grade glossaries and human reviewer workflow.
+- [ ] Translation memory and linked source/target versions.
+- [ ] Language-specific typography, search, sorting, captions and voice QA.
+- [ ] Cultural and age-appropriateness review.
+- [ ] Translation regression corpus and parity dashboards.
+- [ ] Consider Tigrigna after initial-language quality gates pass.
+
+**Exit:** accountable reviewers, measurable quality checks and correction/version process for each language.
+
+### Phase 5 — School administration and assessment
+- [ ] School/year/grade/class/subject configuration.
+- [ ] Staff directory, role assignments and timetable.
+- [ ] Student roster and enrollment with minimum necessary fields.
+- [ ] Attendance and assessment records.
+- [ ] Results, item analysis and progress reports.
+- [ ] Teacher observation and professional-development records.
+- [ ] Parent/guardian access and school notices.
+- [ ] Export, retention, correction and deletion policies.
+- [ ] Ethiopian regulatory and official EMIS compatibility review.
+
+**Exit:** independent tenant-isolation tests, data-protection review, guardian access tests and school pilot approval.
+
+### Phase 6 — Publishing and distribution
+- [ ] Destination-specific publishing adapters.
+- [ ] Secure OAuth/credential handling outside browser-visible records.
+- [ ] Per-item/per-destination approval and scheduling.
+- [ ] Caption, thumbnail, title, description and language validation.
+- [ ] Publication status reconciliation and failure recovery.
+- [ ] Correction, unpublish and takedown workflow.
+- [ ] Privacy-safe aggregated analytics.
+
+**Exit:** no publishing without approval; credentials protected; actions auditable and reversible where platforms permit.
+
+### Phase 7 — Scale and continuous improvement
+- [ ] Observability, service objectives and incident response.
+- [ ] Performance and low-bandwidth optimization.
+- [ ] Backup/restore drills and disaster recovery.
+- [ ] Curriculum updates and content freshness review.
+- [ ] Open standards and interoperability review.
+- [ ] Model/provider evaluation, safety testing and cost governance.
+- [ ] External accessibility, security and pedagogical review.
+- [ ] Controlled expansion to more regions, subjects and languages.
+
+**Exit:** operational owner, support model, incident procedures, tested recovery and sustainable costs.
+
+## 8. Cross-cutting release gates
+
+| Dimension | Required evidence |
+|---|---|
+| Functional | Unit/integration tests for expected and failure paths |
+| Security | Threat review, validation, output encoding, authorization and dependency checks |
+| Privacy | Data inventory, minimization, purpose, retention, consent and access boundaries |
+| Education | Curriculum alignment, learning objective, age appropriateness and teacher review |
+| Localization | Human review, terminology consistency and script/font testing |
+| Accessibility | Keyboard, contrast, captions, transcript, screen-reader and mobile checks |
+| Reliability | Offline/reconnect, retries, idempotency, recovery and backup tests |
+| Operations | Logging, metrics, support ownership, rollback and incident playbook |
+| Cost | Per-job/provider visibility, quotas and owner approval for paid services |
+| Governance | Versioned decision, human approval and documented limitations |
+
+A green CI workflow does not prove production authorization, legal compliance, data residency or real-world storage resilience.
+
+## 9. Principal risks and mitigations
+
+1. **Prototype mistaken for production:** label branch/PR status and block deployment until gates pass.
+2. **Cross-school data exposure:** server-derived tenant identity, RLS, least-privilege grants and adversarial cross-tenant tests.
+3. **Loss of offline work:** local-first save, visible sync state, export guidance, durable retry and tested restore.
+4. **Duplicate/stale writes:** idempotency receipts, revision/CAS, tombstones and conflict review.
+5. **Unsafe AI content:** source provenance, teacher review, age/language checks and correction history.
+6. **Language-quality gaps:** human reviewers, glossaries, parity metrics and correction workflow.
+7. **Child privacy risk:** data minimization, guardian/school controls, restricted access and retention policy.
+8. **Copyright/consent:** rights metadata, source tracking, approved assets and takedown process.
+9. **Uncontrolled AI costs:** provider abstraction, budgets, quotas, cancellation and approval.
+10. **Unattended publication:** mandatory authorized approval and auditable destination-specific publishing.
+11. **Vendor dependence:** exportable formats, open standards, provider adapters and exit strategy.
+12. **Operational complexity:** staged pilots, support ownership, monitoring and reversible releases.
+
+## 10. Governance and working method
+
+- This roadmap is living; update it when requirements, evidence, dependencies or risks change.
+- Keep architecture decision records for consequential choices.
+- Status each item: **Planned**, **In progress**, **Implemented**, **CI verified**, **Reviewed**, **Production approved**.
+- Never mark Production approved based only on CI.
+- Each PR has one scope, base branch, tests, limitations and rollback considerations.
+- Stacked PRs identify prerequisites; do not create duplicate security fixes on parallel branches.
+- Preserve repository history and user data; prefer additive migrations and copy-before-delete.
+- Scheduled checks are periodic, not continuous 24/7 execution.
+- Human approval is required for production schema/auth/grant changes, paid infrastructure, deployments, public publishing, irreversible migrations and material changes to student data.
+
+## 11. Immediate next actions
+
+1. Complete review of PR #36 backup validation.
+2. Keep PR #36 stacked on PR #15 and retain PR #11 as upstream prerequisite.
+3. Resolve PR #11 → PR #15 dependency through review; no automatic merge.
+4. Review PR #15's remaining import validation and local-save/cloud-failure evidence.
+5. Establish ADRs for tenant identity, sync, media jobs and human approvals.
+6. Start the Teacher Assistant MVP backlog after current workspace safety gates stabilize.
+7. Keep IndexedDB outbox and migration prototypes isolated until server-side and production security gates are approved.
+
+## 12. Owner decisions still open
+
+This roadmap does not decide these on the owner's behalf:
+- Initial focus: individual teacher product, school product or combined rollout.
+- Whether public media approval requires one or two reviewers and which roles can approve.
+- Curriculum editions and official standards for the first pilot.
+- Acceptable AI/media providers after privacy, licensing, quality and cost review.
+- Hosting region, data residency and retention rules for school/learner data.
+- Whether/when to add direct publishing integrations rather than manual export.
+- Whether Tigrigna is the first localization expansion.
+
+Until approved, use conservative defaults: teacher-controlled workspace, school isolation, minimum learner data, manual export, human approval and no production migration.
