@@ -94,3 +94,54 @@ test('rejects duplicate IDs before asking to merge or changing workspace data', 
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('accepts a legacy backup without IDs and assigns IDs only after user confirmation', async () => {
+  const server = http.createServer((req, res) => {
+    if (req.url === '/sync-backup-validator.js') {
+      res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8' });
+      res.end(validator);
+      return;
+    }
+    if (req.url === '/' || req.url.startsWith('/?')) {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(html);
+      return;
+    }
+    res.writeHead(404).end('Not found');
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    const dialogs = [];
+    page.on('dialog', async dialog => { dialogs.push(dialog.type()); await dialog.accept(); });
+    await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route => route.abort());
+    await page.goto('http://127.0.0.1:' + server.address().port + '/', { waitUntil: 'domcontentloaded' });
+    const legacy = {
+      episodes: [{ title: 'Imported legacy lesson', category: 'Education', language: 'English', body: 'A safe legacy record' }],
+      plans: [{ title: 'Legacy plan', date: '2026-12-07', platform: 'TikTok' }],
+      media: [{ title: 'Legacy image', type: 'Image' }]
+    };
+    await page.locator('#importFile').setInputFiles({
+      name: 'legacy-sem-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(legacy))
+    });
+    const result = await page.evaluate(() => ({
+      episode: data.episodes.find(row => row.title === 'Imported legacy lesson'),
+      plan: data.plans.find(row => row.title === 'Legacy plan'),
+      media: data.media.find(row => row.title === 'Legacy image'),
+      stored: JSON.parse(localStorage.getItem(activeStorageKey))
+    }));
+    assert.deepEqual(dialogs, ['confirm', 'alert']);
+    assert.ok(result.episode && result.episode.id);
+    assert.ok(result.plan && result.plan.id);
+    assert.ok(result.media && result.media.id);
+    assert.ok(result.stored.episodes.some(row => row.id === result.episode.id));
+    assert.ok(result.stored.plans.some(row => row.id === result.plan.id));
+    assert.ok(result.stored.media.some(row => row.id === result.media.id));
+  } finally {
+    await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
