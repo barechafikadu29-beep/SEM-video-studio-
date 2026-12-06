@@ -53,7 +53,7 @@ test('requires stable read-only capture before any later stage', () => {
     archiveKey: 'archive',
     byteExact: true,
     sourcePreserved: true
-  })), /out of sequence|does not match/);
+  })), /out of sequence|does not match|does not verify/);
   assert.throws(() => advanceMigrationState(initial, event('CAPTURE_VERIFIED', {
     captureId: 'capture-1', stable: false, readOnly: true
   })), /not verified/);
@@ -177,4 +177,67 @@ test('states are immutable and original input is not mutated', () => {
   assert.equal(initial.stage, 'not_started');
   assert.equal(Object.isFrozen(initial), true);
   assert.equal(Object.isFrozen(captured), true);
+});
+
+
+test('persisted identity fields enforce the same 256-character limit as events', () => {
+  const completed = advanceMigrationState(toVerified(), event('COMPLETION_MARKED', {
+    markerVersion: '1',
+    markerWritten: true
+  }));
+  const cases = [
+    [createMigrationState({ accountId, migrationId }), 'accountId'],
+    [createMigrationState({ accountId, migrationId }), 'migrationId'],
+    [toCaptured(), 'captureId'],
+    [toArchived(), 'archiveKey'],
+    [toPrepared(), 'workspaceKey'],
+    [completed, 'markerVersion']
+  ];
+  for (const [validState, field] of cases) {
+    const malformed = { ...validState, [field]: 'x'.repeat(257) };
+    assert.throws(() => resumeMigrationState(malformed, accountId), /Invalid persisted/);
+  }
+});
+
+test('validated failure metadata is copied and deeply frozen', () => {
+  const failed = advanceMigrationState(toArchived(), event('STEP_FAILED', {
+    code: 'quota_exceeded'
+  }));
+  assert.equal(Object.isFrozen(failed), true);
+  assert.equal(Object.isFrozen(failed.lastFailure), true);
+  assert.throws(() => { failed.lastFailure.code = 'interrupted'; }, TypeError);
+
+  const persisted = JSON.parse(JSON.stringify(failed));
+  const resumed = resumeMigrationState(persisted, accountId);
+  assert.notEqual(resumed.lastFailure, persisted.lastFailure);
+  assert.equal(Object.isFrozen(resumed.lastFailure), true);
+});
+
+test('idempotent replays must still carry valid verification evidence', () => {
+  const captured = toCaptured();
+  assert.throws(() => advanceMigrationState(captured, event('CAPTURE_VERIFIED', {
+    captureId: 'capture-1', stable: false, readOnly: true
+  })), /not verified/);
+
+  const archived = toArchived();
+  assert.throws(() => advanceMigrationState(archived, event('ARCHIVE_VERIFIED', {
+    captureId: 'capture-1',
+    archiveKey: 'semStudioV1:legacyArchive:account-A',
+    byteExact: false,
+    sourcePreserved: true
+  })), /does not verify/);
+
+  const verified = toVerified();
+  assert.throws(() => advanceMigrationState(verified, event('WORKSPACE_VERIFIED', {
+    workspaceKey: 'semStudioV1:account:account-A',
+    workspaceAccountId: accountId,
+    verified: false
+  })), /not valid/);
+
+  const completed = advanceMigrationState(verified, event('COMPLETION_MARKED', {
+    markerVersion: '1', markerWritten: true
+  }));
+  assert.throws(() => advanceMigrationState(completed, event('COMPLETION_MARKED', {
+    markerVersion: '1', markerWritten: false
+  })), /forbidden/);
 });

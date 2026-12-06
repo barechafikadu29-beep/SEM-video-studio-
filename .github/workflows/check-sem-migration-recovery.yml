@@ -29,3 +29,4 @@ jobs:
           node-version: 22
       - name: Test isolated migration recovery state machine
         run: node --test teacher-assistant-mvp/sem-sync-migration-recovery-state.test.cjs teacher-assistant-mvp/sem-sync-migration-lease.test.cjs
+

@@ -57,3 +57,14 @@ The current localStorage archive helper uses multiple non-transactional operatio
 ## Release boundary
 
 Do not connect this prototype to sign-in, account activation, existing direct Supabase sync, the IndexedDB outbox or production data without a separate review and explicit authorization. Do not delete the legacy source as part of this work. PR #30 remains Draft and unmerged.
+
+
+## Persisted-state and replay hardening (2026-12-06)
+
+The recovery state validator now applies the same 256-character limit used for incoming event identities to persisted account, migration, capture, archive, workspace and completion-marker identifiers. Persisted failure metadata is copied into a fresh two-field object and frozen, so callers cannot mutate nested failure details after validation.
+
+Idempotent event replays now re-check their verification evidence before returning the existing state. A repeated capture must still assert stable/read-only capture; a repeated archive must still match the captured identity and assert byte-exact copy/source preservation; workspace verification must still match the account and prepared workspace; and a repeated completion marker must still report that the marker was written.
+
+Regression coverage includes oversized persisted identity fields, nested failure-metadata immutability and invalid evidence on duplicate events. CI run [47642449763](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/47642449763) passed all **26 Node tests** on code commit `60395e00466602a22486a5485654014080a9e2ee`.
+
+This remains a pure isolated state machine. The hardening does not connect it to browser storage, sign-in, IndexedDB, the application sync path or Supabase.
