@@ -338,3 +338,45 @@ test('teacher can explicitly mark a lesson as mixed-language without implying au
     assert.equal(await page.locator('#objectives').inputValue(), 'Barattoonni bishaan ibsu. ተማሪዎች ውሃን ያብራራሉ።');
   });
 });
+
+
+test('source material language is stored separately from lesson content language', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/planner');
+    await page.locator('#title').fill('Multilingual source-based lesson');
+    await page.locator('#language').selectOption('Afaan Oromoo');
+    await page.locator('#sourceLanguage').selectOption('Amharic');
+    await page.locator('#objectives').fill('Barattoonni yaada ijoo ibsu.');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+
+    let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved[0].language, 'Afaan Oromoo');
+    assert.equal(saved[0].sourceLanguage, 'Amharic');
+
+    await page.reload();
+    await page.getByRole('button', { name: 'Open' }).click();
+    assert.equal(await page.locator('#language').inputValue(), 'Afaan Oromoo');
+    assert.equal(await page.locator('#sourceLanguage').inputValue(), 'Amharic');
+  });
+});
+
+test('older saved lesson plans without source language remain editable', async () => {
+  await withBrowser(async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + '/planner');
+    await page.evaluate(() => localStorage.setItem('sem_teacher_plans_mvp_v1', JSON.stringify([{
+      id: 'legacy-plan', title: 'Older lesson', language: 'English', grade: 'Grade 3',
+      subject: 'Science', objectives: 'Describe a plant.', duration: '40', status: 'Draft'
+    }])));
+    await page.reload();
+    await page.getByRole('button', { name: 'Open' }).click();
+    assert.equal(await page.locator('#title').inputValue(), 'Older lesson');
+    assert.equal(await page.locator('#sourceLanguage').inputValue(), '');
+    await page.locator('#sourceLanguage').selectOption('Afaan Oromoo');
+    await page.getByRole('button', { name: 'Save lesson plan' }).click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
+    assert.equal(saved[0].sourceLanguage, 'Afaan Oromoo');
+    assert.equal(saved[0].title, 'Older lesson');
+  });
+});
