@@ -108,6 +108,7 @@ These are proposals for owner/security review, not approved production policy:
 - [ADR 0001 — Tenant identity and authorization](docs/adr/0001-tenant-identity-and-authorization.md)
 - [ADR 0002 — Offline workspace and synchronization boundaries](docs/adr/0002-offline-workspace-and-sync-boundaries.md)
 - [ADR 0003 — Media generation and human approval lifecycle](docs/adr/0003-media-generation-and-approval-lifecycle.md)
+- [ADR 0004 — AI media job orchestration, reliability and cost controls](docs/adr/0004-ai-media-job-orchestration.md) (PR #42, Draft proposal)
 
 
 | Layer | Responsibility | Boundary |
@@ -146,7 +147,7 @@ Status terms: **Implemented in repository**, **CI verified**, **Draft/isolated**
 |---|---|---|
 | Default repository | Brand-asset guidance, starter archives, teacher-assistant MVP and sync risk register on `main` | No consolidated master roadmap was present when this document was started |
 | Teacher workspace | SEM Studio prototype manages episodes/scripts, content plans and media; local browser storage and direct Supabase sync exist in development work | Prototype, not a complete school platform |
-| Teacher Assistant MVP specification | PR #40 adds a teacher-first product and acceptance specification | Draft documentation only; no application implementation or learner-data pilot authorization |
+| Teacher Assistant MVP specification | PR #40 defines product acceptance and a four-slice manual-first implementation backlog | Draft documentation only; no application implementation or learner-data pilot authorization |
 | Session lifecycle | Session-fence work and cross-browser tests documented in risk register/development branches | Mocked browser tests do not prove server authorization |
 | Durable IndexedDB outbox | PR #30 | Draft, isolated, unmerged; not production-integrated |
 | Migration recovery | PR #32 | Draft, isolated, unmerged |
@@ -155,13 +156,13 @@ Status terms: **Implemented in repository**, **CI verified**, **Draft/isolated**
 | Backup import validation | PR #36; exact-head PR CI passed on `c90d6b4df2e14a742ee434b3c33b9805c144936d` | Draft, unmerged; validates current browser backup only; top-level record field-count follow-up is isolated in PR #41 and its latest head has no reported CI runs/status checks yet |
 | Prerequisite test repair | PR #11; exact head `cebac2bbfff279ef8f3345e7f746454e94bc851a` has `docx-runtime` and `syntax` checks green (rechecked 2026-12-06) | Draft/open; dependent security work must retain its dependency and human review is still required |
 | Production Supabase | Four existing SEM content tables reviewed read-only; broader-than-needed grants/default function privileges and leaked-password warning documented in risk register | No production changes authorized or applied |
-| AI media pipeline | Workflow and requirements defined | Planned; no verified production job pipeline |
+| AI media pipeline | Workflow and requirements defined; ADR #42 proposes job state, idempotency, leases, retries, cancellation, cost controls and provider-data boundaries | Planned; PR #42 is documentation-only; no verified production job pipeline |
 | Localization QA | English, Afaan Oromoo and Amharic required initially | Planned; needs glossary, reviewers and parity tests |
 | School administration | KG–Grade 8 requirements captured | Planned; no production SIS claim |
 | Parent/learner portals | Roles and safeguards defined here | Planned |
 | Automated publishing | Approval-first requirement defined | Planned; no unattended publishing authorized |
 
-PRs #11, #15, #30, #32, #33, #34, #36, #39, #40 and #41 must remain Draft/unmerged unless separately reviewed and explicitly authorized.
+PRs #11, #15, #30, #32, #33, #34, #36, #39, #40, #41 and #42 must remain Draft/unmerged unless separately reviewed and explicitly authorized.
 
 ## 7. Prioritized roadmap
 
@@ -200,6 +201,7 @@ PRs #11, #15, #30, #32, #33, #34, #36, #39, #40 and #41 must remain Draft/unmerg
 
 ### Phase 3 — AI media studio MVP
 - [ ] Project/script/storyboard model and version history.
+- [ ] Review proposed ADR #42 and settle job limits, cost approvals, retention and allowed provider data classes before implementation.
 - [ ] Asset library with rights, source and consent metadata.
 - [ ] Provider adapters for text, translation, voice, image and video.
 - [ ] Async generation job state, retry, timeout, cancellation and cost limits.
@@ -308,7 +310,7 @@ A green CI workflow does not prove production authorization, legal compliance, d
 4. Review PR #15's remaining import validation and local-save/cloud-failure evidence.
 5. Establish ADRs for tenant identity, sync, media jobs and human approvals.
 6. Review the Teacher Assistant MVP specification in PR #40; then derive a small, testable backlog without introducing learner personal data.
-7. Keep IndexedDB outbox and migration prototypes isolated until server-side and production security gates are approved.
+8. Keep IndexedDB outbox and migration prototypes isolated until server-side and production security gates are approved.
 
 ## 12. Owner decisions still open
 
