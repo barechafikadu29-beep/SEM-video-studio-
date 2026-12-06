@@ -212,3 +212,60 @@ Mobile and low-bandwidth use must be considered from the first usable prototype.
 - What retention and hosting-region requirements apply before any learner data is introduced?
 
 Until these are decided, use the conservative defaults in this specification: teacher-owned drafts, no learner personal data, manual export, optional AI assistance, and human review.
+
+## 12. Recommended implementation backlog (proposal)
+
+The first implementation should be a small, useful vertical slice. It must work without an AI provider and must not require learner personal data. This backlog is a proposal for sequencing, not evidence that the features already exist.
+
+### Slice A — Manual-first lesson planning
+
+1. **Workspace shell:** responsive teacher home, clear draft status and accessible navigation.
+2. **Teaching context form:** grade/age band, subject, topic, language, duration, objectives and available resources; validate required fields and preserve entered values after validation errors.
+3. **Lesson-plan editor:** editable sections for objectives, sequence, teacher/learner actions, materials, differentiation and formative checks.
+4. **Time consistency:** show section totals and warn when they do not match the lesson duration; never silently rewrite teacher-entered times.
+5. **Local persistence:** save drafts locally with explicit saved/pending/failed status; handle quota and storage errors without clearing existing drafts.
+6. **Export:** printable and editable output with language, source references and draft status; do not imply approval or official curriculum endorsement.
+7. **Regression suite:** refresh, browser restart, offline transition, storage failure, malformed draft and repeated-save tests.
+
+**Slice A acceptance:** a teacher can create, edit, save, reopen and export a lesson plan with no AI service, account migration or learner record. Existing workspace data remains unchanged.
+
+### Slice B — Optional AI assistance
+
+1. Add a provider-neutral interface behind a feature flag; the manual workflow remains available when disabled.
+2. Send only the minimum teacher-provided context needed for the requested task; do not include learner identifiers.
+3. Label generated sections as suggestions and expose assumptions and source references.
+4. Allow section-level accept, edit, regenerate and reject actions.
+5. Record provider/model metadata and a safe generation status without storing credentials in browser data.
+6. Add bounded usage, rate limits and a zero-paid default. Paid use requires separate approval.
+7. Test wrong facts, invented citations, unsafe classroom advice, timeout, duplicate clicks and provider unavailability.
+
+**Slice B acceptance:** no generated text is treated as authoritative; teachers retain control of every section; provider failure never blocks manual editing or destroys a saved draft.
+
+### Slice C — Differentiation and assessment
+
+1. Add editable adaptation suggestions for readiness, language, pace, accessibility and resource constraints.
+2. Add objective-linked formative questions and separate answer keys.
+3. Add editable rubrics with observable criteria.
+4. Validate question/answer consistency and flag ambiguity for teacher review.
+5. Test age suitability, bias, language quality and the ability to remove every suggestion.
+
+**Slice C acceptance:** no automatic grading, learner diagnosis or high-stakes decision; generated materials remain drafts pending teacher review.
+
+### Slice D — Source-material transformation and multilingual review
+
+1. Add source metadata and rights/permission notes before file transformation.
+2. Preserve source/edition/page references supplied by the teacher.
+3. Link translations to source versions; never overwrite the source language.
+4. Add human reviewer assignment and correction history for English, Afaan Oromoo and Amharic.
+5. Test terminology, numerals, mathematical notation, font rendering, copy/paste and PDF export.
+
+**Slice D acceptance:** each language version has traceable provenance and human review before classroom distribution.
+
+### Cross-slice engineering gates
+
+- Keep application changes separate from documentation-only PRs and from the isolated sync/migration prototypes.
+- Before introducing server persistence, approve the tenant identity and authorization design and test cross-tenant denial in a disposable environment.
+- Do not add production tables, RLS policies, grants, sign-in migrations or live data changes under this backlog.
+- Do not introduce learner records until purpose, consent/authorization, retention, access and incident processes are approved.
+- Every slice needs unit and browser tests, keyboard/accessibility checks, responsive/mobile review, export checks and a rollback note.
+- Mark each capability Planned, Implemented, CI verified, Reviewed or Production approved; never infer one status from another.
