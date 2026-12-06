@@ -44,8 +44,9 @@ function validateLeaseRecord(record, expectedAccountId) {
   const empty = record.holderId === null && record.migrationId === null;
   const activeShape = typeof record.holderId === 'string' && record.holderId.length > 0 &&
     typeof record.migrationId === 'string' && record.migrationId.length > 0;
-  if ((!empty && !activeShape) || (empty && record.leaseUntil !== 0) ||
-      (activeShape && (record.fence < 1 || record.fence > record.lastFence ||
+  if ((!empty && !activeShape) ||
+      (empty && (record.leaseUntil !== 0 || record.fence !== 0)) ||
+      (activeShape && (record.fence < 1 || record.fence !== record.lastFence ||
         record.leaseUntil < 1))) {
     throw new TypeError('Invalid lease record shape');
   }
