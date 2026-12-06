@@ -108,3 +108,16 @@ The package does **not** provide:
 - No deployment, publication or merge was performed.
 
 This is a static package review, not a penetration test, formal security audit or confirmation of the live Supabase configuration.
+
+
+## Existing mitigation work found during branch reconciliation
+
+The repository already has open draft work that addresses parts of the findings. These branches are not merged into `main`, and they do not change the root ZIP:
+
+- PR #22 (`sem-legacy-workspace-import-consent`) adds explicit consent/archive behavior and account-scoped local browser storage. Six synthetic account-isolation scenarios were executed against the branch's actual extracted helper functions during this review; all six passed.
+- PR #29 (`sem-cloud-sync-coalescing-fix`), based on #22, adds a pending-sync pass and guards account changes. Three synthetic sync scenarios were executed against the branch's actual `syncCurrentData` function during this review; all three passed.
+- PR #15 (`sem-cloud-prototype-inline-handler-hardening-v2`) adds delegated handlers and static/browser tests for the cloud prototype controls.
+- PR #27 (`sem-sync-schema-mapping-review`) includes a recovered historical SQL migration and a documented read-only RLS baseline. The live Supabase project was not queried during this review.
+
+These are useful mitigations, not release approval. PR #22 and #29 remain drafts; #15 and #27 remain separate draft branches. The current root archive and default branch are unchanged. PR #29's document explicitly says it does not provide conflict-safe offline sync, server-authoritative revisions, durable outbox behavior or deletion tombstones. Its backup importer avoids deleting the existing workspace before merge, but still needs strict versioned validation, size limits, collision preview and robust recovery.
+
