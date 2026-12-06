@@ -288,3 +288,32 @@ test('missing, null, and empty required fields are reported distinctly', () => {
   assert.deepEqual(media.emptyFields, ['url']);
   assert.equal(report.migrationReadiness, 'review_required');
 });
+
+
+test('account A, account B, and archived records stay source-separated even when IDs collide', () => {
+  const shared = workspace({ plans: [], media: [] });
+  const report = run([
+    entry(KEYS.scopedPrefix + 'account-A', shared),
+    entry(KEYS.scopedPrefix + 'account-B', shared),
+    entry(KEYS.archivePrefix + 'account-A', shared)
+  ], { activeAccountId: 'account-A' });
+  assert.deepEqual(report.sources.map(source => source.ownership.kind), [
+    'account_scoped_candidate', 'other_account_candidate', 'archived_candidate'
+  ]);
+  const episodes = report.records.filter(record => record.collection === 'episodes');
+  assert.equal(episodes.length, 3, 'no source record may be deduplicated or silently merged');
+  assert.deepEqual(new Set(episodes.map(record => record.sourceKey)), new Set([
+    KEYS.scopedPrefix + 'account-A',
+    KEYS.scopedPrefix + 'account-B',
+    KEYS.archivePrefix + 'account-A'
+  ]));
+  assert.ok(episodes.every(record => record.duplicateGroup), 'cross-source identity collisions require review');
+  assert.equal(report.migrationReadiness, 'review_required');
+});
+
+test('account-scoped records are ambiguous when no active account is supplied', () => {
+  const report = run([entry(KEYS.scopedPrefix + 'account-A')]);
+  assert.equal(report.sources[0].ownership.kind, 'ownership_ambiguous');
+  assert.equal(report.sources[0].ownership.verified, false);
+  assert.equal(report.migrationReadiness, 'blocked');
+});
