@@ -1,0 +1,124 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { validateDifferentiation } = require('../differentiation-validator');
+const { validateObjectiveAlignment } = require('../objective-alignment-validator');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const inlineScript = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].at(-1)?.[1];
+assert.ok(inlineScript, 'planner inline script must be present');
+
+class Element {
+  constructor(id) { this.id = id; this.value = ''; this.textContent = ''; this.innerHTML = ''; this.className = ''; this.listeners = {}; this.dataset = {}; this.files = []; }
+  addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
+  async dispatch(type, event = {}) { for (const fn of this.listeners[type] || []) await fn({ target: this, preventDefault() {}, ...event }); }
+  focus() {}
+  contains() { return true; }
+  click() { this.clicked = true; }
+  closest() { return null; }
+}
+function boot(storage = {}) {
+  const elements = new Map();
+  const blobs = [];
+  const anchors = [];
+  const alerts = [];
+  let confirmCalls = 0;
+  const localStorage = {
+    getItem(key) { return Object.prototype.hasOwnProperty.call(storage, key) ? storage[key] : null; },
+    setItem(key, value) { storage[key] = String(value); }
+  };
+  const document = {
+    getElementById(id) { if (!elements.has(id)) elements.set(id, new Element(id)); return elements.get(id); },
+    createElement(tag) { const el = new Element(tag); if (tag === 'a') anchors.push(el); return el; }
+  };
+  const context = {
+    document, localStorage, console, Date, Math, JSON, Set, Map, Array, Object, String, Number, RegExp, Error, TypeError,
+    Blob: class extends Blob { constructor(parts, options) { super(parts, options); blobs.push(this); } },
+    URL: { createObjectURL(blob) { context.lastExportBlob = blob; return 'blob:sem-test'; }, revokeObjectURL() {} },
+    crypto: { randomUUID: () => 'test-uuid-' + Math.random().toString(16).slice(2) },
+    SemDifferentiation: { validateDifferentiation },
+    SemObjectiveAlignment: { validateObjectiveAlignment },
+    window: { scrollTo() {} },
+    confirm() { confirmCalls++; return true; },
+    alert(message) { alerts.push(String(message)); }
+  };
+  vm.runInNewContext(inlineScript, context, { filename: 'teacher-assistant-inline.js' });
+  return { context, elements, storage, alerts, anchors, get confirmCalls() { return confirmCalls; }, blobs };
+}
+function fillValidPlan(app) {
+  const $ = id => app.elements.get(id);
+  $('title').value = 'Differentiation regression plan';
+  $('objectives').value = 'Explain the concept using an example.';
+  $('duration').value = '40';
+  $('status').value = 'Draft';
+  $('differentiationVariants').value = 'Teacher choice | Use a locally relevant example || Keep teacher judgement';
+}
+function savedPlans(app) { return JSON.parse(app.storage.sem_teacher_plans_mvp_v1 || '[]'); }
+
+test('save and reload retain teacher-authored differentiation and restore editor text', async () => {
+  const app = boot();
+  fillValidPlan(app);
+  await app.elements.get('lessonForm').dispatch('submit');
+  const saved = savedPlans(app);
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].differentiation.variants[0].label, 'Teacher choice');
+
+  const reloaded = boot(app.storage);
+  assert.equal(savedPlans(reloaded).length, 1);
+  reloaded.context.editPlan(saved[0].id);
+  assert.equal(reloaded.elements.get('differentiationVariants').value,
+    'Teacher choice | Use a locally relevant example |  | Keep teacher judgement');
+});
+
+test('export contains the saved differentiation data and import round-trips it', async () => {
+  const app = boot();
+  fillValidPlan(app);
+  await app.elements.get('lessonForm').dispatch('submit');
+  app.context.exportPlans();
+  const exported = JSON.parse(await app.context.lastExportBlob.text());
+  assert.equal(exported[0].differentiation.variants[0].activity, 'Use a locally relevant example');
+
+  const target = boot({});
+  target.elements.get('importFile').files = [{
+    size: 100,
+    async text() { return JSON.stringify(exported); }
+  }];
+  await target.elements.get('importFile').dispatch('change');
+  const roundTripped = savedPlans(target);
+  assert.equal(roundTripped.length, 1);
+  assert.deepEqual(roundTripped[0].differentiation.variants[0].objectiveIds, []);
+  assert.equal(roundTripped[0].differentiation.variants[0].teacherNote, 'Keep teacher judgement');
+});
+
+test('invalid differentiation import preserves existing browser data and skips confirmation', async () => {
+  const app = boot();
+  fillValidPlan(app);
+  await app.elements.get('lessonForm').dispatch('submit');
+  const before = app.storage.sem_teacher_plans_mvp_v1;
+  const invalid = [{
+    title: 'Invalid imported plan',
+    objectives: 'One objective',
+    duration: '40',
+    status: 'Draft',
+    objectiveAlignment: {
+      version: 1,
+      objectives: [{ id: 'obj-1', text: 'One objective' }],
+      activities: [], assessments: [], notAssessed: [], reviewNotes: ''
+    },
+    differentiation: {
+      version: 1,
+      variants: [{ id: 'v1', label: 'Option', activity: 'Task', objectiveIds: ['missing-objective'] }]
+    }
+  }];
+  app.elements.get('importFile').files = [{
+    size: 100,
+    async text() { return JSON.stringify(invalid); }
+  }];
+  await app.elements.get('importFile').dispatch('change');
+  assert.equal(app.storage.sem_teacher_plans_mvp_v1, before, 'failed validation must not write to localStorage');
+  assert.equal(app.confirmCalls, 0, 'invalid data must be rejected before merge confirmation');
+  assert.match(app.alerts.join(' '), /Invalid differentiation/);
+});
