@@ -14,6 +14,7 @@ permissions:
 jobs:
   differentiation-browser-integration:
     runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.55.0-noble
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,7 +22,5 @@ jobs:
           node-version: 22
       - name: Install pinned Playwright
         run: npm install --no-save playwright@1.55.0
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
       - name: Run browser regression tests
         run: node --test teacher-assistant-mvp/tests/differentiation-plan-integration.browser.test.cjs
