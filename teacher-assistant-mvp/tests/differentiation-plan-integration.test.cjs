@@ -46,4 +46,4 @@ test('restored multiline editors join entries with real newline characters',()=>
  }
  assert.equal(writeForm.split(actual).length-1,5,'all five multiline editor fields should use real newline joins');
  assert.equal(writeForm.includes(escaped),false,'restoration must not join with a literal backslash-n');
-});;
+});
