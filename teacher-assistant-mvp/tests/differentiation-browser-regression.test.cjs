@@ -50,8 +50,9 @@ function boot(storage = {}) {
   vm.runInNewContext(inlineScript, context, { filename: 'teacher-assistant-inline.js' });
   return { context, elements, storage, alerts, anchors, get confirmCalls() { return confirmCalls; }, blobs };
 }
+function el(app, id) { return app.context.document.getElementById(id); }
 function fillValidPlan(app) {
-  const $ = id => app.elements.get(id);
+  const $ = id => el(app, id);
   $('title').value = 'Differentiation regression plan';
   $('objectives').value = 'Explain the concept using an example.';
   $('duration').value = '40';
