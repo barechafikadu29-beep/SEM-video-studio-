@@ -8,7 +8,9 @@ const { validateDifferentiation } = require('../differentiation-validator');
 const { validateObjectiveAlignment } = require('../objective-alignment-validator');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const inlineScript = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].at(-1)?.[1];
+const scriptStart = html.lastIndexOf('<script>') + '<script>'.length;
+const scriptEnd = html.indexOf('</script>', scriptStart);
+const inlineScript = scriptEnd >= scriptStart ? html.slice(scriptStart, scriptEnd) : null;
 assert.ok(inlineScript, 'planner inline script must be present');
 
 class Element {
