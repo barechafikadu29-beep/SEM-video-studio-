@@ -21,5 +21,7 @@ jobs:
           node-version: 22
       - name: Test differentiation plan and backup integration
         run: node --test teacher-assistant-mvp/tests/differentiation-plan-integration.test.cjs
+      - name: Test differentiation browser workflows
+        run: node --test teacher-assistant-mvp/tests/differentiation-browser-regression.test.cjs
       - name: Test differentiation validator
         run: node --test teacher-assistant-mvp/tests/differentiation-validator.test.cjs
