@@ -45,9 +45,10 @@ async function newPlannerPage() {
 async function createPlan(page, title = 'Differentiated fractions lesson') {
   await page.locator('#title').fill(title);
   await page.locator('#objectives').fill('Compare two fractions using visual models.');
+  await page.locator('#alignmentObjectives').fill('Compare two fractions using visual models.');
   await page.locator('#differentiationVariants').fill(
-    'Additional guidance | Use worked examples and guided practice | | Offer prompts and extra time\n' +
-    'Extension | Create a new problem and compare methods | | Invite independent explanation'
+    'Additional guidance | Use worked examples and guided practice | 1 | Offer prompts and extra time\n' +
+    'Extension | Create a new problem and compare methods | 1 | Invite independent explanation'
   );
   await page.locator('#lessonForm button[type="submit"]').click();
   await page.locator('#savedList button[data-action="open"]').first().waitFor();
