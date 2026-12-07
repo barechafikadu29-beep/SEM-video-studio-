@@ -79,7 +79,7 @@ test('save and reload retain teacher-authored differentiation and restore editor
 test('export contains the saved differentiation data and import round-trips it', async () => {
   const app = boot();
   fillValidPlan(app);
-  await app.elements.get('lessonForm').dispatch('submit');
+  await el(app, 'lessonForm').dispatch('submit');
   app.context.exportPlans();
   const exported = JSON.parse(await app.context.lastExportBlob.text());
   assert.equal(exported[0].differentiation.variants[0].activity, 'Use a locally relevant example');
@@ -89,7 +89,7 @@ test('export contains the saved differentiation data and import round-trips it',
     size: 100,
     async text() { return JSON.stringify(exported); }
   }];
-  await target.elements.get('importFile').dispatch('change');
+  await el(target, 'importFile').dispatch('change');
   const roundTripped = savedPlans(target);
   assert.equal(roundTripped.length, 1);
   assert.deepEqual(roundTripped[0].differentiation.variants[0].objectiveIds, []);
@@ -99,7 +99,7 @@ test('export contains the saved differentiation data and import round-trips it',
 test('invalid differentiation import preserves existing browser data and skips confirmation', async () => {
   const app = boot();
   fillValidPlan(app);
-  await app.elements.get('lessonForm').dispatch('submit');
+  await el(app, 'lessonForm').dispatch('submit');
   const before = app.storage.sem_teacher_plans_mvp_v1;
   const invalid = [{
     title: 'Invalid imported plan',
@@ -120,7 +120,7 @@ test('invalid differentiation import preserves existing browser data and skips c
     size: 100,
     async text() { return JSON.stringify(invalid); }
   }];
-  await app.elements.get('importFile').dispatch('change');
+  await el(app, 'importFile').dispatch('change');
   assert.equal(app.storage.sem_teacher_plans_mvp_v1, before, 'failed validation must not write to localStorage');
   assert.equal(app.confirmCalls, 0, 'invalid data must be rejected before merge confirmation');
   assert.match(app.alerts.join(' '), /Invalid differentiation/);
