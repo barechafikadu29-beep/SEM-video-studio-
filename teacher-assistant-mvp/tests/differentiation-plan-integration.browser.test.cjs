@@ -75,6 +75,7 @@ test('saves, reloads and restores teacher-authored differentiation variants', as
     const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
     assert.equal(stored.length, 1);
     assert.equal(stored[0].differentiation.variants.length, 2);
+    assert.deepEqual(stored[0].differentiation.variants[0].objectiveIds, [stored[0].objectiveAlignment.objectives[0].id]);
 
     await page.reload();
     await page.locator('#savedList button[data-action="open"]').first().click();
