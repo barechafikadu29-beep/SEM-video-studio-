@@ -101,8 +101,9 @@ test('exports and imports a differentiation backup without losing variant conten
     const exported = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
     assert.equal(exported[0].differentiation.variants.length, 2);
 
+    const importDialog = imported.page.waitForEvent('dialog');
     await imported.page.locator('#importFile').setInputFiles(backupPath);
-    imported.page.once('dialog', dialog => dialog.accept());
+    await (await importDialog).accept();
     await imported.page.locator('#savedList button[data-action="open"]').first().waitFor();
     assert.match(await imported.page.locator('#savedList').innerText(), /Backup round-trip lesson/);
 
