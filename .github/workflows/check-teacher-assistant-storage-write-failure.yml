@@ -3,7 +3,7 @@ name: Check Teacher Assistant storage write failure recovery
 on:
   pull_request:
     branches:
-      - sem-planner-storage-write-failure
+      - sem-planner-local-storage-recovery
   push:
     branches:
       - sem-planner-storage-write-failure
