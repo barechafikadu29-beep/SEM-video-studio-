@@ -81,7 +81,7 @@ test('saves, reloads and restores teacher-authored differentiation variants', as
     await page.reload();
     await page.locator('#savedList button[data-action="open"]').first().click();
     const restored = await page.locator('#differentiationVariants').inputValue();
-    assert.match(restored, /Additional guidance \| Use worked examples and guided practice/);
+    assert.match(restored, /Additional guidance \| Use worked examples and guided practice \| 1 \|/);
     assert.match(restored, /Extension \| Create a new problem and compare methods/);
   } finally {
     await context.close();
