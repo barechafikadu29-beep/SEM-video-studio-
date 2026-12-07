@@ -370,3 +370,16 @@ Exact PR #63 head `733e65f59117ef1038618338c466fe8eaf508389` passed push workflo
 PR #64 handles a browser storage read failure during planner initialization. The planner now catches access errors rather than aborting script execution, preserves the safe local-only boundary by blocking writes, and disables import/export controls when saved data cannot be read or verified. A keyboard-focusable warning explains that browser storage access must be restored before retrying; the UI does not offer an empty file as though it were a valid recovery backup.
 
 Exact PR #64 head `c5bffac8fe09993cc8b997c951d56e05157bf542` passed push workflow [47817009276](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/47817009276) and pull-request workflow [47817035763](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/47817035763). Both completed the seven-test Chromium integration suite successfully. PR #64 remains Draft and unmerged, stacked on PR #63. This covers browser storage access failure only; it does not provide production persistence or cloud recovery.
+
+## 19. Teacher Assistant teacher-designed differentiation integration
+
+PR #59 integrates the optional teacher-authored differentiation contract from PR #58 into the local Teacher Assistant lesson planner. Teachers can define flexible lesson variants, optionally link each variant to an existing structured objective, add a teacher note, save/reopen plans, and include the data in local backup export/import. Variants remain lesson options—not learner labels or fixed ability groups. No learner roster, learner IDs, ability inference, automatic assignment, grading or mastery claims are introduced.
+
+A follow-up review found and corrected an objective-reference consistency defect: the planner previously rebuilt objective alignment while parsing differentiation, which could generate a second set of IDs and leave linked variants pointing at IDs absent from the saved plan. The save path now constructs alignment once and passes that same object to differentiation parsing. A regression test saves, reloads and re-saves a variant linked to objective 1, asserting the exact objective ID remains consistent.
+
+- Current PR #59 head: `a3e4e8e53b71f490574a2322d5f42cbe820107ee`.
+- Exact-head workflow [47874063995](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/47874063995) passed the static integration tests, DOM-backed save/reload/export/import and invalid-import preservation tests, linked-objective ID regression, and differentiation validator tests.
+- The harness is DOM-backed; it is not a full Playwright cross-browser test.
+- PR #59 remains Draft and unmerged, stacked on PR #58. No cloud sync, production Supabase, learner data, deployment or publishing changes are included.
+
+Next: add full browser-engine coverage for the integrated planner, then complete teacher workflow and accessibility review. Keep the local-only boundary and human teacher control intact.
