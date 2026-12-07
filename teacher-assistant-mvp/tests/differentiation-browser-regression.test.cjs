@@ -66,7 +66,7 @@ test('save and reload retain teacher-authored differentiation and restore editor
   fillValidPlan(app);
   await el(app, 'lessonForm').dispatch('submit');
   const saved = savedPlans(app);
-  assert.equal(saved.length, 1);
+  assert.equal(saved.length, 1, 'save handler should persist a valid plan; validation message: ' + el(app, 'alignmentError').textContent + '; time error: ' + el(app, 'timeAllocationError').textContent);
   assert.equal(saved[0].differentiation.variants[0].label, 'Teacher choice');
 
   const reloaded = boot(app.storage);
