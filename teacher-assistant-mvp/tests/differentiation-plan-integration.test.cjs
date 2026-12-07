@@ -16,7 +16,8 @@ test('provides optional teacher-authored variant editor with autonomy guidance',
  assert.match(html,/not learner labels or fixed ability groups/);
 });
 test('parses flexible variant lines and validates objective references',()=>{
- assert.match(html,/function differentiationFromForm\(\)/);
+ assert.match(html,/function differentiationFromForm\(alignment\)/);
+ assert.match(html,/differentiationFromForm\(alignment\)/);
  assert.match(html,/SemDifferentiation\.validateDifferentiation/);
  assert.match(html,/invalid objective reference/);
 });

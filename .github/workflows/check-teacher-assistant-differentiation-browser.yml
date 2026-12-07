@@ -1,0 +1,27 @@
+name: Check Teacher Assistant differentiation browser integration
+
+on:
+  pull_request:
+    branches:
+      - sem-differentiation-plan-integration
+  push:
+    branches:
+      - sem-differentiation-plan-browser-tests
+
+permissions:
+  contents: read
+
+jobs:
+  differentiation-browser-integration:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned Playwright
+        run: npm install --no-save playwright@1.55.0
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Run browser regression tests
+        run: node --test teacher-assistant-mvp/tests/differentiation-plan-integration.browser.test.cjs

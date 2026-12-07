@@ -1,0 +1,168 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '..');
+const KEY = 'sem_teacher_plans_mvp_v1';
+let server;
+let browser;
+let baseUrl;
+
+function startStaticServer() {
+  return http.createServer((req, res) => {
+    const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    const filePath = path.resolve(root, '.' + pathname);
+    if (filePath !== root && !filePath.startsWith(root + path.sep)) {
+      res.writeHead(403).end('Forbidden');
+      return;
+    }
+    fs.readFile(filePath, (error, data) => {
+      if (error) {
+        res.writeHead(404).end('Not found');
+        return;
+      }
+      const type = filePath.endsWith('.js') ? 'text/javascript; charset=utf-8'
+        : filePath.endsWith('.html') ? 'text/html; charset=utf-8'
+        : 'application/octet-stream';
+      res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
+      res.end(data);
+    });
+  });
+}
+
+async function newPlannerPage() {
+  const context = await browser.newContext({ acceptDownloads: true });
+  const page = await context.newPage();
+  await page.goto(baseUrl + '/index.html');
+  return { context, page };
+}
+
+async function createPlan(page, title = 'Differentiated fractions lesson') {
+  await page.locator('#title').fill(title);
+  await page.locator('#objectives').fill('Compare two fractions using visual models.');
+  await page.locator('#alignmentObjectives').fill('Compare two fractions using visual models.');
+  await page.locator('#differentiationVariants').fill(
+    'Additional guidance | Use worked examples and guided practice | 1 | Offer prompts and extra time\n' +
+    'Extension | Create a new problem and compare methods | 1 | Invite independent explanation'
+  );
+  const form = page.locator('#lessonForm');
+  await form.waitFor({ state: 'visible', timeout: 5000 }).catch(async error => {
+    const body = await page.locator('body').innerText().catch(() => '<no body>');
+    throw new Error('Lesson form did not render. Page content: ' + body.slice(0, 1200) + '. Original: ' + error.message);
+  });
+  await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+  await page.locator('#savedList button[data-action="open"]').first().waitFor({ timeout: 5000 });
+}
+
+test.before(async () => {
+  server = startStaticServer();
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  baseUrl = 'http://127.0.0.1:' + server.address().port;
+  browser = await chromium.launch({ headless: true });
+});
+
+test.after(async () => {
+  if (browser) await browser.close();
+  if (server) await new Promise(resolve => server.close(resolve));
+});
+
+test('saves, reloads and restores teacher-authored differentiation variants', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page);
+    const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
+    assert.equal(stored.length, 1);
+    assert.equal(stored[0].differentiation.variants.length, 2);
+    assert.deepEqual(stored[0].differentiation.variants[0].objectiveIds, [stored[0].objectiveAlignment.objectives[0].id]);
+
+    await page.reload();
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    const restored = await page.locator('#differentiationVariants').inputValue();
+    assert.match(restored, /Additional guidance \| Use worked examples and guided practice \| 1 \|/);
+    assert.match(restored, /Extension \| Create a new problem and compare methods/);
+  } finally {
+    await context.close();
+  }
+});
+
+test('exports and imports a differentiation backup without losing variant content', async () => {
+  const source = await newPlannerPage();
+  const imported = await newPlannerPage();
+  let backupPath;
+  try {
+    await createPlan(source.page, 'Backup round-trip lesson');
+    const downloadPromise = source.page.waitForEvent('download');
+    await source.page.getByRole('button', { name: 'Export backup' }).click();
+    const download = await downloadPromise;
+    backupPath = await download.path();
+    assert.ok(backupPath, 'export should produce a downloadable backup');
+
+    const exported = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
+    assert.equal(exported[0].differentiation.variants.length, 2);
+
+    const importDialog = imported.page.waitForEvent('dialog');
+    await imported.page.locator('#importFile').setInputFiles(backupPath);
+    await (await importDialog).accept();
+    await imported.page.locator('#savedList button[data-action="open"]').first().waitFor();
+    assert.match(await imported.page.locator('#savedList').innerText(), /Backup round-trip lesson/);
+
+    await imported.page.locator('#savedList button[data-action="open"]').first().click();
+    const restored = await imported.page.locator('#differentiationVariants').inputValue();
+    assert.match(restored, /Additional guidance/);
+    assert.match(restored, /Extension/);
+  } finally {
+    await source.context.close();
+    await imported.context.close();
+    if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
+  }
+});
+
+test('rejects invalid differentiation imports without changing existing saved plans', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Keep this existing lesson');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    const invalidBackup = [{
+      title: 'Invalid imported lesson',
+      objectives: 'A valid objective',
+      duration: '40',
+      status: 'Draft',
+      differentiation: {
+        version: 1,
+        variants: [{
+          id: 'variant-invalid',
+          label: 'Extension',
+          activity: 'Reference an objective that does not exist',
+          objectiveIds: ['missing-objective-id'],
+          teacherNote: ''
+        }]
+      }
+    }];
+
+    const dialogPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'invalid-differentiation-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(invalidBackup))
+    });
+    const dialog = await dialogPromise;
+    assert.equal(dialog.type(), 'alert');
+    assert.match(dialog.message(), /Invalid differentiation/);
+    await dialog.accept();
+
+    const after = await page.evaluate(key => localStorage.getItem(key), KEY);
+    assert.equal(after, before, 'invalid import must not modify localStorage');
+    assert.match(await page.locator('#savedList').innerText(), /Keep this existing lesson/);
+    assert.doesNotMatch(await page.locator('#savedList').innerText(), /Invalid imported lesson/);
+  } finally {
+    await context.close();
+  }
+});
