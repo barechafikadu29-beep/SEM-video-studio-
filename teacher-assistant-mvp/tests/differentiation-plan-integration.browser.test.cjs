@@ -180,3 +180,34 @@ test('recognizes multiple intentionally not-assessed objective lines', async () 
     await context.close();
   }
 });
+
+
+test('preserves malformed local storage and blocks writes while offering an exact raw backup', async () => {
+  const context = await browser.newContext({ acceptDownloads: true });
+  const page = await context.newPage();
+  const raw = '[null]';
+  try {
+    await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), { key: KEY, value: raw });
+    await page.goto(baseUrl + '/index.html');
+    await page.locator('#storageRecoveryNotice').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#storageRecoveryNotice').innerText(), /original browser data has been preserved/i);
+    assert.equal(await page.locator('#count').innerText(), '0 saved');
+
+    await page.locator('#title').fill('Attempted replacement');
+    await page.locator('#objectives').fill('A valid objective');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), raw,
+      'blocked save must leave the original invalid value untouched');
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export backup' }).click();
+    const download = await downloadPromise;
+    const filePath = await download.path();
+    assert.ok(filePath);
+    assert.equal(fs.readFileSync(filePath, 'utf8'), raw,
+      'recovery export must preserve the exact original stored value');
+    fs.unlinkSync(filePath);
+  } finally {
+    await context.close();
+  }
+});
