@@ -1,6 +1,6 @@
 # Smart Education Media (SEM) — Master Product & Engineering Roadmap
 
-**Status:** Draft for owner review · **Version:** 0.1 · **Updated:** 2026-12-06  
+**Status:** Draft for owner review · **Version:** 0.1 · **Updated:** 2026-12-07  
 **Product principle:** teacher-first, multilingual, evidence-informed, privacy-conscious, human-approved.
 
 ## 1. Vision
