@@ -96,6 +96,29 @@ test('export contains the saved differentiation data and import round-trips it',
   assert.equal(roundTripped[0].differentiation.variants[0].teacherNote, 'Keep teacher judgement');
 });
 
+test('linked differentiation variants reuse the exact saved objective IDs', async () => {
+  const app = boot();
+  fillValidPlan(app);
+  el(app, 'alignmentObjectives').value = 'Explain the concept using an example.';
+  el(app, 'differentiationVariants').value =
+    'Guided support | Use a worked example | 1 | Offer prompts';
+  await el(app, 'lessonForm').dispatch('submit');
+
+  const saved = savedPlans(app)[0];
+  const objectiveId = saved.objectiveAlignment.objectives[0].id;
+  assert.deepEqual(saved.differentiation.variants[0].objectiveIds, [objectiveId]);
+  assert.doesNotThrow(() => validateDifferentiation(
+    saved.differentiation,
+    saved.objectiveAlignment.objectives.map(objective => objective.id)
+  ));
+
+  const reloaded = boot(app.storage);
+  reloaded.context.editPlan(saved.id);
+  await el(reloaded, 'lessonForm').dispatch('submit');
+  const edited = savedPlans(reloaded)[0];
+  assert.deepEqual(edited.differentiation.variants[0].objectiveIds, [objectiveId]);
+});
+
 test('invalid differentiation import preserves existing browser data and skips confirmation', async () => {
   const app = boot();
   fillValidPlan(app);
