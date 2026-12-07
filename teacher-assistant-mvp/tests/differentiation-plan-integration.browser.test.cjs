@@ -166,3 +166,17 @@ test('rejects invalid differentiation imports without changing existing saved pl
     await context.close();
   }
 });
+
+
+test('recognizes multiple intentionally not-assessed objective lines', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await page.locator('#alignmentObjectives').fill('Objective one\nObjective two');
+    await page.locator('#alignmentActivities').fill('Activity one | 1\nActivity two | 2');
+    await page.locator('#alignmentNotAssessed').fill('1 | Introduced only\n2 | Evidence gathered next lesson');
+    const messages = await page.evaluate(() => alignmentGapMessages());
+    assert.deepEqual(messages, [], 'both intentional non-assessment reasons should be recognized');
+  } finally {
+    await context.close();
+  }
+});
