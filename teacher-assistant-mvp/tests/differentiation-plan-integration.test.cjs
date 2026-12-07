@@ -35,8 +35,15 @@ test('legacy backups without differentiation remain compatible',()=>{
  assert.match(html,/if\(row\.differentiation!==undefined\)/);
 });
 test('restored multiline editors join entries with real newline characters',()=>{
- const actual=String.raw`.join('\n')`;
- const escaped=String.raw`.join('\\n')`;
- assert.equal(html.split(actual).length-1,3);
- assert.equal(html.includes(escaped),false);
-});
+ const start=html.indexOf('function writeForm(p){');
+ const end=html.indexOf('\nfunction save()',start);
+ assert.ok(start>=0&&end>start,'writeForm function should be present');
+ const writeForm=html.slice(start,end);
+ const actual=".join('\\n')";
+ const escaped=".join('\\\\n')";
+ for(const field of ['alignmentObjectives','alignmentActivities','alignmentAssessments','alignmentNotAssessed','differentiationVariants']){
+  assert.ok(writeForm.includes("$('"+field+"').value="),'writeForm should restore '+field);
+ }
+ assert.equal(writeForm.split(actual).length-1,5,'all five multiline editor fields should use real newline joins');
+ assert.equal(writeForm.includes(escaped),false,'restoration must not join with a literal backslash-n');
+});;
