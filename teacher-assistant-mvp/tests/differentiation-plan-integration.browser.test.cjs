@@ -211,3 +211,46 @@ test('preserves malformed local storage and blocks writes while offering an exac
     await context.close();
   }
 });
+
+test('preserves the last saved plan when browser storage rejects an edit or deletion', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Original saved lesson');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    await page.evaluate(key => {
+      const original = Storage.prototype.setItem;
+      window.__restoreStorageSetItem = () => { Storage.prototype.setItem = original; };
+      Storage.prototype.setItem = function (name, value) {
+        if (name === key) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+        return original.call(this, name, value);
+      };
+    }, KEY);
+
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    await page.locator('#title').fill('Unsaved replacement');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+    await page.locator('#storageWriteNotice').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#storageWriteNotice').innerText(), /previously saved plans are unchanged/i);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before);
+    assert.match(await page.locator('#savedList').innerText(), /Original saved lesson/);
+    assert.doesNotMatch(await page.locator('#savedList').innerText(), /Unsaved replacement/);
+
+    const deleteDialog = page.waitForEvent('dialog').then(dialog => dialog.accept());
+    await Promise.all([
+      deleteDialog,
+      page.locator('#savedList button[data-action="delete"]').first().click()
+    ]);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'failed deletion must not change the persisted record');
+    assert.match(await page.locator('#savedList').innerText(), /Original saved lesson/);
+
+    await page.evaluate(() => window.__restoreStorageSetItem());
+    await page.locator('#title').fill('Successfully saved replacement');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+    const afterRetry = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
+    assert.equal(afterRetry[0].title, 'Successfully saved replacement',
+      'teacher can retry after storage becomes available');
+  } finally {
+    await context.close();
+  }
+});
