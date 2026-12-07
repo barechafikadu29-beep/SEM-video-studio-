@@ -50,8 +50,13 @@ async function createPlan(page, title = 'Differentiated fractions lesson') {
     'Additional guidance | Use worked examples and guided practice | 1 | Offer prompts and extra time\n' +
     'Extension | Create a new problem and compare methods | 1 | Invite independent explanation'
   );
-  await page.locator('#lessonForm button[type="submit"]').click();
-  await page.locator('#savedList button[data-action="open"]').first().waitFor();
+  const form = page.locator('#lessonForm');
+  await form.waitFor({ state: 'visible', timeout: 5000 }).catch(async error => {
+    const body = await page.locator('body').innerText().catch(() => '<no body>');
+    throw new Error('Lesson form did not render. Page content: ' + body.slice(0, 1200) + '. Original: ' + error.message);
+  });
+  await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+  await page.locator('#savedList button[data-action="open"]').first().waitFor({ timeout: 5000 });
 }
 
 test.before(async () => {
