@@ -63,7 +63,7 @@ function savedPlans(app) { return JSON.parse(app.storage.sem_teacher_plans_mvp_v
 test('save and reload retain teacher-authored differentiation and restore editor text', async () => {
   const app = boot();
   fillValidPlan(app);
-  await app.elements.get('lessonForm').dispatch('submit');
+  await el(app, 'lessonForm').dispatch('submit');
   const saved = savedPlans(app);
   assert.equal(saved.length, 1);
   assert.equal(saved[0].differentiation.variants[0].label, 'Teacher choice');
@@ -71,7 +71,7 @@ test('save and reload retain teacher-authored differentiation and restore editor
   const reloaded = boot(app.storage);
   assert.equal(savedPlans(reloaded).length, 1);
   reloaded.context.editPlan(saved[0].id);
-  assert.equal(reloaded.elements.get('differentiationVariants').value,
+  assert.equal(el(reloaded, 'differentiationVariants').value,
     'Teacher choice | Use a locally relevant example |  | Keep teacher judgement');
 });
 
@@ -84,7 +84,7 @@ test('export contains the saved differentiation data and import round-trips it',
   assert.equal(exported[0].differentiation.variants[0].activity, 'Use a locally relevant example');
 
   const target = boot({});
-  target.elements.get('importFile').files = [{
+  el(target, 'importFile').files = [{
     size: 100,
     async text() { return JSON.stringify(exported); }
   }];
@@ -115,7 +115,7 @@ test('invalid differentiation import preserves existing browser data and skips c
       variants: [{ id: 'v1', label: 'Option', activity: 'Task', objectiveIds: ['missing-objective'] }]
     }
   }];
-  app.elements.get('importFile').files = [{
+  el(app, 'importFile').files = [{
     size: 100,
     async text() { return JSON.stringify(invalid); }
   }];
