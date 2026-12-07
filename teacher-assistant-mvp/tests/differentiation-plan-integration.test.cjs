@@ -37,7 +37,7 @@ test('legacy backups without differentiation remain compatible',()=>{
 });
 test('restored multiline editors join entries with real newline characters',()=>{
  const start=html.indexOf('function writeForm(p){');
- const end=html.indexOf('\nfunction save()',start);
+ const end=html.indexOf('\nfunction save(',start);
  assert.ok(start>=0&&end>start,'writeForm function should be present');
  const writeForm=html.slice(start,end);
  const actual=".join('\\n')";
