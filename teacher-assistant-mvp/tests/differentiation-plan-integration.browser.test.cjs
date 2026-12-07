@@ -288,3 +288,63 @@ test('handles unavailable browser storage without pretending a recovery export e
     await context.close();
   }
 });
+
+
+test('preserves exact linked objective IDs after browser reload and re-save', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Objective link re-save lesson');
+    const before = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
+    const objectiveId = before[0].objectiveAlignment.objectives[0].id;
+    assert.ok(objectiveId);
+    assert.deepEqual(before[0].differentiation.variants[0].objectiveIds, [objectiveId]);
+
+    await page.reload();
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const after = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
+    assert.equal(after.length, 1);
+    assert.equal(after[0].objectiveAlignment.objectives[0].id, objectiveId,
+      're-saving a restored plan must not regenerate its objective ID');
+    assert.deepEqual(after[0].differentiation.variants[0].objectiveIds, [objectiveId],
+      'the variant must continue pointing to the exact persisted objective ID');
+    assert.deepEqual(after[0].differentiation.variants[1].objectiveIds, [objectiveId],
+      'all linked variants must retain their objective references');
+  } finally {
+    await context.close();
+  }
+});
+
+test('preserves exact objective links through browser backup export and import', async () => {
+  const source = await newPlannerPage();
+  const imported = await newPlannerPage();
+  let backupPath;
+  try {
+    await createPlan(source.page, 'Objective link backup lesson');
+    const sourcePlan = await source.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    const expectedObjectiveId = sourcePlan.objectiveAlignment.objectives[0].id;
+    assert.deepEqual(sourcePlan.differentiation.variants[0].objectiveIds, [expectedObjectiveId]);
+
+    const downloadPromise = source.page.waitForEvent('download');
+    await source.page.getByRole('button', { name: 'Export backup' }).click();
+    const download = await downloadPromise;
+    backupPath = await download.path();
+    assert.ok(backupPath, 'export should produce a downloadable backup');
+
+    const importDialog = imported.page.waitForEvent('dialog');
+    await imported.page.locator('#importFile').setInputFiles(backupPath);
+    await (await importDialog).accept();
+    await imported.page.locator('#savedList button[data-action="open"]').first().waitFor();
+
+    const importedPlan = await imported.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    assert.equal(importedPlan.objectiveAlignment.objectives[0].id, expectedObjectiveId);
+    assert.deepEqual(importedPlan.differentiation.variants[0].objectiveIds, [expectedObjectiveId],
+      'backup import must preserve the exact objective link, not just its display text');
+    assert.deepEqual(importedPlan.differentiation.variants[1].objectiveIds, [expectedObjectiveId]);
+  } finally {
+    await source.context.close();
+    await imported.context.close();
+    if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
+  }
+});
