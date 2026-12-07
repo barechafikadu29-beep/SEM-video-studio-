@@ -41,8 +41,8 @@ function boot(storage = {}) {
     Blob: class extends Blob { constructor(parts, options) { super(parts, options); blobs.push(this); } },
     URL: { createObjectURL(blob) { context.lastExportBlob = blob; return 'blob:sem-test'; }, revokeObjectURL() {} },
     crypto: { randomUUID: () => 'test-uuid-' + Math.random().toString(16).slice(2) },
-    SemDifferentiation: { validateDifferentiation },
-    SemObjectiveAlignment: { validateObjectiveAlignment },
+    SemDifferentiation: { validateDifferentiation: (value, ids) => validateDifferentiation(JSON.parse(JSON.stringify(value)), Array.from(ids || [])) },
+    SemObjectiveAlignment: { validateObjectiveAlignment: value => validateObjectiveAlignment(JSON.parse(JSON.stringify(value))) },
     window: { scrollTo() {} },
     confirm() { confirmCalls++; return true; },
     alert(message) { alerts.push(String(message)); }
