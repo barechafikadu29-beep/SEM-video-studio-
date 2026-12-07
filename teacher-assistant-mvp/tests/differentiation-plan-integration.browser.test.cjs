@@ -254,3 +254,37 @@ test('preserves the last saved plan when browser storage rejects an edit or dele
     await context.close();
   }
 });
+
+test('handles unavailable browser storage without pretending a recovery export exists', async () => {
+  const context = await browser.newContext({ acceptDownloads: true });
+  const page = await context.newPage();
+  try {
+    await page.addInitScript(key => {
+      const originalGet = Storage.prototype.getItem;
+      const originalSet = Storage.prototype.setItem;
+      window.__writeAttempted = false;
+      Storage.prototype.getItem = function (name) {
+        if (name === key) throw new DOMException('Storage access denied', 'SecurityError');
+        return originalGet.call(this, name);
+      };
+      Storage.prototype.setItem = function (name, value) {
+        if (name === key) window.__writeAttempted = true;
+        return originalSet.call(this, name, value);
+      };
+    }, KEY);
+    await page.goto(baseUrl + '/index.html');
+    await page.locator('#storageRecoveryNotice').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#storageRecoveryNotice').innerText(), /could not be read/i);
+    assert.equal(await page.locator('#count').innerText(), '0 saved');
+    assert.equal(await page.locator('#exportBackupButton').isDisabled(), true);
+    assert.equal(await page.locator('#importBackupButton').isDisabled(), true);
+
+    await page.locator('#title').fill('Must not overwrite inaccessible storage');
+    await page.locator('#objectives').fill('A valid objective');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+    assert.equal(await page.evaluate(() => window.__writeAttempted), false,
+      'planner must not attempt a write when saved data could not be read');
+  } finally {
+    await context.close();
+  }
+});
