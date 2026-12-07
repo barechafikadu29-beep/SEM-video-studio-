@@ -348,3 +348,38 @@ test('preserves exact objective links through browser backup export and import',
     if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
   }
 });
+
+test('supports keyboard navigation and exposes accessible names for core planner controls', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    // Verify the real Chromium tab order from the document's initial focus state.
+    await page.keyboard.press('Tab');
+    assert.match(await page.evaluate(() => document.activeElement.textContent || ''), /New plan/);
+
+    await page.keyboard.press('Tab');
+    assert.equal((await page.evaluate(() => document.activeElement.textContent || '')).trim(), 'Export backup');
+
+    await page.keyboard.press('Tab');
+    assert.equal((await page.evaluate(() => document.activeElement.textContent || '')).trim(), 'Print plan');
+
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'title');
+
+    // Explicit label associations provide accessible names without relying on placeholders.
+    assert.equal(await page.getByLabel('Plan title', { exact: true }).count(), 1);
+    assert.equal(await page.getByLabel('Working language', { exact: true }).count(), 1);
+    assert.equal(await page.getByRole('button', { name: 'Save lesson plan', exact: true }).count(), 1);
+    assert.equal(await page.getByRole('button', { name: 'Export backup', exact: true }).count(), 1);
+
+    // Dynamic feedback and recovery notices expose their intended announcement/focus semantics.
+    assert.equal(await page.locator('#alignmentSummary').getAttribute('role'), 'status');
+    assert.equal(await page.locator('#alignmentSummary').getAttribute('aria-live'), 'polite');
+    assert.equal(await page.locator('#alignmentError').getAttribute('role'), 'alert');
+    assert.equal(await page.locator('#storageRecoveryNotice').getAttribute('role'), 'alert');
+    assert.equal(await page.locator('#storageRecoveryNotice').getAttribute('tabindex'), '-1');
+    assert.equal(await page.locator('#storageWriteNotice').getAttribute('role'), 'alert');
+    assert.equal(await page.locator('#storageWriteNotice').getAttribute('tabindex'), '-1');
+  } finally {
+    await context.close();
+  }
+});
