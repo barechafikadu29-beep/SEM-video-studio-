@@ -235,9 +235,11 @@ test('preserves the last saved plan when browser storage rejects an edit or dele
     assert.match(await page.locator('#savedList').innerText(), /Original saved lesson/);
     assert.doesNotMatch(await page.locator('#savedList').innerText(), /Unsaved replacement/);
 
-    const deleteDialog = page.waitForEvent('dialog');
-    await page.locator('#savedList button[data-action="delete"]').first().click();
-    await (await deleteDialog).accept();
+    const deleteDialog = page.waitForEvent('dialog').then(dialog => dialog.accept());
+    await Promise.all([
+      deleteDialog,
+      page.locator('#savedList button[data-action="delete"]').first().click()
+    ]);
     assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
       'failed deletion must not change the persisted record');
     assert.match(await page.locator('#savedList').innerText(), /Original saved lesson/);
