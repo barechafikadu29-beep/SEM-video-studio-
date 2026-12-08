@@ -53,7 +53,7 @@ test('persists only allowlisted interface-locale preferences and tolerates write
   assert.equal(resolver.writeLocalePreference({ setItem: () => { throw new Error('Quota'); } }, 'am'), false);
 });
 
-test('keeps interface locale independent from lesson and source language metadata', () => {
+test('keeps interface locale preference separate in the target lesson/source metadata contract', () => {
   const lesson = {
     contentLanguage: 'Afaan Oromoo',
     sourceLanguage: 'Amharic',
