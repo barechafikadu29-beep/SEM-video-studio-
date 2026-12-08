@@ -52,7 +52,6 @@
   }
   function apply(locale) {
     const translator = resolver.createTranslator(resources, locale);
-    document.documentElement.lang = translator.locale;
     document.querySelectorAll('[data-sem-i18n]').forEach(element => {
       const message = translator.t(element.getAttribute('data-sem-i18n'));
       if (message) element.textContent = message;
@@ -60,6 +59,7 @@
     const item = resources[translator.locale];
     const pending = translator.locale !== 'en' &&
       (!item || item.translationStatus === 'pending-human-review' || !Object.keys(item.messages || {}).length);
+    document.documentElement.lang = pending ? 'en' : translator.locale;
     status.textContent = pending
       ? names[translator.locale] + ' translations are pending human review. English text is shown until approved translations are added.'
       : 'Interface language: ' + names[translator.locale] + '.';
