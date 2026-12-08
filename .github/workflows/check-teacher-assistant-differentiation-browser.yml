@@ -6,11 +6,13 @@ on:
       - sem-differentiation-plan-integration
       - sem-teacher-assistant-playwright-objective-roundtrip
       - sem-teacher-assistant-keyboard-accessibility
+      - sem-teacher-assistant-locale-resolver
   push:
     branches:
       - sem-differentiation-plan-browser-tests-v2
       - sem-teacher-assistant-keyboard-accessibility
       - sem-teacher-assistant-locale-resolver
+      - sem-teacher-assistant-source-language-field
 
 permissions:
   contents: read
