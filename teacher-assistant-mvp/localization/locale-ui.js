@@ -29,12 +29,21 @@
   status.setAttribute('aria-live', 'polite');
   status.style.width = '100%';
   actions.appendChild(status);
-  let activeLocale = resolver.readLocalePreference(window.localStorage);
+  let preferenceStorage;
+  try {
+    preferenceStorage = window.localStorage;
+  } catch (_) {
+    preferenceStorage = {
+      getItem() { throw new Error('Locale preference storage is unavailable'); },
+      setItem() { throw new Error('Locale preference storage is unavailable'); }
+    };
+  }
+  let activeLocale = resolver.readLocalePreference(preferenceStorage);
   let resourcesReady = false;
   select.value = activeLocale;
   select.addEventListener('change', () => {
     activeLocale = resolver.normalizeLocale(select.value);
-    resolver.writeLocalePreference(window.localStorage, activeLocale);
+    resolver.writeLocalePreference(preferenceStorage, activeLocale);
     if (resourcesReady) apply(activeLocale);
   });
 
