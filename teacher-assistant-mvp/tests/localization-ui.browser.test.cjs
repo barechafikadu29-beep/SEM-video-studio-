@@ -88,3 +88,20 @@ test('locale preference storage errors do not block lesson-plan storage', async 
     assert.equal(saved[0].title, 'Storage isolation test');
   } finally { await context.close(); }
 });
+
+test('an inaccessible localStorage property does not prevent the locale selector from loading', async () => {
+  const context = await browser.newContext(), page = await context.newPage();
+  try {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        configurable: true,
+        get() { throw new DOMException('Storage access denied', 'SecurityError'); }
+      });
+    });
+    await page.goto(baseUrl + '/index.html');
+    await page.locator('#interfaceLocale').waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.querySelector('#localeStatus')?.textContent.includes('Interface language: English.'));
+    assert.equal(await page.locator('#interfaceLocale').inputValue(), 'en');
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+  } finally { await context.close(); }
+});
