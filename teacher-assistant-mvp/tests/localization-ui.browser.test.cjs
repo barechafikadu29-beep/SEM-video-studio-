@@ -47,6 +47,7 @@ test('interface locale stays separate from lesson language and teacher-authored 
     await selector.selectOption('om');
     await page.locator('#localeStatus').waitFor();
     assert.match(await page.locator('#localeStatus').innerText(), /pending human review/i);
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en', 'document language must match the English fallback actually shown');
     assert.equal(await page.locator('label[for="title"]').innerText(), 'Plan title');
     assert.equal(await page.locator('#title').inputValue(), 'Afaan Oromoo fractions lesson');
     assert.equal(await page.locator('#objectives').inputValue(), 'Barattoonni waa baratu');
