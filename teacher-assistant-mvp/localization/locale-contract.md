@@ -1,6 +1,6 @@
 # Teacher Assistant locale contract (foundation)
 
-**Status:** Initial technical foundation; interface translation is not yet integrated.
+**Status:** Interface-locale selector integrated; non-English translation content remains pending qualified human review.
 **Resource format:** Versioned UTF-8 JSON.
 **Supported identifiers:** `en`, `om`, `am`, `ti`.
 
@@ -30,13 +30,17 @@ The English dictionary is the source dictionary. Afaan Oromoo, Amharic and Tigri
 
 ## Current scope and limitations
 
-This commit adds the resolver, resource contracts and unit tests only. It does not yet add a visible interface-language selector, wire translations into the page, translate lesson content, call a translation service, or change cloud, authentication, sync or production data behavior. Those are separate reviewable increments.
+The Teacher Assistant now has a visible, keyboard-accessible interface-language selector. Its preference is stored independently under `sem_teacher_locale_v1`; the existing `Working language` field remains lesson metadata. The page loads only fixed, checked-in resource paths and renders translated strings with `textContent`. While Afaan Oromoo, Amharic and Tigrigna dictionaries are empty and pending review, the selector preserves the user's preference but the interface visibly remains in English fallback; the document language also remains `en` so assistive technology reads the text accurately.
+
+The page still does not implement a separate source-language field. No automatic translation, external translation requests, cloud sync, authentication, Supabase, production data, deployment or publishing are included.
 
 ## Acceptance checks
 
 - Unknown locale and storage failure -> English.
 - Missing message in a locale -> English source message.
 - Allowlisted locale preference is persisted independently.
-- Switching the interface preference does not mutate lesson/source metadata.
+- Switching the interface preference does not mutate lesson/source metadata or teacher-authored lesson content.
+- Interface preference storage failures do not block lesson-plan storage.
+- The browser tab order includes the new interface-language selector and its accessible name.
 - Afaan Oromoo, Amharic and Tigrigna Unicode samples survive UTF-8 JSON round-trips.
 - Unreviewed dictionaries remain visibly marked pending and empty.
