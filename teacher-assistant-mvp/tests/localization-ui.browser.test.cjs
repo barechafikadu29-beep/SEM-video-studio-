@@ -105,3 +105,18 @@ test('an inaccessible localStorage property does not prevent the locale selector
     assert.equal(await page.locator('html').getAttribute('lang'), 'en');
   } finally { await context.close(); }
 });
+
+test('every marked interface label has an English source message', async () => {
+  const context = await browser.newContext(), page = await context.newPage();
+  try {
+    await page.goto(baseUrl + '/index.html');
+    await page.locator('#interfaceLocale').waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.querySelector('#localeStatus')?.textContent.includes('Interface language: English.'));
+    const missing = await page.evaluate(async () => {
+      const resource = await (await fetch('locales/en.json')).json();
+      const keys = [...document.querySelectorAll('[data-sem-i18n]')].map(node => node.getAttribute('data-sem-i18n'));
+      return keys.filter(key => typeof resource.messages[key] !== 'string');
+    });
+    assert.deepEqual(missing, [], 'all marked interface strings must have English source text');
+  } finally { await context.close(); }
+});
