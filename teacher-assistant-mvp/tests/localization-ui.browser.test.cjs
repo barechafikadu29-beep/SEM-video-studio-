@@ -39,6 +39,7 @@ test('interface locale stays separate from lesson language and teacher-authored 
     await page.goto(baseUrl + '/index.html');
     const selector = page.locator('#interfaceLocale');
     await selector.waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.querySelector('#localeStatus')?.textContent.includes('Interface language: English.'));
     assert.equal(await selector.inputValue(), 'en');
     await page.locator('#title').fill('Afaan Oromoo fractions lesson');
     await page.locator('#objectives').fill('Barattoonni waa baratu');
@@ -75,6 +76,7 @@ test('locale preference storage errors do not block lesson-plan storage', async 
     await page.goto(baseUrl + '/index.html');
     const selector = page.locator('#interfaceLocale');
     await selector.waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.querySelector('#localeStatus')?.textContent.includes('Interface language: English.'));
     assert.equal(await selector.inputValue(), 'en');
     await selector.selectOption('am');
     assert.match(await page.locator('#localeStatus').innerText(), /pending human review/i);
