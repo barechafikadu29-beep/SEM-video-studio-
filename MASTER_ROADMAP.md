@@ -383,3 +383,26 @@ A follow-up review found and corrected an objective-reference consistency defect
 - PR #59 remains Draft and unmerged, stacked on PR #58. No cloud sync, production Supabase, learner data, deployment or publishing changes are included.
 
 Next: add full browser-engine coverage for the integrated planner, then complete teacher workflow and accessibility review. Keep the local-only boundary and human teacher control intact.
+
+
+## 20. Teacher Assistant browser workflow and keyboard accessibility (Dec 8, 2026)
+
+The local Teacher Assistant test stack now includes dedicated Chromium coverage for objective-link persistence, backup recovery and keyboard accessibility. The work remains isolated in Draft pull requests.
+
+- Dependency chain verified by exact commit comparison: PR #64 (733e65f59117ef1038618338c466fe8eaf508389 → c5bffac8fe09993cc8b997c951d56e05157bf542, 3 ahead/0 behind); PR #66 (c5bffac8fe09993cc8b997c951d56e05157bf542 → 6f26fcda4a4e221e7f9ed23189b1309375ee3e2c, 3 ahead/0 behind); PR #67 (6f26fcda4a4e221e7f9ed23189b1309375ee3e2c → 36eeddfc0046bcceaac40c8c9ad811acc38d878f, 2 ahead/0 behind); PR #68 (36eeddfc0046bcceaac40c8c9ad811acc38d878f → 57a23ed2a5c710ec19b3887351eab78a7c7c36c5, 3 ahead/0 behind).
+- PR #68 adds a real Chromium keyboard-only tab-order/accessibility regression, keyboard Enter form submission, and keyboard activation of New plan. It also extends the browser workflow to run on the stacked follow-up branch.
+- Exact-head PR #68 push browser workflow [48103267376](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/48103267376), PR browser workflow [48103285371](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/48103285371), and integration workflow [48103285090](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/48103285090) report success. Job logs for the dedicated Chromium run completed the browser regression step successfully.
+- PR #64, #66, #67 and #68 remain Draft/open/unmerged. The chain is test and local-browser workflow work only; no production sync, learner data, Supabase changes, deployment or publishing.
+
+## 21. Teacher Assistant localization foundation (Dec 8, 2026)
+
+PR #65 remains the documentation-only localization design baseline. PR #70 adds a small, separately reviewable technical foundation, stacked on PR #68.
+
+- PR #65 design head: 4f4763237e300489a6ba7ef19861cb3a19aecc8a. It defines separate interfaceLocale, contentLanguage and sourceLanguage concepts, English fallback, UTF-8 resource dictionaries, Unicode preservation and human review gates. It does not implement runtime localization.
+- PR #70 head: 0c10b92cb47e894af3c57a5ac5969ba575d73bca; base is PR #68 head 57a23ed2a5c710ec19b3887351eab78a7c7c36c5. The branch compares 15 commits ahead, 0 behind. PR #70 is Draft/open/unmerged.
+- The resolver supports allowlisted en, om, am, ti identifiers, English fallback for unknown locales and missing keys, and a separate local preference key sem_teacher_locale_v1. Seven resolver acceptance tests passed in exact-head push workflow [48103941820](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/48103941820).
+- A real Chromium regression was added for Afaan Oromoo, Amharic and Tigrigna lesson text through save, reload and reopen. Exact-head browser workflow [48103941643](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/48103941643) was still in progress at the time this roadmap entry was written; do not claim a browser pass until it completes.
+- Important implementation gap found during source inspection: the current Teacher Assistant page has one Working language field and no distinct source-language field. The three-way language separation is the target contract, not yet fully represented in the runtime data model.
+- Afaan Oromoo, Amharic and Tigrigna resource dictionaries are intentionally empty and marked pending-human-review. No unreviewed educational translations are presented as approved. There is no visible locale selector or translated interface yet.
+- No translation API, automatic translation, cloud preference sync, authentication, production Supabase, deployment or publishing is included. Human reviewers and UI integration remain required before claiming multilingual interface support.
+
