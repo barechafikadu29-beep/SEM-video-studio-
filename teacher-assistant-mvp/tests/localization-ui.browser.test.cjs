@@ -1,0 +1,87 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+const root = path.resolve(__dirname, '..');
+const PLAN_KEY = 'sem_teacher_plans_mvp_v1';
+const LOCALE_KEY = 'sem_teacher_locale_v1';
+let server, browser, baseUrl;
+function staticServer() {
+  return http.createServer((req, res) => {
+    const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    const file = path.resolve(root, '.' + pathname);
+    if (file !== root && !file.startsWith(root + path.sep)) return res.writeHead(403).end('Forbidden');
+    fs.readFile(file, (err, data) => {
+      if (err) return res.writeHead(404).end('Not found');
+      const type = file.endsWith('.js') ? 'text/javascript; charset=utf-8' :
+        file.endsWith('.json') ? 'application/json; charset=utf-8' :
+        file.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream';
+      res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' }).end(data);
+    });
+  });
+}
+test.before(async () => {
+  server = staticServer();
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  baseUrl = 'http://127.0.0.1:' + server.address().port;
+  browser = await chromium.launch({ headless: true });
+});
+test.after(async () => {
+  if (browser) await browser.close();
+  if (server) await new Promise(resolve => server.close(resolve));
+});
+test('interface locale stays separate from lesson language and teacher-authored content', async () => {
+  const context = await browser.newContext(), page = await context.newPage();
+  try {
+    await page.goto(baseUrl + '/index.html');
+    const selector = page.locator('#interfaceLocale');
+    await selector.waitFor({ state: 'visible' });
+    assert.equal(await selector.inputValue(), 'en');
+    await page.locator('#title').fill('Afaan Oromoo fractions lesson');
+    await page.locator('#objectives').fill('Barattoonni waa baratu');
+    await page.locator('#language').selectOption({ label: 'Afaan Oromoo' });
+    await selector.selectOption('om');
+    await page.locator('#localeStatus').waitFor();
+    assert.match(await page.locator('#localeStatus').innerText(), /pending human review/i);
+    assert.equal(await page.locator('label[for="title"]').innerText(), 'Plan title');
+    assert.equal(await page.locator('#title').inputValue(), 'Afaan Oromoo fractions lesson');
+    assert.equal(await page.locator('#objectives').inputValue(), 'Barattoonni waa baratu');
+    assert.equal(await page.locator('#language').inputValue(), 'Afaan Oromoo');
+    assert.equal(await page.evaluate(k => localStorage.getItem(k), LOCALE_KEY), 'om');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+    const saved = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), PLAN_KEY);
+    assert.equal(saved[0].title, 'Afaan Oromoo fractions lesson');
+    assert.equal(saved[0].objectives, 'Barattoonni waa baratu');
+    assert.equal(saved[0].language, 'Afaan Oromoo');
+    await page.reload();
+    await selector.waitFor({ state: 'visible' });
+    assert.equal(await selector.inputValue(), 'om');
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    assert.equal(await page.locator('#title').inputValue(), 'Afaan Oromoo fractions lesson');
+    assert.equal(await page.locator('#objectives').inputValue(), 'Barattoonni waa baratu');
+  } finally { await context.close(); }
+});
+test('locale preference storage errors do not block lesson-plan storage', async () => {
+  const context = await browser.newContext(), page = await context.newPage();
+  try {
+    await page.addInitScript(key => {
+      const get = Storage.prototype.getItem, set = Storage.prototype.setItem;
+      Storage.prototype.getItem = function(name) { if (name === key) throw new DOMException('Denied', 'SecurityError'); return get.call(this, name); };
+      Storage.prototype.setItem = function(name, value) { if (name === key) throw new DOMException('Denied', 'SecurityError'); return set.call(this, name, value); };
+    }, LOCALE_KEY);
+    await page.goto(baseUrl + '/index.html');
+    const selector = page.locator('#interfaceLocale');
+    await selector.waitFor({ state: 'visible' });
+    assert.equal(await selector.inputValue(), 'en');
+    await selector.selectOption('am');
+    assert.match(await page.locator('#localeStatus').innerText(), /pending human review/i);
+    await page.locator('#title').fill('Storage isolation test');
+    await page.locator('#objectives').fill('Explain a concept.');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+    const saved = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), PLAN_KEY);
+    assert.equal(saved[0].title, 'Storage isolation test');
+  } finally { await context.close(); }
+});
