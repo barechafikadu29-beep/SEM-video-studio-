@@ -451,3 +451,62 @@ test('supports keyboard navigation and exposes accessible names for core planner
     await context.close();
   }
 });
+
+
+test('keeps content language distinct from source material language after save and reload', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await page.locator('#title').fill('Multilingual source lesson');
+    await page.locator('#language').selectOption({ label: 'Afaan Oromoo' });
+    await page.locator('#sourceLanguage').selectOption({ label: 'Amharic' });
+    await page.locator('#objectives').fill('Barattoonni yaada ijoo ibsu.');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
+    assert.equal(stored.length, 1);
+    assert.equal(stored[0].language, 'Afaan Oromoo');
+    assert.equal(stored[0].sourceLanguage, 'Amharic');
+
+    await page.reload();
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    assert.equal(await page.locator('#language').inputValue(), 'Afaan Oromoo');
+    assert.equal(await page.locator('#sourceLanguage').inputValue(), 'Amharic');
+  } finally {
+    await context.close();
+  }
+});
+
+test('loads older lesson plans without a source language as an empty optional field', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await page.evaluate(key => {
+      localStorage.setItem(key, JSON.stringify([{
+        id: 'legacy-plan-1',
+        title: 'Legacy lesson',
+        language: 'English',
+        curriculum: '',
+        grade: '',
+        subject: '',
+        topic: '',
+        duration: '40',
+        timeAllocation: '',
+        status: 'Draft',
+        context: '',
+        objectives: 'A legacy objective',
+        prior: '',
+        materials: '',
+        approach: '',
+        activities: '',
+        differentiate: '',
+        assessment: '',
+        reflection: ''
+      }]));
+    }, KEY);
+    await page.reload();
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    assert.equal(await page.locator('#language').inputValue(), 'English');
+    assert.equal(await page.locator('#sourceLanguage').inputValue(), '');
+  } finally {
+    await context.close();
+  }
+});
