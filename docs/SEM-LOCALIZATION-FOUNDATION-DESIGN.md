@@ -131,3 +131,10 @@ Before a production release, perform a separate privacy, accessibility and brows
 ## 11. Explicitly not implemented by this document
 
 No interface translation, translation API, automatic language detection, per-section language editor, locale preference control, cloud preference sync, curriculum mapping or production integration is implemented by this design. These remain planned until code and acceptance tests are delivered.
+
+
+## 12. Baseline verification blocker (2026-12-08)
+
+The localization design PR is documentation-only; its pull-request checks nevertheless execute the repository's existing template-builder and DOCX parser workflows. On localization PR head `4f4763237e300489a6ba7ef19861cb3a19aecc8a`, template-builder run [47817451469](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/47817451469) failed in the existing `teacher-assistant-mvp/tests/template-parser.test.cjs` suite (10 passed, 2 failed). The failing tests could not locate/extract the JSON parser function and then raised a syntax error while evaluating the extracted source. The run checked out merge commit `af531ced1bae3a13cd989db9938676d2b9fd5a35` (localization commit merged for CI with base `e4310b2db41618cd30b26133f5f298f1d573da5c`). No localization files or runtime code were involved in those failures.
+
+For comparison, the teacher-workspace branch head `eee1dbc5980049abb5b7fc2c577694c5758a7956` has successful exact-head runs for the browser, template-builder and DOCX parser workflows: `47661011886`, `47661011883` and `47661011757`, respectively. That branch is not the base of this design PR, so its passing results do not clear the base-branch failure. Keep this PR Draft until the base workflow regression is independently diagnosed and corrected in its own scoped change, then rerun the localization PR checks.
