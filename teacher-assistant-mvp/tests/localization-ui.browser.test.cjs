@@ -44,6 +44,7 @@ test('interface locale stays separate from lesson language and teacher-authored 
     await page.locator('#title').fill('Afaan Oromoo fractions lesson');
     await page.locator('#objectives').fill('Barattoonni waa baratu');
     await page.locator('#language').selectOption({ label: 'Afaan Oromoo' });
+    await page.locator('#sourceLanguage').selectOption({ label: 'Amharic' });
     await selector.selectOption('om');
     await page.locator('#localeStatus').waitFor();
     assert.match(await page.locator('#localeStatus').innerText(), /pending human review/i);
@@ -58,12 +59,14 @@ test('interface locale stays separate from lesson language and teacher-authored 
     assert.equal(saved[0].title, 'Afaan Oromoo fractions lesson');
     assert.equal(saved[0].objectives, 'Barattoonni waa baratu');
     assert.equal(saved[0].language, 'Afaan Oromoo');
+    assert.equal(saved[0].sourceLanguage, 'Amharic', 'interface locale changes must not mutate source-language metadata');
     await page.reload();
     await selector.waitFor({ state: 'visible' });
     assert.equal(await selector.inputValue(), 'om');
     await page.locator('#savedList button[data-action="open"]').first().click();
     assert.equal(await page.locator('#title').inputValue(), 'Afaan Oromoo fractions lesson');
     assert.equal(await page.locator('#objectives').inputValue(), 'Barattoonni waa baratu');
+    assert.equal(await page.locator('#sourceLanguage').inputValue(), 'Amharic');
   } finally { await context.close(); }
 });
 test('locale preference storage errors do not block lesson-plan storage', async () => {
