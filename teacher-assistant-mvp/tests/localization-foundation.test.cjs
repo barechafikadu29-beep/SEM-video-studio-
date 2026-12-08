@@ -84,6 +84,6 @@ test('resource dictionaries preserve UTF-8 text exactly and disclose untranslate
 test('interpolates named values as plain text and leaves unknown placeholders intact', () => {
   const translator = resolver.createTranslator(resources, 'en');
   assert.equal(translator.t('notice.prototype'), 'This planner saves only in this browser.');
-  assert.equal(translator.t('app.title', { name: '<teacher>' }), 'Teacher Assistant');
+  assert.equal(translator.t('lesson.objectiveCount', { count: '<teacher>' }), 'Objectives: <teacher>');
   assert.equal(translator.t('missing {name}', { name: '<teacher>' }), '');
 });
