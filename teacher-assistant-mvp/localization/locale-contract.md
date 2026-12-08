@@ -12,6 +12,8 @@
 
 Changing an interface locale must not edit lesson content, delivery-language metadata or source-language metadata. Selecting a lesson language does not translate a lesson.
 
+**Current implementation note:** inspection of the Teacher Assistant page at PR #68's base head found a single “Working language” lesson field. It did not find a separate source-language field or explicit `contentLanguage`/`sourceLanguage` properties. The three-way separation above is therefore the target data contract, not a claim that the current page already implements all three fields.
+
 ## Resolver behavior
 
 - English (`en`) is the default and fallback.
