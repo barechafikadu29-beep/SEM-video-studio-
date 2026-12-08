@@ -1,0 +1,23 @@
+name: Check Teacher Assistant localization foundation
+
+on:
+  pull_request:
+    branches:
+      - sem-teacher-assistant-locale-resolver
+  push:
+    branches:
+      - sem-teacher-assistant-locale-resolver
+
+permissions:
+  contents: read
+
+jobs:
+  locale-foundation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run locale resolver acceptance tests
+        run: node --test teacher-assistant-mvp/tests/localization-foundation.test.cjs
