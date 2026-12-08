@@ -1,0 +1,18 @@
+{
+  "locale": "en",
+  "version": 1,
+  "translationStatus": "source",
+  "messages": {
+    "app.title": "Teacher Assistant",
+    "nav.newPlan": "New plan",
+    "nav.exportBackup": "Export backup",
+    "nav.printPlan": "Print plan",
+    "lesson.title.label": "Plan title",
+    "lesson.language.label": "Working language",
+    "lesson.save": "Save lesson plan",
+    "lesson.clear": "Clear form",
+    "plans.heading": "My lesson plans",
+    "notice.prototype": "This planner saves only in this browser.",
+    "lesson.objectiveCount": "Objectives: {count}"
+  }
+}

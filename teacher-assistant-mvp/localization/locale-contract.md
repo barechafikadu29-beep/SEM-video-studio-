@@ -1,0 +1,42 @@
+# Teacher Assistant locale contract (foundation)
+
+**Status:** Initial technical foundation; interface translation is not yet integrated.
+**Resource format:** Versioned UTF-8 JSON.
+**Supported identifiers:** `en`, `om`, `am`, `ti`.
+
+## Separate language concepts
+
+- `interfaceLocale`: language of SEM controls, navigation, validation and help. It is an explicit user preference.
+- `contentLanguage`: language in which a lesson is delivered.
+- `sourceLanguage`: language of source material used to prepare the lesson.
+
+Changing an interface locale must not edit lesson content, delivery-language metadata or source-language metadata. Selecting a lesson language does not translate a lesson.
+
+**Current implementation note:** inspection of the Teacher Assistant page at PR #68's base head found a single “Working language” lesson field. It did not find a separate source-language field or explicit `contentLanguage`/`sourceLanguage` properties. The three-way separation above is therefore the target data contract, not a claim that the current page already implements all three fields.
+
+## Resolver behavior
+
+- English (`en`) is the default and fallback.
+- Only the fixed locale allowlist is accepted; unknown values fall back to English.
+- Locale preferences use the separate local key `sem_teacher_locale_v1`.
+- Storage read/write failures must not block lesson planning.
+- Missing translated keys use the English source string and are reported through the resolver's test/development diagnostics.
+- Resource strings are plain text. Consumers must render them with safe text APIs, never as executable HTML.
+- Locale identifiers must never be used to construct dynamic file paths or imports.
+
+## Translation status
+
+The English dictionary is the source dictionary. Afaan Oromoo, Amharic and Tigrigna resource files are intentionally empty and marked `pending-human-review`. This is deliberate: no machine-generated or unreviewed educational terminology is represented as approved translation. Qualified human reviewers must review each language before translated strings are added.
+
+## Current scope and limitations
+
+This commit adds the resolver, resource contracts and unit tests only. It does not yet add a visible interface-language selector, wire translations into the page, translate lesson content, call a translation service, or change cloud, authentication, sync or production data behavior. Those are separate reviewable increments.
+
+## Acceptance checks
+
+- Unknown locale and storage failure -> English.
+- Missing message in a locale -> English source message.
+- Allowlisted locale preference is persisted independently.
+- Switching the interface preference does not mutate lesson/source metadata.
+- Afaan Oromoo, Amharic and Tigrigna Unicode samples survive UTF-8 JSON round-trips.
+- Unreviewed dictionaries remain visibly marked pending and empty.
