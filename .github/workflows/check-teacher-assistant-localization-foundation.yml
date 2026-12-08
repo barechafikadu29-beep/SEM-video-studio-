@@ -3,7 +3,7 @@ name: Check Teacher Assistant localization foundation
 on:
   pull_request:
     branches:
-      - sem-teacher-assistant-locale-resolver
+      - sem-teacher-assistant-keyboard-accessibility
   push:
     branches:
       - sem-teacher-assistant-locale-resolver
