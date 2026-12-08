@@ -510,3 +510,36 @@ test('loads older lesson plans without a source language as an empty optional fi
     await context.close();
   }
 });
+
+
+test('preserves content and source material languages through backup export and import', async () => {
+  const source = await newPlannerPage();
+  const imported = await newPlannerPage();
+  let backupPath;
+  try {
+    await source.page.locator('#title').fill('Language backup lesson');
+    await source.page.locator('#language').selectOption({ label: 'Afaan Oromoo' });
+    await source.page.locator('#sourceLanguage').selectOption({ label: 'Amharic' });
+    await source.page.locator('#objectives').fill('Barattoonni yaada ijoo ibsu.');
+    await source.page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const downloadPromise = source.page.waitForEvent('download');
+    await source.page.getByRole('button', { name: 'Export backup' }).click();
+    const download = await downloadPromise;
+    backupPath = await download.path();
+    assert.ok(backupPath);
+
+    const importDialog = imported.page.waitForEvent('dialog');
+    await imported.page.locator('#importFile').setInputFiles(backupPath);
+    await (await importDialog).accept();
+    await imported.page.locator('#savedList button[data-action="open"]').first().waitFor();
+    await imported.page.locator('#savedList button[data-action="open"]').first().click();
+
+    assert.equal(await imported.page.locator('#language').inputValue(), 'Afaan Oromoo');
+    assert.equal(await imported.page.locator('#sourceLanguage').inputValue(), 'Amharic');
+  } finally {
+    await source.context.close();
+    await imported.context.close();
+    if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
+  }
+});
