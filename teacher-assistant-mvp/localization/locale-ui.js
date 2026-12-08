@@ -29,6 +29,15 @@
   status.setAttribute('aria-live', 'polite');
   status.style.width = '100%';
   actions.appendChild(status);
+  let activeLocale = resolver.readLocalePreference(window.localStorage);
+  let resourcesReady = false;
+  select.value = activeLocale;
+  select.addEventListener('change', () => {
+    activeLocale = resolver.normalizeLocale(select.value);
+    resolver.writeLocalePreference(window.localStorage, activeLocale);
+    if (resourcesReady) apply(activeLocale);
+  });
+
   async function loadResources() {
     for (const locale of resolver.SUPPORTED_LOCALES) {
       try {
@@ -56,12 +65,7 @@
       : 'Interface language: ' + names[translator.locale] + '.';
   }
   loadResources().then(() => {
-    select.value = resolver.readLocalePreference(window.localStorage);
-    apply(select.value);
-    select.addEventListener('change', () => {
-      const locale = resolver.normalizeLocale(select.value);
-      resolver.writeLocalePreference(window.localStorage, locale);
-      apply(locale);
-    });
+    resourcesReady = true;
+    apply(activeLocale);
   });
 })();
