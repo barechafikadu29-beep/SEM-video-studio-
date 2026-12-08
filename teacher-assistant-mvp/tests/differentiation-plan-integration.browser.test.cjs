@@ -350,6 +350,51 @@ test('preserves exact objective links through browser backup export and import',
 });
 
 
+
+test('preserves Afaan Oromoo, Amharic and Tigrigna lesson text after save and reload', async () => {
+  const samples = [
+    {
+      language: 'Afaan Oromoo',
+      title: 'Barnoota Afaan Oromoo',
+      objective: 'Barattoonni hiika jechootaa ibsu; sagalee fi qubee adda baasu.'
+    },
+    {
+      language: 'Amharic',
+      title: 'የአማርኛ ትምህርት',
+      objective: 'ተማሪዎች የቃላትን ትርጉም ይገልጻሉ።'
+    },
+    {
+      language: 'Tigrigna',
+      title: 'ትምህርቲ ትግርኛ',
+      objective: 'ተማሃሮ ትርጉም ቃላት ይገልጹ።'
+    }
+  ];
+
+  for (const sample of samples) {
+    const { context, page } = await newPlannerPage();
+    try {
+      await page.locator('#title').fill(sample.title);
+      await page.locator('#language').selectOption({ label: sample.language });
+      await page.locator('#objectives').fill(sample.objective);
+      await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+      const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
+      assert.equal(stored.length, 1);
+      assert.equal(stored[0].title, sample.title);
+      assert.equal(stored[0].language, sample.language);
+      assert.equal(stored[0].objectives, sample.objective);
+
+      await page.reload();
+      await page.locator('#savedList button[data-action="open"]').first().click();
+      assert.equal(await page.locator('#title').inputValue(), sample.title);
+      assert.equal(await page.locator('#language').inputValue(), sample.language);
+      assert.equal(await page.locator('#objectives').inputValue(), sample.objective);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
 test('submits a lesson plan and resets the form using keyboard activation', async () => {
   const { context, page } = await newPlannerPage();
   try {
