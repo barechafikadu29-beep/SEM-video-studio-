@@ -349,6 +349,29 @@ test('preserves exact objective links through browser backup export and import',
   }
 });
 
+
+test('submits a lesson plan and resets the form using keyboard activation', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await page.locator('#title').fill('Keyboard-submitted lesson');
+    await page.locator('#objectives').fill('Learners compare fractions using visual models.');
+
+    // Enter from a required text field invokes the native form submit path.
+    await page.locator('#title').focus();
+    await page.keyboard.press('Enter');
+    await page.locator('#savedList').getByText('Keyboard-submitted lesson', { exact: true }).waitFor();
+    assert.equal(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).length, KEY), 1);
+
+    // A focused native button remains operable without a pointer.
+    await page.getByRole('button', { name: /New plan/ }).focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#title').inputValue(), '');
+    assert.equal(await page.locator('#formHeading').innerText(), 'Create a lesson plan');
+  } finally {
+    await context.close();
+  }
+});
+
 test('supports keyboard navigation and exposes accessible names for core planner controls', async () => {
   const { context, page } = await newPlannerPage();
   try {
