@@ -31,14 +31,16 @@ test('source language stays separate, survives reload and backup round-trip, and
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.addInitScript(() => {
-      localStorage.setItem('sem_teacher_plans_mvp_v1', JSON.stringify([{
+      if (localStorage.getItem('sem_teacher_plans_mvp_v1') === null) {
+        localStorage.setItem('sem_teacher_plans_mvp_v1', JSON.stringify([{
         id: 'legacy-plan-1',
         title: 'Legacy lesson plan',
         objectives: 'Learners explain the concept.',
         duration: '40',
         language: 'English',
         status: 'Draft'
-      }]));
+        }]));
+      }
     });
     await page.goto(baseUrl + '/index.html');
     await page.locator('#savedList button[data-action="open"]').first().click();
