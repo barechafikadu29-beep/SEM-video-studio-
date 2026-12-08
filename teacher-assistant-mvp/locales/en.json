@@ -12,6 +12,7 @@
     "lesson.save": "Save lesson plan",
     "lesson.clear": "Clear form",
     "plans.heading": "My lesson plans",
-    "notice.prototype": "This planner saves only in this browser."
+    "notice.prototype": "This planner saves only in this browser.",
+    "lesson.objectiveCount": "Objectives: {count}"
   }
 }
