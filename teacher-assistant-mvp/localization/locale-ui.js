@@ -40,10 +40,11 @@
   }
   let activeLocale = resolver.readLocalePreference(preferenceStorage);
   let resourcesReady = false;
+  let preferenceSaveFailed = false;
   select.value = activeLocale;
   select.addEventListener('change', () => {
     activeLocale = resolver.normalizeLocale(select.value);
-    resolver.writeLocalePreference(preferenceStorage, activeLocale);
+    preferenceSaveFailed = !resolver.writeLocalePreference(preferenceStorage, activeLocale);
     if (resourcesReady) apply(activeLocale);
   });
 
@@ -72,6 +73,9 @@
     status.textContent = pending
       ? names[translator.locale] + ' translations are pending human review. English text is shown until approved translations are added.'
       : 'Interface language: ' + names[translator.locale] + '.';
+    if (preferenceSaveFailed) {
+      status.textContent += ' This choice applies only until you close or reload this page because browser storage could not save it.';
+    }
   }
   loadResources().then(() => {
     resourcesReady = true;
