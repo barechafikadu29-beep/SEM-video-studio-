@@ -6,11 +6,13 @@ on:
       - sem-differentiation-plan-integration
       - sem-planner-objective-link-regression
       - sem-teacher-assistant-playwright-objective-roundtrip
+      - sem-objective-multi-link-roundtrip
   push:
     branches:
       - sem-differentiation-plan-browser-tests-v2
       - sem-teacher-assistant-playwright-objective-roundtrip
       - sem-objective-multi-link-roundtrip
+      - sem-objective-alignment-validator-regressions
 
 permissions:
   contents: read
@@ -27,5 +29,5 @@ jobs:
         run: npm install --no-save playwright@1.55.0
       - name: Install Chromium and system dependencies
         run: npx playwright install --with-deps chromium
-      - name: Run browser regression tests
-        run: node --test teacher-assistant-mvp/tests/differentiation-plan-integration.browser.test.cjs
+      - name: Run browser and objective-alignment validator regressions
+        run: node --test teacher-assistant-mvp/tests/differentiation-plan-integration.browser.test.cjs teacher-assistant-mvp/tests/objective-alignment-validator.test.cjs
