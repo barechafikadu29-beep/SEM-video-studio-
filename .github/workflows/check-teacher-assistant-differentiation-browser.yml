@@ -26,6 +26,7 @@ on:
       - sem-backup-export-failure-recovery
       - sem-unsaved-lesson-form-recovery
       - sem-unsaved-draft-stale-recovery-guards
+      - sem-session-storage-failure-recovery-v2
       - sem-session-storage-failure-recovery-tests
       - sem-session-storage-failure-recovery-v2
   push:
