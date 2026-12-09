@@ -113,6 +113,7 @@ test('keyboard-only mapping, preview and apply work for a new unsaved draft', as
     const selects = page.locator('#templateMappingRows select');
     await selects.nth(0).focus();
     await page.keyboard.press('ArrowDown'); // Leave unmapped -> Plan title
+    await page.keyboard.press('Enter'); // commit the native select value and fire change
     await page.keyboard.press('Tab'); // second mapping select
     assert.equal(await page.evaluate(() => document.activeElement.id), 'templateMap1');
     await page.keyboard.press('Tab'); // Leave the second section unmapped; one explicit mapping is sufficient
