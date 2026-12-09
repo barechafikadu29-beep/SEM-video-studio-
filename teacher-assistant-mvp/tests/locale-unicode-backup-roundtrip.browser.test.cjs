@@ -98,7 +98,9 @@ test('preserves English, Afaan Oromoo, Amharic and Tigrigna content through relo
       assert.equal(await page.locator('#language').inputValue(), item.language);
       assert.equal(await page.locator('#sourceLanguage').inputValue(), item.language);
 
-      const download = await page.waitForEvent('download', () => page.locator('#exportBackupButton').click());
+      const downloadPromise = page.waitForEvent('download');
+      await page.locator('#exportBackupButton').click();
+      const download = await downloadPromise;
       const backupPath = await download.path();
       const backupBytes = fs.readFileSync(backupPath);
       const backup = JSON.parse(backupBytes.toString('utf8'));
