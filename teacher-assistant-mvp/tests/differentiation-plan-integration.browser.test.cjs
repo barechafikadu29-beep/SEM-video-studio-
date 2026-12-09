@@ -436,7 +436,7 @@ test('supports keyboard navigation and exposes accessible names for core planner
     // Explicit label associations provide accessible names without relying on placeholders.
     assert.equal(await page.getByLabel('Plan title', { exact: true }).count(), 1);
     assert.equal(await page.getByLabel('Content language', { exact: true }).count(), 1);
-    assert.equal(await page.getByLabel('Source material language', { exact: true }).count(), 1);
+    assert.equal(await page.getByLabel('Source material language (optional)', { exact: true }).count(), 1);
     assert.equal(await page.getByRole('button', { name: 'Save lesson plan', exact: true }).count(), 1);
     assert.equal(await page.getByRole('button', { name: 'Export backup', exact: true }).count(), 1);
 
