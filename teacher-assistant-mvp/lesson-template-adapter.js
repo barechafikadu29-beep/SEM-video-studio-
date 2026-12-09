@@ -12,7 +12,7 @@
   ]);
   const $ = id => document.getElementById(id);
   const panel = $('templateImportPanel');
-  if (!panel || !window.SEMLessonTemplateParser) return;
+  if (!panel) return;
 
   let parsed = null;
   let mappings = [];
@@ -168,6 +168,9 @@
   async function readFile(file) {
     if (!file) return;
     try {
+      if (!window.SEMLessonTemplateParser || typeof window.SEMLessonTemplateParser.parseLessonTemplate !== 'function') {
+        throw new Error('The local template parser did not load. Reload this page and try again.');
+      }
       parsed = window.SEMLessonTemplateParser.parseLessonTemplate({
         fileName: file.name,
         mimeType: file.type,
