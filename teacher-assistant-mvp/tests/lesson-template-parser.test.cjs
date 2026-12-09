@@ -58,6 +58,6 @@ test('rejects invalid UTF-8 and files larger than 1 MiB before parsing', () => {
   assert.throws(() => parseLessonTemplate({ fileName: 'template.txt', bytes: Buffer.alloc(MAX_FILE_BYTES + 1, 65) }), /1 MiB/i);
 });
 test('does not execute or interpret formula-like cell content', () => {
-  const result = parse('template.csv', 'Title,Formula\nLesson,=HYPERLINK("https://example.invalid","click")\n');
+  const result = parse('template.csv', 'Title,Formula\nLesson,"=HYPERLINK(""https://example.invalid"",""click"")"\n');
   assert.equal(result.sections[1].value, '=HYPERLINK("https://example.invalid","click")');
 });
