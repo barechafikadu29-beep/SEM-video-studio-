@@ -113,6 +113,7 @@ test('keyboard navigation through template preview and apply works for a new uns
     const selects = page.locator('#templateMappingRows select');
     // Set up one explicit mapping, then exercise the real keyboard focus/activation path.
     await selects.nth(0).selectOption('title');
+    await selects.nth(1).selectOption('objectives');
     await selects.nth(0).focus();
     await page.keyboard.press('Tab'); // second mapping select
     assert.equal(await page.evaluate(() => document.activeElement.id), 'templateMap1');
