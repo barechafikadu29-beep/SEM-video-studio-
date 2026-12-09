@@ -27,6 +27,7 @@ on:
       - sem-unsaved-lesson-form-recovery
       - sem-unsaved-draft-stale-recovery-guards
       - sem-session-storage-failure-recovery-tests
+      - sem-session-storage-failure-recovery-v2
   push:
     branches:
       - sem-differentiation-plan-browser-tests-v2
