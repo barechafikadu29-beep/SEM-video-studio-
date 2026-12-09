@@ -16,6 +16,7 @@
 
   let parsed = null;
   let mappings = [];
+  let readSequence = 0;
   const input = $('templateFile');
   const status = $('templateImportStatus');
   const mappingStage = $('templateMappingStage');
@@ -30,6 +31,7 @@
     status.focus();
   }
   function reset() {
+    readSequence += 1;
     parsed = null;
     mappings = [];
     input.value = '';
@@ -167,18 +169,36 @@
   }
   async function readFile(file) {
     if (!file) return;
+    const sequence = ++readSequence;
+    // Invalidate any prior preview immediately. A slow file read must never leave
+    // an older template actionable while the newly selected file is pending.
+    parsed = null;
+    mappings = [];
+    mappingRows.replaceChildren();
+    previewRows.replaceChildren();
+    mappingStage.hidden = true;
+    previewStage.hidden = true;
+    previewButton.disabled = true;
+    applyButton.disabled = true;
+    announce('Reading the selected template locally. The previous preview has been cleared.');
     try {
       if (!window.SEMLessonTemplateParser || typeof window.SEMLessonTemplateParser.parseLessonTemplate !== 'function') {
         throw new Error('The local template parser did not load. Reload this page and try again.');
       }
-      parsed = window.SEMLessonTemplateParser.parseLessonTemplate({
+      const bytes = await file.arrayBuffer();
+      // A later selection, close, or reopen supersedes this asynchronous read.
+      if (sequence !== readSequence) return;
+      const nextParsed = window.SEMLessonTemplateParser.parseLessonTemplate({
         fileName: file.name,
         mimeType: file.type,
-        bytes: await file.arrayBuffer()
+        bytes
       });
+      if (sequence !== readSequence) return;
+      parsed = nextParsed;
       mappings = parsed.sections.map(() => '');
       renderMappings();
     } catch (error) {
+      if (sequence !== readSequence) return;
       parsed = null;
       mappings = [];
       mappingRows.replaceChildren();
