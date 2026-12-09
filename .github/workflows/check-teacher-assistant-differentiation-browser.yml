@@ -32,6 +32,7 @@ on:
       - sem-invalid-backup-import-preserves-data-tests
       - sem-lesson-save-write-failure-recovery-tests
       - sem-malformed-backup-json-retry
+      - sem-teacher-assistant-form-keyboard-accessibility
   push:
     branches:
       - sem-differentiation-plan-browser-tests-v2
