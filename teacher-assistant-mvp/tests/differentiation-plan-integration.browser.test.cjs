@@ -682,3 +682,57 @@ test('restores unsaved edits to an existing lesson without changing its saved ve
     assert.equal(saved[0].reflection, 'Add a reflective exit discussion.');
   } finally { await context.close(); }
 });
+
+
+test('discards a corrupted temporary draft without changing saved lesson data', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Saved lesson survives corrupted recovery data');
+    const savedBefore = await page.evaluate(key => localStorage.getItem(key), KEY);
+    await page.evaluate(() => sessionStorage.setItem('sem_teacher_unsaved_form_v1', '{not valid JSON'));
+    await page.reload();
+
+    await page.locator('#unsavedDraftRecoveryNotice').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#unsavedDraftRecoveryNotice').innerText(), /could not be safely restored and was discarded/i);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), savedBefore,
+      'discarding corrupt temporary data must not rewrite saved lesson bytes');
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('sem_teacher_unsaved_form_v1')), null,
+      'corrupted temporary data should be cleared');
+    assert.match(await page.locator('#savedList').innerText(), /Saved lesson survives corrupted recovery data/);
+    assert.equal(await page.locator('#title').inputValue(), '',
+      'corrupt recovery content must not be injected into the form');
+  } finally {
+    await context.close();
+  }
+});
+
+test('discards a temporary edit whose saved lesson no longer exists', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Only remaining saved lesson');
+    const savedBefore = await page.evaluate(key => localStorage.getItem(key), KEY);
+    await page.evaluate(() => sessionStorage.setItem('sem_teacher_unsaved_form_v1', JSON.stringify({
+      version: 1,
+      editingId: 'deleted-or-unavailable-lesson-id',
+      values: {
+        title: 'Must not replace another lesson',
+        objectives: 'This stale draft must not be restored.'
+      },
+      savedAt: Date.now()
+    })));
+    await page.reload();
+
+    await page.locator('#unsavedDraftRecoveryNotice').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#unsavedDraftRecoveryNotice').innerText(), /could not be safely restored and was discarded/i);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), savedBefore,
+      'stale editing context must not change any saved lesson');
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('sem_teacher_unsaved_form_v1')), null,
+      'stale temporary draft should be cleared');
+    assert.match(await page.locator('#savedList').innerText(), /Only remaining saved lesson/);
+    assert.doesNotMatch(await page.locator('#savedList').innerText(), /Must not replace another lesson/);
+    assert.equal(await page.locator('#title').inputValue(), '',
+      'stale edit content must not be restored over a different lesson');
+  } finally {
+    await context.close();
+  }
+});
