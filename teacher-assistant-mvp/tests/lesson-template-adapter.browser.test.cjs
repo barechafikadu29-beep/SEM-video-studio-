@@ -33,6 +33,8 @@ async function newPage(initScript) {
   if (initScript) await page.addInitScript(initScript);
   await page.goto(baseUrl + '/index.html');
   await page.getByRole('button', { name: 'Adapt my template' }).waitFor();
+  assert.equal(await page.evaluate(() => typeof window.SEMLessonTemplateParser?.parseLessonTemplate), 'function',
+    'the browser must expose the local parser before enabling template adaptation');
   return { context, page };
 }
 async function chooseMarkdown(page) {
