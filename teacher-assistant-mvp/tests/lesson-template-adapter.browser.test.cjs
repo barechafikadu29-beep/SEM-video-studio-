@@ -28,13 +28,22 @@ function staticServer() {
 async function newPage(initScript) {
   const context = await browser.newContext();
   const page = await context.newPage();
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
   page.setDefaultTimeout(7000);
   page.setDefaultNavigationTimeout(7000);
   if (initScript) await page.addInitScript(initScript);
   await page.goto(baseUrl + '/index.html');
   await page.getByRole('button', { name: 'Adapt my template' }).waitFor();
-  assert.equal(await page.evaluate(() => typeof window.SEMLessonTemplateParser?.parseLessonTemplate), 'function',
-    'the browser must expose the local parser before enabling template adaptation');
+  const parserState = await page.evaluate(async () => {
+    const response = await fetch('lesson-template-parser.js');
+    const source = await response.text();
+    return { status: response.status, contentType: response.headers.get('content-type'),
+      containsBrowserExport: source.includes('window.SEMLessonTemplateParser'),
+      parserType: typeof window.SEMLessonTemplateParser?.parseLessonTemplate };
+  });
+  assert.equal(parserState.parserType, 'function',
+    'the browser must expose the local parser before enabling template adaptation: ' + JSON.stringify({ parserState, pageErrors }));
   return { context, page };
 }
 async function chooseMarkdown(page) {
