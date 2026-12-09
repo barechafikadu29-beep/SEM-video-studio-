@@ -497,3 +497,21 @@ Draft PR #77 implements the first isolated technical layer from the teacher-temp
 - PR #77 remains Draft/open/unmerged.
 
 Next: integrate the parser into a local-only staged browser workflow with preview, explicit mappings, and cancel/no-mutation guarantees. Add real Chromium tests before considering the workflow usable.
+
+
+## 28. Teacher template mapping and preview UI (Dec 9, 2026)
+
+Draft PR #78 integrates the local parser with a teacher-controlled browser workflow.
+
+- PR: https://github.com/barechafikadu29-beep/SEM-video-studio-/pull/78
+- Branch: `sem-teacher-template-adapter-ui`; exact head `d1fff79f6147fb1edc27b28d3cfee43a187f83ee`.
+- Base: PR #77 parser head `b465e689ba231857810ae126766d38f7c665e427`.
+- Adds file selection, section inspection, explicit one-to-one field mapping, read-only preview, return-to-mapping, cancel, and explicit apply-to-new-draft.
+- Applying is enabled only when the lesson form is a blank new draft. Existing plans or unsaved form data block apply. Apply only fills form controls; the teacher reviews and presses Save separately.
+- No file upload, localStorage write, translation, automatic objective-link creation, cloud service or production data operation is part of this increment.
+- Real Chromium tests cover no-mutation during selection/preview/cancel, explicit apply without save, duplicate mapping rejection, preservation of unsaved form data, unsupported file feedback, and storage-read failure isolation.
+- Exact-head push workflow [48262147187](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/48262147187) passed **35/35 combined browser and parser tests**.
+- CI found and drove fixes for the new header action's keyboard tab order and a global lexical collision between the parser API name and locale resolver. Parser code is now scoped in an IIFE; the browser regression verifies its exported API before testing the adapter.
+- PR #78 remains Draft/open/unmerged and mergeable. PRs #76 and #77 remain Draft/open/unmerged. PR #30 remains open/Draft/unmerged. No production deployment or Supabase changes.
+
+Next: expand browser acceptance for keyboard-only use of the mapping/preview flow, accessibility status/focus, supported CSV/TSV/JSON templates, unsupported target values, and retry behavior. Consider an explicit mapping profile or sample template only after usability review. Keep all PRs Draft/unmerged until owner approval.
