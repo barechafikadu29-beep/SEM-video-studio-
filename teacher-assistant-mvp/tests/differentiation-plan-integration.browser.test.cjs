@@ -406,3 +406,58 @@ test('supports keyboard navigation and exposes accessible names for core planner
     await context.close();
   }
 });
+
+
+test('recovers from a transient browser storage read failure without losing saved plans', async () => {
+  const source = await newPlannerPage();
+  let raw;
+  try {
+    await createPlan(source.page, 'Read recovery preserves this lesson');
+    raw = await source.page.evaluate(key => localStorage.getItem(key), KEY);
+    assert.ok(raw);
+  } finally {
+    await source.context.close();
+  }
+
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await page.addInitScript(({ key, value }) => {
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+      const marker = 'sem-test-storage-read-failed-once';
+      if (sessionStorage.getItem(marker) !== '1') {
+        sessionStorage.setItem(marker, '1');
+        const originalGetItem = Storage.prototype.getItem;
+        Storage.prototype.getItem = function (name) {
+          if (name === key) {
+            Storage.prototype.getItem = originalGetItem;
+            throw new DOMException('Temporary storage read failure', 'SecurityError');
+          }
+          return originalGetItem.call(this, name);
+        };
+      }
+    }, { key: KEY, value: raw });
+
+    await page.goto(baseUrl + '/index.html');
+    await page.locator('#storageRecoveryNotice').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#storageRecoveryNotice').innerText(), /could not be read/i);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), raw,
+      'a failed read must not alter the existing saved bytes');
+
+    await page.reload();
+    await page.locator('#savedList button[data-action="open"]').first().waitFor();
+    assert.match(await page.locator('#savedList').innerText(), /Read recovery preserves this lesson/);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), raw,
+      'reloading after storage access recovers the original saved record unchanged');
+
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    await page.locator('#title').fill('Read recovery retry saved successfully');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+    const recovered = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
+    assert.equal(recovered.length, 1);
+    assert.equal(recovered[0].title, 'Read recovery retry saved successfully',
+      'normal editing and saving should resume after the teacher restores access and reloads');
+  } finally {
+    await context.close();
+  }
+});
