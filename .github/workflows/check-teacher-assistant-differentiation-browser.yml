@@ -8,6 +8,7 @@ on:
       - sem-teacher-assistant-keyboard-accessibility
       - sem-teacher-assistant-locale-resolver
       - sem-teacher-assistant-locale-ui
+      - sem-teacher-assistant-language-integration
   push:
     branches:
       - sem-differentiation-plan-browser-tests-v2
@@ -15,6 +16,7 @@ on:
       - sem-teacher-assistant-locale-resolver
       - sem-teacher-assistant-locale-ui
       - sem-teacher-assistant-source-language
+      - sem-teacher-assistant-language-integration
 
 permissions:
   contents: read
