@@ -459,3 +459,73 @@ test('supports keyboard navigation and exposes accessible names for core planner
     await context.close();
   }
 });
+
+
+test('preserves saved plans when backup import storage writes fail and allows a safe retry', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Existing teacher lesson');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    const backup = [{
+      id: 'recovery-import-plan',
+      title: 'Imported lesson after storage recovery',
+      objectives: 'Explain the new concept.',
+      duration: '40',
+      language: 'English',
+      sourceLanguage: '',
+      status: 'Draft'
+    }];
+    await page.evaluate(key => {
+      const original = Storage.prototype.setItem;
+      window.__restoreImportStorage = () => { Storage.prototype.setItem = original; };
+      Storage.prototype.setItem = function (name, value) {
+        if (name === key) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+        return original.call(this, name, value);
+      };
+    }, KEY);
+
+    const confirmFailure = page.waitForEvent('dialog');
+    const alertFailure = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'retryable-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup), 'utf8')
+    });
+    const confirm = await confirmFailure;
+    assert.equal(confirm.type(), 'confirm');
+    await confirm.accept();
+    const failure = await alertFailure;
+    assert.equal(failure.type(), 'alert');
+    assert.match(failure.message(), /Quota exceeded/);
+    await failure.accept();
+
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'a failed import write must leave the original saved bytes unchanged');
+    assert.match(await page.locator('#savedList').innerText(), /Existing teacher lesson/);
+    assert.doesNotMatch(await page.locator('#savedList').innerText(), /Imported lesson after storage recovery/);
+
+    await page.evaluate(() => window.__restoreImportStorage());
+    const confirmRetry = page.waitForEvent('dialog');
+    const successAlert = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'retryable-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup), 'utf8')
+    });
+    const retry = await confirmRetry;
+    assert.equal(retry.type(), 'confirm');
+    await retry.accept();
+    const success = await successAlert;
+    assert.equal(success.type(), 'alert');
+    assert.match(success.message(), /merged successfully/i);
+    await success.accept();
+
+    const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
+    assert.deepEqual(saved.map(plan => plan.title).sort(), [
+      'Existing teacher lesson',
+      'Imported lesson after storage recovery'
+    ]);
+  } finally {
+    await context.close();
+  }
+});
