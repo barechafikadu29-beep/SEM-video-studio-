@@ -16,6 +16,7 @@ on:
       - sem-teacher-template-file-read-retry
       - sem-template-preserve-unmapped-edits
       - sem-teacher-template-preserve-edits-after-preview
+      - sem-template-close-reopen-draft-preservation
   push:
     branches:
       - sem-differentiation-plan-browser-tests-v2
@@ -32,6 +33,7 @@ on:
       - sem-teacher-template-preserve-edits-after-preview
       - sem-template-preserve-unmapped-edits
       - sem-template-close-reopen-draft-preservation
+      - sem-template-invalidate-stale-preview-on-reselect
 
 permissions:
   contents: read
