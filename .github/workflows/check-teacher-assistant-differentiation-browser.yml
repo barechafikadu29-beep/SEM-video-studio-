@@ -1,4 +1,5 @@
 name: Check Teacher Assistant differentiation browser integration
+# PR104 follow-up: validate malformed-backup recovery on its exact head.
 
 on:
   pull_request:
@@ -32,7 +33,6 @@ on:
       - sem-invalid-backup-import-preserves-data-tests
       - sem-lesson-save-write-failure-recovery-tests
       - sem-malformed-backup-json-retry
-      - sem-teacher-assistant-form-keyboard-accessibility
   push:
     branches:
       - sem-differentiation-plan-browser-tests-v2
