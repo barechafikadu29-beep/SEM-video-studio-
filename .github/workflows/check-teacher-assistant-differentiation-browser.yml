@@ -17,6 +17,7 @@ on:
       - sem-template-preserve-unmapped-edits
       - sem-teacher-template-preserve-edits-after-preview
       - sem-template-close-reopen-draft-preservation
+      - sem-template-invalidate-stale-preview-on-reselect
   push:
     branches:
       - sem-differentiation-plan-browser-tests-v2
