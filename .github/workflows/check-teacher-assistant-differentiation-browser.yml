@@ -46,6 +46,7 @@ on:
       - sem-template-keyboard-flow-accessibility
       - sem-backup-import-storage-write-recovery
       - sem-storage-read-failure-reload-recovery
+      - sem-backup-export-failure-recovery
 
 permissions:
   contents: read
