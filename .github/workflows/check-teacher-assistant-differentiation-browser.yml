@@ -53,6 +53,7 @@ on:
       - sem-backup-export-failure-recovery
       - sem-unsaved-lesson-form-recovery
       - sem-unsaved-draft-stale-recovery-guards
+      - sem-session-storage-failure-recovery-tests
 
 permissions:
   contents: read
