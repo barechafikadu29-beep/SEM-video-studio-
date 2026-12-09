@@ -60,7 +60,7 @@ test('invalid backup import leaves saved plans unchanged; storage failure is ato
         duration: '40', language: 'English', status: 'Draft'
       }]));
     });
-    await page.goto('http://127.0.0.1:' + server.address().port + '/');
+    await page.goto('http://127.0.0.1:' + server.address().port + '/index.html');
     const before = await page.evaluate(() => localStorage.getItem('sem_teacher_plans_mvp_v1'));
 
     const duplicate = [
