@@ -71,18 +71,16 @@ test('teacher backup export and import controls work with keyboard only', async 
     await page.locator('#importBackupButton').focus();
     await page.keyboard.press('Enter');
     const chooser = await chooserPromise;
+    const confirmPromise = page.waitForEvent('dialog');
     await chooser.setFiles({
       name: 'keyboard-import.json',
       mimeType: 'application/json',
       buffer: Buffer.from(JSON.stringify(importBackup), 'utf8')
     });
-    const confirmPromise = page.waitForEvent('dialog');
-    // File selection is asynchronous; wait for the app's confirmation prompt.
     const confirmation = await confirmPromise;
     assert.equal(confirmation.type(), 'confirm');
-    await confirmation.accept();
     const successPromise = page.waitForEvent('dialog');
-    // The success alert follows the confirmation acceptance.
+    await confirmation.accept();
     const success = await successPromise;
     assert.equal(success.type(), 'alert');
     await success.accept();
