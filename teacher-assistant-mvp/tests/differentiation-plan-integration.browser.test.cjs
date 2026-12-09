@@ -682,3 +682,30 @@ test('restores unsaved edits to an existing lesson without changing its saved ve
     assert.equal(saved[0].reflection, 'Add a reflective exit discussion.');
   } finally { await context.close(); }
 });
+
+
+test('warns when temporary draft storage fails without changing saved lesson data', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Saved lesson remains protected');
+    const original = await page.evaluate(key => localStorage.getItem(key), KEY);
+    await page.evaluate(() => {
+      const nativeSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (this === window.sessionStorage && key === 'sem_teacher_unsaved_form_v1') {
+          throw new DOMException('Simulated temporary storage quota failure', 'QuotaExceededError');
+        }
+        return nativeSetItem.call(this, key, value);
+      };
+    });
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    await page.locator('#title').fill('Unsaved edit remains visible');
+    const notice = page.locator('#unsavedDraftRecoveryNotice');
+    await notice.waitFor({ state: 'visible' });
+    assert.match(await notice.innerText(), /temporary draft recovery is unavailable/i);
+    assert.match(await notice.innerText(), /may be lost if you reload/i);
+    assert.equal(await page.locator('#title').inputValue(), 'Unsaved edit remains visible');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), original,
+      'temporary storage failure must not alter the previously saved lesson');
+  } finally { await context.close(); }
+});
