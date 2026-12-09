@@ -106,6 +106,9 @@ test('preserves English, Afaan Oromoo, Amharic and Tigrigna content through relo
       assert.equal(backup[0].objectives, item.objective, item.locale + ': exported backup preserves Unicode objective');
 
       await page.evaluate(key => localStorage.removeItem(key), PLAN_KEY);
+      await page.reload();
+      await page.locator('#savedList').waitFor();
+      assert.match(await page.locator('#savedList').innerText(), /Your saved plans will appear here/);
       await page.locator('#importFile').setInputFiles({
         name: 'SEM-unicode-round-trip.json',
         mimeType: 'application/json',
