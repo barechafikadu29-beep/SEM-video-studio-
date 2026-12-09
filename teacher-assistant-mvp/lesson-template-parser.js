@@ -1,3 +1,4 @@
+(function () {
 'use strict';
 
 const MAX_FILE_BYTES = 1024 * 1024;
@@ -137,4 +138,7 @@ function parseLessonTemplate(options) {
 }
 const api = Object.freeze({ MAX_FILE_BYTES, parseLessonTemplate });
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
+if (typeof window !== 'undefined') window.SEMLessonTemplateParser = api;
 else if (typeof globalThis !== 'undefined') globalThis.SEMLessonTemplateParser = api;
+
+})();

@@ -428,6 +428,9 @@ test('supports keyboard navigation and exposes accessible names for core planner
     assert.equal((await page.evaluate(() => document.activeElement.textContent || '')).trim(), 'Export backup');
 
     await page.keyboard.press('Tab');
+    assert.equal((await page.evaluate(() => document.activeElement.textContent || '')).trim(), 'Adapt my template');
+
+    await page.keyboard.press('Tab');
     assert.equal((await page.evaluate(() => document.activeElement.textContent || '')).trim(), 'Print plan');
 
     // The newly added interface-language control follows the existing header actions.
