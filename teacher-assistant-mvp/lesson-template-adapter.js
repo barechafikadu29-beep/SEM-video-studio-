@@ -39,6 +39,7 @@
     previewStage.hidden = true;
     previewButton.disabled = true;
     applyButton.disabled = true;
+    $('closeTemplateImportButton').textContent = 'Cancel';
     announce('Select a file to inspect its sections.');
   }
   function open() {
@@ -204,9 +205,9 @@
       target.dispatchEvent(new Event('input', { bubbles: true }));
       target.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    panel.hidden = true;
     mappingStage.hidden = true;
     previewStage.hidden = true;
+    $('closeTemplateImportButton').textContent = 'Close';
     announce('Template values were added to a new unsaved draft. Review every field and use Save lesson plan when ready. No saved plan was changed.');
     $('title').focus();
   }
