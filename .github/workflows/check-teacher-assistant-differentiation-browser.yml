@@ -15,6 +15,7 @@ on:
       - sem-teacher-template-import-recovery
       - sem-teacher-template-file-read-retry
       - sem-template-preserve-unmapped-edits
+      - sem-teacher-template-preserve-edits-after-preview
   push:
     branches:
       - sem-differentiation-plan-browser-tests-v2
