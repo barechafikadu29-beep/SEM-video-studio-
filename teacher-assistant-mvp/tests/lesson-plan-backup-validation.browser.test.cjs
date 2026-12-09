@@ -30,9 +30,23 @@ async function importFileAndHandleDialogs(page, name, payload) {
 }
 
 test('invalid backup import leaves saved plans unchanged; storage failure is atomic; valid legacy backup imports', async () => {
+  const root = path.resolve(__dirname, '..');
   const server = http.createServer((req, res) => {
-    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    res.end(html);
+    const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    const file = path.resolve(root, '.' + pathname);
+    if (file !== root && !file.startsWith(root + path.sep)) {
+      res.writeHead(403).end('Forbidden');
+      return;
+    }
+    fs.readFile(file, (error, data) => {
+      if (error) return res.writeHead(404).end('Not found');
+      const type = file.endsWith('.js') ? 'text/javascript; charset=utf-8'
+        : file.endsWith('.json') ? 'application/json; charset=utf-8'
+        : file.endsWith('.html') ? 'text/html; charset=utf-8'
+        : 'application/octet-stream';
+      res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
+      res.end(data);
+    });
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const browser = await chromium.launch({ headless: true });
