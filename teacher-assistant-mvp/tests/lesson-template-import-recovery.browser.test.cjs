@@ -68,7 +68,9 @@ test('malformed file can be corrected and reselected with the same filename', as
       buffer: Buffer.from(JSON.stringify({ title: 'Corrected lesson' }), 'utf8')
     });
     await page.locator('#templateMappingStage').waitFor({ state: 'visible' });
-    assert.match(await page.locator('#templateImportStatus').innerText(), /sections inspected/i);
+    assert.equal(await page.locator('#templateMappingRows select').count(), 1,
+      'the corrected file must produce a fresh mapping row');
+    assert.match(await page.locator('#templateMappingRows').innerText(), /Map section "title" to/);
     assert.equal(await picker.inputValue(), 'C:\\fakepath\\same-template.json');
     await page.locator('#templateMappingRows select').first().selectOption('title');
     await page.locator('#previewTemplateButton').click();
