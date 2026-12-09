@@ -126,3 +126,49 @@ test('legacy backup without sourceLanguage imports with an empty not-specified v
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('unsupported source-language backup is rejected without changing existing plans', async () => {
+  const server = staticServer();
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      localStorage.setItem('sem_teacher_plans_mvp_v1', JSON.stringify([{
+        id: 'preserve-this-plan',
+        title: 'Existing saved plan',
+        objectives: 'Learners explain the concept.',
+        duration: '40',
+        language: 'English',
+        sourceLanguage: '',
+        status: 'Draft'
+      }]));
+    });
+    await page.goto('http://127.0.0.1:' + server.address().port + '/index.html');
+    const before = await page.evaluate(() => localStorage.getItem('sem_teacher_plans_mvp_v1'));
+    const dialogPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'unsupported-source-language.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify([{
+        id: 'invalid-import',
+        title: 'Invalid source language',
+        objectives: 'Learners compare ideas.',
+        duration: '40',
+        language: 'English',
+        sourceLanguage: 'Klingon',
+        status: 'Draft'
+      }]))
+    });
+    const dialog = await dialogPromise;
+    assert.match(dialog.message(), /invalid source material language/i);
+    await dialog.accept();
+    const after = await page.evaluate(() => localStorage.getItem('sem_teacher_plans_mvp_v1'));
+    assert.equal(after, before, 'invalid backup must not alter existing saved plans');
+    await context.close();
+  } finally {
+    await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
