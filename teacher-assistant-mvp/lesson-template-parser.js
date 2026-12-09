@@ -137,4 +137,5 @@ function parseLessonTemplate(options) {
 }
 const api = Object.freeze({ MAX_FILE_BYTES, parseLessonTemplate });
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
+if (typeof window !== 'undefined') window.SEMLessonTemplateParser = api;
 else if (typeof globalThis !== 'undefined') globalThis.SEMLessonTemplateParser = api;
