@@ -403,18 +403,18 @@ PR #65 remains the documentation-only localization design baseline. PR #70 adds 
 - PR #70 head: 0c10b92cb47e894af3c57a5ac5969ba575d73bca; base is PR #68 head 57a23ed2a5c710ec19b3887351eab78a7c7c36c5. The branch compares 15 commits ahead, 0 behind. PR #70 is Draft/open/unmerged.
 - The resolver supports allowlisted en, om, am, ti identifiers, English fallback for unknown locales and missing keys, and a separate local preference key sem_teacher_locale_v1. Seven resolver acceptance tests passed in exact-head push workflow [48103941820](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/48103941820).
 - A real Chromium regression was added for Afaan Oromoo, Amharic and Tigrigna lesson text through save, reload and reopen. Exact-head push browser workflow [48103941643](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/48103941643) and PR browser workflow [48103950504](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/48103950504) both completed successfully; the dedicated locale resolver acceptance workflows [48103941820](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/48103941820) and [48103950677](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/48103950677) also passed.
-- The source-language gap identified during review is now addressed in a separate follow-up Draft PR #72, stacked on PR #70. It adds an optional Source material language field while preserving the existing content-language storage key; CI status for PR #72 is not yet verified.
+- The source-language gap identified during review is addressed in follow-up Draft PR #72, stacked on PR #70. It adds an optional Source material language field while preserving the existing content-language storage key. Exact-head Chromium push and pull-request workflows passed; see section 22.
 - Afaan Oromoo, Amharic and Tigrigna resource dictionaries are intentionally empty and marked pending-human-review. No unreviewed educational translations are presented as approved. There is no visible locale selector or translated interface yet.
 - No translation API, automatic translation, cloud preference sync, authentication, production Supabase, deployment or publishing is included. Human reviewers and UI integration remain required before claiming multilingual interface support.
 
 
-## 22. Teacher Assistant content/source language separation (Dec 8, 2026)
+## 22. Teacher Assistant content/source language separation (Dec 9, 2026)
 
 Draft PR #72 builds on the localization foundation without claiming a translated interface.
 
 - PR #72: https://github.com/barechafadu29-beep/SEM-video-studio-/pull/72
-- Branch: `sem-teacher-assistant-source-language-field`; latest head `b743058d81a45942a9273fe0a024d9e1d4a156be`; base PR #70 head `0c10b92cb47e894af3c57a5ac5969ba575d73bca`. Exact compare: 4 commits ahead, 0 behind.
+- Branch: `sem-teacher-assistant-source-language-field`; verified head `7f0c6870e80bbe582d705be37d20d9655afec597`; base PR #70 head `0c10b92cb47e894af3c57a5ac5969ba575d73bca`.
 - The existing Working language label is now Content language, with the stored `language` property unchanged for older saved plans. A separate optional Source material language field is stored as `sourceLanguage`.
-- Browser tests cover independent save/reload, backward compatibility for older plans missing `sourceLanguage`, and backup export/import preservation of both language fields.
-- The existing Chromium workflow was extended to include the new push branch and the PR #70 base branch. Exact-head PR workflow [48116402096](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/48116402096) started; checkout and Playwright installation passed, while Chromium/system dependency installation was still in progress at the latest poll. Browser tests have not yet run; CI remains pending.
+- Browser coverage includes independent save/reload, backward compatibility for older plans missing `sourceLanguage`, backup export/import preservation, and rejection of unsupported source-language values without changing existing saved plans.
+- Exact-head PR Chromium workflow [48218863855](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/48218863855) and push Chromium workflow [48218859977](https://github.com/barechafadu29-beep/SEM-video-studio-/actions/runs/48218859977) both completed successfully, including the browser regression step.
 - PR #72 remains Draft/open/unmerged. No production deployment, cloud sync, AI translation, external API, production Supabase, or paid infrastructure changes.
