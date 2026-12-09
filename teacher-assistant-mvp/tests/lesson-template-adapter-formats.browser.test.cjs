@@ -114,8 +114,10 @@ test('keyboard-only mapping, preview and apply work for a new unsaved draft', as
     await selects.nth(0).focus();
     await page.keyboard.press('ArrowDown'); // Leave unmapped -> Plan title
     await page.keyboard.press('Tab'); // second mapping select
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'templateMap1');
     for (let i = 0; i < 10; i += 1) await page.keyboard.press('ArrowDown'); // Learning objectives
     await page.keyboard.press('Tab'); // Preview mapped fields
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'previewTemplateButton');
     await page.keyboard.press('Enter');
     await page.locator('#templatePreviewStage').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#backToTemplateMappingButton').evaluate(node => document.activeElement === node), true);
