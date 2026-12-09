@@ -420,6 +420,19 @@ Draft PR #72 builds on the localization foundation without claiming a translated
 - PR #72 remains Draft/open/unmerged. No production deployment, cloud sync, AI translation, external API, production Supabase, or paid infrastructure changes.
 
 
+
+
+## 23. Teacher Assistant interface locale UI and parallel source-language stack (Dec 9, 2026)
+
+A follow-up audit found that the visible interface-language selector was implemented separately from PR #72's content/source-language correction. Keep the two parallel branches distinct until a deliberate integration is reviewed; do not merge both stacks blindly.
+
+- Draft PR #71 adds the accessible English / Afaan Oromoo / Amharic / Tigrigna interface selector, persists only the interface preference under `sem_teacher_locale_v1`, loads fixed checked-in resource paths, renders translations through `textContent`, and keeps English visible with an explicit pending-human-review notice for the three non-English dictionaries.
+- PR #71 exact head: `4125c813c945878b2532551f5e73ffea6dee9357`; base PR #70 head `0c10b92cb47e894af3c57a5ac5969ba575d73bca`. It remains Draft/open/unmerged.
+- Exact-head browser push workflow [48114930092](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/48114930092) and PR workflow [48114945309](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/48114945309) both completed successfully. The recorded browser suite result is 16/16 passed, 0 failed.
+- PR #73 is a parallel source-language implementation stacked on PR #71 (head `c4b7e8cee466d0cc900924f3cb624964c7ded037`) and also has successful exact-head browser push/PR runs [48117257953](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/48117257953) and [48117268654](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/48117268654). However, comparison against PR #72 head `7f0c6870e80bbe582d705be37d20d9655afec597` shows the two branches diverged from common base `0c10b92cb47e894af3c57a5ac5969ba575d73bca` (24 ahead / 8 behind in the comparison). PR #73 retains the older “Working language” UI contract; PR #72 carries the corrected “Content language” label and separate source-language field.
+- Integration recommendation: preserve PR #72's content/source-language semantics and PR #71's interface-locale runtime, but do not retarget or merge the divergent PR #73 without reviewing the complete diff and resolving the language-label contract. A single follow-up integration branch should be based on the selected reviewed dependency chain and receive fresh exact-head Chromium coverage.
+- No non-English educational translations are approved by this work. No cloud sync, production Supabase, deployment, publishing, paid infrastructure or production data changes.
+
 ### Verification reconciliation (Dec 9, 2026)
 
 - Rechecked the repository and stacked PR refs. The canonical repository is `barechafikadu29-beep/SEM-video-studio-`; the similarly spelled owner `barechafadu29-beep` does not resolve. PR #68 remains Draft/open/unmerged at `57a23ed2a5c710ec19b3887351eab78a7c7c36c5`.
