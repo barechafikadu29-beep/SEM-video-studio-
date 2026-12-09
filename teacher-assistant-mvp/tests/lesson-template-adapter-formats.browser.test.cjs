@@ -116,7 +116,7 @@ test('keyboard-only mapping, preview and apply work for a new unsaved draft', as
     await page.keyboard.press('Tab'); // second mapping select
     assert.equal(await page.evaluate(() => document.activeElement.id), 'templateMap1');
     for (let i = 0; i < 10; i += 1) await page.keyboard.press('ArrowDown'); // Learning objectives
-    await page.keyboard.press('Escape'); // close the native select popup before moving focus
+    await page.keyboard.press('Enter'); // commit the native select choice before moving focus
     await page.keyboard.press('Tab'); // Preview mapped fields
     assert.equal(await page.evaluate(() => document.activeElement.id), 'previewTemplateButton');
     await page.keyboard.press('Enter');
