@@ -112,9 +112,8 @@ test('keyboard-only mapping, preview and apply work for a new unsaved draft', as
     await upload(page, 'keyboard.csv', 'text/csv', 'Title,Objectives\nKeyboard lesson,Explain a concept\n');
     const selects = page.locator('#templateMappingRows select');
     await selects.nth(0).focus();
-    await page.keyboard.press('ArrowDown'); // Leave unmapped -> Plan title
-    await page.keyboard.press('Enter'); // commit the native select value and fire change
-    await page.keyboard.press('Tab'); // second mapping select
+    await page.keyboard.press('p'); // Native select type-ahead chooses Plan title
+    await page.keyboard.press('Tab'); // commit on blur and move to second mapping select
     assert.equal(await page.evaluate(() => document.activeElement.id), 'templateMap1');
     await page.keyboard.press('Tab'); // Leave the second section unmapped; one explicit mapping is sufficient
     // The native select's first ArrowDown commits the Plan title mapping; tab order reaches Preview.
