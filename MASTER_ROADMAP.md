@@ -455,3 +455,13 @@ Draft PR #74 consolidates the visible interface-locale runtime with the content/
 - PR #74 remains Draft/open/unmerged. PRs #71–#73 remain Draft/open/unmerged as parallel historical work. No production Supabase, cloud sync, learner data, deployment, publishing or paid infrastructure changes are included.
 
 Next review gates: human review of the integrated diff, accessibility and localization UX review, and qualified translation review before enabling non-English interface text. Keep all changes Draft/unmerged until owner approval.
+
+## 25. Interface-locale preference recovery feedback (Dec 9, 2026)
+
+PR #74 received a small, tested usability improvement after reviewing the integrated locale runtime.
+
+- If the browser allows the locale selector to work but blocks writes to `sem_teacher_locale_v1`, the selected interface locale still applies during the current page session. The status message now explicitly warns that the choice cannot persist after closing or reloading the page.
+- Added a Chromium assertion to the existing storage-failure test. Lesson-plan storage remains independent and saving a lesson continues to work when locale preference storage fails.
+- Exact current branch head: `aae36483c234a87fb6c076f8df7186275c2ab793`.
+- Exact-head push workflow [48256628467](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/48256628467) and PR workflow [48256636713](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/48256636713) both passed. Each completed 19/19 Chromium tests, 0 failures.
+- PR #74 remains Draft/open/unmerged. No production services or data were changed.
