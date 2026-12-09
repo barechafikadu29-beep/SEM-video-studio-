@@ -76,6 +76,7 @@ test('preserves an unsaved lesson and retries after a saved-plan storage write f
     const savedBefore = await page.evaluate(key => localStorage.getItem(key), PLAN_KEY);
     assert.ok(savedBefore);
 
+    await page.getByRole('button', { name: /New plan/ }).click();
     await page.locator('#title').fill('New lesson awaiting a safe retry');
     await page.locator('#objectives').fill('Describe the next concept.');
     const draftBeforeFailure = await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)), DRAFT_KEY);
