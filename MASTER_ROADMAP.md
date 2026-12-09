@@ -465,3 +465,19 @@ PR #74 received a small, tested usability improvement after reviewing the integr
 - Exact current branch head: `aae36483c234a87fb6c076f8df7186275c2ab793`.
 - Exact-head push workflow [48256628467](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/48256628467) and PR workflow [48256636713](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/48256636713) both passed. Each completed 19/19 Chromium tests, 0 failures.
 - PR #74 remains Draft/open/unmerged. No production services or data were changed.
+
+
+## 26. Teacher-controlled lesson-template adaptation specification (Dec 9, 2026)
+
+A focused design artifact now defines how teachers can bring their own lesson-plan templates into the Teacher Assistant without surrendering control of the format, teaching approach or saved plans.
+
+- Draft PR #76: https://github.com/barechafikadu29-beep/SEM-video-studio-/pull/76
+- Branch: `sem-teacher-lesson-template-adapter-spec`; exact head `1f18e0a95bd34b5e495661c0a841d410b2b8d7a1`.
+- Base: PR #74 branch `sem-teacher-assistant-language-integration`, exact base SHA `aae36483c234a87fb6c076f8df7186275c2ab793`.
+- Exact comparison: one commit ahead, zero behind; one added file, `docs/TEACHER_LESSON_TEMPLATE_ADAPTER_SPEC.md` (139 lines).
+- Defines a local-only staged workflow: select, inspect, map, preview, then teacher-approved apply or cancel. Initial formats are UTF-8 TXT, Markdown, CSV, TSV and JSON; PDF, DOCX, XLSX, OCR, AI mapping and cloud processing are deferred.
+- Protects existing lesson fields and record IDs, keeps interface locale / content language / source material language distinct, preserves Unicode, and prevents file selection or preview from writing browser storage.
+- Defines 17 Chromium acceptance scenarios for parsing, mapping, preview/cancel no-mutation, explicit apply, storage recovery, backup round-trip, Unicode and keyboard accessibility. These tests are implementation gates, not claimed as already run.
+- PR #76 is Draft/open/unmerged. It is design-only; no runtime code, production services, learner data, deployment, publishing or paid infrastructure were changed.
+
+Implementation should proceed as a separate focused increment only after this contract is reviewed. All PRs remain unmerged pending owner approval.
