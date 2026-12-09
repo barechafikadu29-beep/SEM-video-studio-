@@ -33,6 +33,7 @@ on:
       - sem-invalid-backup-import-preserves-data-tests
       - sem-lesson-save-write-failure-recovery-tests
       - sem-malformed-backup-json-retry
+      - sem-backup-import-cancel-preserves-data
   push:
     branches:
       - sem-differentiation-plan-browser-tests-v2
