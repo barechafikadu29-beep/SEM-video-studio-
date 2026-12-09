@@ -50,6 +50,7 @@ on:
       - sem-storage-read-failure-reload-recovery
       - sem-backup-export-failure-recovery
       - sem-unsaved-lesson-form-recovery
+      - sem-unsaved-draft-stale-recovery-guards
 
 permissions:
   contents: read
