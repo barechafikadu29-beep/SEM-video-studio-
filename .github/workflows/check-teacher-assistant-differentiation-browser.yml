@@ -10,7 +10,7 @@ on:
     branches:
       - sem-differentiation-plan-browser-tests-v2
       - sem-teacher-assistant-keyboard-accessibility
-      - sem-teacher-assistant-storage-read-recovery
+      - sem-teacher-assistant-storage-recovery
 
 permissions:
   contents: read
