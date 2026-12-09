@@ -3,6 +3,7 @@ name: Check Teacher Assistant differentiation browser integration
 on:
   pull_request:
     branches:
+      - sem-unsaved-draft-stale-recovery-guards
       - sem-differentiation-plan-integration
       - sem-teacher-assistant-playwright-objective-roundtrip
       - sem-teacher-assistant-keyboard-accessibility
