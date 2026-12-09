@@ -28,6 +28,8 @@ function staticServer() {
 async function newPage(initScript) {
   const context = await browser.newContext();
   const page = await context.newPage();
+  page.setDefaultTimeout(7000);
+  page.setDefaultNavigationTimeout(7000);
   if (initScript) await page.addInitScript(initScript);
   await page.goto(baseUrl + '/index.html');
   await page.getByRole('button', { name: 'Adapt my template' }).waitFor();
