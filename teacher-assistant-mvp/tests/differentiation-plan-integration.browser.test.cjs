@@ -485,7 +485,6 @@ test('preserves saved plans when backup import storage writes fail and allows a 
     }, KEY);
 
     const confirmFailure = page.waitForEvent('dialog');
-    const alertFailure = page.waitForEvent('dialog');
     await page.locator('#importFile').setInputFiles({
       name: 'retryable-backup.json',
       mimeType: 'application/json',
@@ -493,6 +492,7 @@ test('preserves saved plans when backup import storage writes fail and allows a 
     });
     const confirm = await confirmFailure;
     assert.equal(confirm.type(), 'confirm');
+    const alertFailure = page.waitForEvent('dialog');
     await confirm.accept();
     const failure = await alertFailure;
     assert.equal(failure.type(), 'alert');
@@ -506,7 +506,6 @@ test('preserves saved plans when backup import storage writes fail and allows a 
 
     await page.evaluate(() => window.__restoreImportStorage());
     const confirmRetry = page.waitForEvent('dialog');
-    const successAlert = page.waitForEvent('dialog');
     await page.locator('#importFile').setInputFiles({
       name: 'retryable-backup.json',
       mimeType: 'application/json',
@@ -514,6 +513,7 @@ test('preserves saved plans when backup import storage writes fail and allows a 
     });
     const retry = await confirmRetry;
     assert.equal(retry.type(), 'confirm');
+    const successAlert = page.waitForEvent('dialog');
     await retry.accept();
     const success = await successAlert;
     assert.equal(success.type(), 'alert');
