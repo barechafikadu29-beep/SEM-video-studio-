@@ -81,7 +81,7 @@ test('rejects unknown and duplicate objective references in activities and asses
   }), /duplicate objective link/);
   assert.throws(() => validateObjectiveAlignment({
     ...valid,
-    assessments: [{ ...valid.assessments[0], objectiveIds: ['obj-explain'] }]
+    assessments: [{ ...valid.assessments[0], objectiveIds: ['missing-objective'] }]
   }), /references unknown objective/);
 });
 
