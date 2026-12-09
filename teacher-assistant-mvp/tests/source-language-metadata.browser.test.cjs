@@ -52,7 +52,7 @@ test('source language stays separate, survives reload and backup round-trip, and
 
     let stored = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
     assert.equal(stored[0].sourceLanguage, 'Afaan Oromoo');
-    assert.equal(stored[0].language, 'English', 'source and working languages must remain independent');
+    assert.equal(stored[0].language, 'English', 'source and content languages must remain independent');
 
     await page.reload();
     const reloadedStorage = await page.evaluate(() => JSON.parse(localStorage.getItem('sem_teacher_plans_mvp_v1')));
