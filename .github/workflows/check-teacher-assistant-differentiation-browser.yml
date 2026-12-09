@@ -58,6 +58,7 @@ on:
       - sem-locale-unicode-preservation-tests
       - sem-unsaved-draft-tab-isolation-tests
       - sem-invalid-backup-import-preserves-data-tests
+      - sem-lesson-save-write-failure-recovery-tests
 
 permissions:
   contents: read
