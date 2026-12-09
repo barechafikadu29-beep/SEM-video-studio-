@@ -168,6 +168,37 @@ test('rejects invalid differentiation imports without changing existing saved pl
 });
 
 
+
+test('rejects unsupported source material language imports without changing saved plans', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Keep this existing lesson');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    const invalidBackup = [{
+      title: 'Invalid source language lesson',
+      objectives: 'A valid objective',
+      duration: '40',
+      language: 'English',
+      sourceLanguage: 'Unapproved language',
+      status: 'Draft'
+    }];
+    const dialogPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'invalid-source-language-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(invalidBackup))
+    });
+    const dialog = await dialogPromise;
+    assert.equal(dialog.type(), 'alert');
+    assert.match(dialog.message(), /Invalid source material language/);
+    await dialog.accept();
+    const after = await page.evaluate(key => localStorage.getItem(key), KEY);
+    assert.equal(after, before, 'invalid source language must not alter existing saved plans');
+  } finally {
+    await context.close();
+  }
+});
+
 test('recognizes multiple intentionally not-assessed objective lines', async () => {
   const { context, page } = await newPlannerPage();
   try {
