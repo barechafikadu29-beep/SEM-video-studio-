@@ -84,6 +84,7 @@ test('locale preference storage errors do not block lesson-plan storage', async 
     assert.equal(await selector.inputValue(), 'en');
     await selector.selectOption('am');
     assert.match(await page.locator('#localeStatus').innerText(), /pending human review/i);
+    assert.match(await page.locator('#localeStatus').innerText(), /could not save it/i, 'tell the teacher that this preference lasts only for the current page session');
     await page.locator('#title').fill('Storage isolation test');
     await page.locator('#objectives').fill('Explain a concept.');
     await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
