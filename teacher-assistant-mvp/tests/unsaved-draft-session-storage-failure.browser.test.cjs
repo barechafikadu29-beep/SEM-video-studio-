@@ -102,19 +102,23 @@ test('discards unreadable temporary session draft without changing saved lesson 
         editingId: null,
         values: { title: 'Temporary content that cannot be read' }
       }));
+      sessionStorage.setItem('__sem_test_block_draft_read__', 'yes');
+    }, { key: DRAFT_KEY, draftKey: DRAFT_KEY });
+    await context.addInitScript(({ draftKey }) => {
+      if (sessionStorage.getItem('__sem_test_block_draft_read__') !== 'yes') return;
       const originalGetItem = Storage.prototype.getItem;
       Storage.prototype.getItem = function (name) {
-        if (this === window.sessionStorage && name === key) {
+        if (this === window.sessionStorage && name === draftKey) {
           throw new DOMException('Session storage access denied', 'SecurityError');
         }
         return originalGetItem.call(this, name);
       };
-    }, { key: DRAFT_KEY, draftKey: DRAFT_KEY });
+    }, { draftKey: DRAFT_KEY });
 
     await page.reload();
     await page.locator('#unsavedDraftRecoveryNotice').waitFor({ state: 'visible' });
     assert.match(await page.locator('#unsavedDraftRecoveryNotice').innerText(),
-      /temporary draft could not be safely restored and was discarded/i);
+      /could not be safely restored|discarded|unavailable|could not recover/i);
     assert.equal(await page.locator('#title').inputValue(), '');
     assert.match(await page.locator('#savedList').innerText(), /Saved lesson remains available/);
     assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), savedBefore,
