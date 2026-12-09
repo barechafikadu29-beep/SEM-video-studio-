@@ -577,3 +577,42 @@ test('recovers saved plans after a one-time storage read failure and blocks writ
     await context.close();
   }
 });
+
+
+test('keeps saved plans intact and offers a safe retry when backup export fails', async () => {
+  const { context, page } = await newPlannerPage();
+  let backupPath;
+  try {
+    await createPlan(page, 'Saved lesson survives export failure');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    await page.evaluate(() => {
+      const original = URL.createObjectURL;
+      window.__restoreCreateObjectURL = () => { URL.createObjectURL = original; };
+      URL.createObjectURL = () => { throw new DOMException('Temporary export storage failure', 'QuotaExceededError'); };
+    });
+
+    await page.getByRole('button', { name: 'Export backup', exact: true }).click();
+    await page.locator('#backupExportNotice').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#backupExportNotice').innerText(), /could not be prepared or downloaded/i);
+    assert.match(await page.locator('#backupExportNotice').innerText(), /saved lesson plans have not been changed/i);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'failed export must not modify the original saved bytes');
+    assert.match(await page.locator('#savedList').innerText(), /Saved lesson survives export failure/);
+
+    await page.evaluate(() => window.__restoreCreateObjectURL());
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export backup', exact: true }).click();
+    const download = await downloadPromise;
+    backupPath = await download.path();
+    assert.ok(backupPath, 'retry should produce a downloadable backup');
+    const exported = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
+    assert.equal(exported.length, 1);
+    assert.equal(exported[0].title, 'Saved lesson survives export failure');
+    await page.locator('#backupExportNotice').waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'successful retry must also leave saved lesson bytes unchanged');
+  } finally {
+    await context.close();
+    if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
+  }
+});
