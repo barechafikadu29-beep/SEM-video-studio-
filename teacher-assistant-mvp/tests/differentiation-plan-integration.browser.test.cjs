@@ -616,3 +616,69 @@ test('keeps saved plans intact and offers a safe retry when backup export fails'
     if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
   }
 });
+
+
+test('restores a new unsaved lesson form after reload without saving it automatically', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await page.locator('#title').fill('Unsaved lesson recovered after reload');
+    await page.locator('#language').selectOption('Afaan Oromoo');
+    await page.locator('#sourceLanguage').selectOption('Amharic');
+    await page.locator('#grade').fill('Grade 6');
+    await page.locator('#context').fill('Mixed prior knowledge; no learner names.');
+    await page.locator('#objectives').fill('Compare equivalent fractions using visual models.');
+    await page.locator('#alignmentObjectives').fill('Compare equivalent fractions using visual models.');
+    await page.locator('#alignmentActivities').fill('Teacher model | 1');
+    await page.locator('#alignmentAssessments').fill('Exit ticket | written | 1');
+    await page.locator('#differentiationVariants').fill('Support | Fraction strips and guided prompts | 1 | Allow extra practice');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), null,
+      'typing must not save a lesson automatically');
+
+    await page.reload();
+    await page.locator('#unsavedDraftRecoveryNotice').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#unsavedDraftRecoveryNotice').innerText(), /not been added to your saved plans/i);
+    assert.equal(await page.locator('#title').inputValue(), 'Unsaved lesson recovered after reload');
+    assert.equal(await page.locator('#language').inputValue(), 'Afaan Oromoo');
+    assert.equal(await page.locator('#sourceLanguage').inputValue(), 'Amharic');
+    assert.equal(await page.locator('#grade').inputValue(), 'Grade 6');
+    assert.equal(await page.locator('#context').inputValue(), 'Mixed prior knowledge; no learner names.');
+    assert.equal(await page.locator('#alignmentObjectives').inputValue(), 'Compare equivalent fractions using visual models.');
+    assert.equal(await page.locator('#alignmentActivities').inputValue(), 'Teacher model | 1');
+    assert.equal(await page.locator('#alignmentAssessments').inputValue(), 'Exit ticket | written | 1');
+    assert.equal(await page.locator('#differentiationVariants').inputValue(), 'Support | Fraction strips and guided prompts | 1 | Allow extra practice');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), null,
+      'restoring temporary form content must not write to saved lesson storage');
+
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+    const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].title, 'Unsaved lesson recovered after reload');
+    assert.equal(saved[0].language, 'Afaan Oromoo');
+    assert.equal(saved[0].sourceLanguage, 'Amharic');
+    assert.equal(await page.locator('#unsavedDraftRecoveryNotice').isHidden(), true);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('sem_teacher_unsaved_form_v1')), null);
+  } finally { await context.close(); }
+});
+
+test('restores unsaved edits to an existing lesson without changing its saved version', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Previously saved teacher lesson');
+    const original = await page.evaluate(key => localStorage.getItem(key), KEY);
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    await page.locator('#title').fill('Unsaved revised teacher lesson');
+    await page.locator('#reflection').fill('Add a reflective exit discussion.');
+    await page.reload();
+
+    await page.locator('#unsavedDraftRecoveryNotice').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#title').inputValue(), 'Unsaved revised teacher lesson');
+    assert.equal(await page.locator('#reflection').inputValue(), 'Add a reflective exit discussion.');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), original);
+
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+    const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].title, 'Unsaved revised teacher lesson');
+    assert.equal(saved[0].reflection, 'Add a reflective exit discussion.');
+  } finally { await context.close(); }
+});
