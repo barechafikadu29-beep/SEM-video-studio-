@@ -20,6 +20,7 @@ on:
       - sem-template-invalidate-stale-preview-on-reselect
       - sem-template-close-cancels-pending-read
       - sem-template-ignore-superseded-read-errors
+      - sem-template-keyboard-flow-accessibility
   push:
     branches:
       - sem-differentiation-plan-browser-tests-v2
@@ -39,6 +40,7 @@ on:
       - sem-template-invalidate-stale-preview-on-reselect
       - sem-template-close-cancels-pending-read
       - sem-template-ignore-superseded-read-errors
+      - sem-template-keyboard-flow-accessibility
 
 permissions:
   contents: read
@@ -56,4 +58,4 @@ jobs:
       - name: Install Chromium and system dependencies
         run: npx playwright install --with-deps chromium
       - name: Run browser and parser regression tests
-        run: node --test teacher-assistant-mvp/tests/differentiation-plan-integration.browser.test.cjs teacher-assistant-mvp/tests/localization-ui.browser.test.cjs teacher-assistant-mvp/tests/source-language-metadata.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-parser.test.cjs teacher-assistant-mvp/tests/lesson-template-adapter.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-adapter-formats.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-import-recovery.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-file-read-retry.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-preserve-edits-after-preview.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-preserve-unmapped-edits.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-close-reopen-preserves-draft.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-stale-preview-reselection.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-close-cancels-pending-read.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-superseded-read-error.browser.test.cjs
+        run: node --test teacher-assistant-mvp/tests/differentiation-plan-integration.browser.test.cjs teacher-assistant-mvp/tests/localization-ui.browser.test.cjs teacher-assistant-mvp/tests/source-language-metadata.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-parser.test.cjs teacher-assistant-mvp/tests/lesson-template-adapter.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-adapter-formats.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-import-recovery.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-file-read-retry.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-preserve-edits-after-preview.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-preserve-unmapped-edits.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-close-reopen-preserves-draft.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-stale-preview-reselection.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-close-cancels-pending-read.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-superseded-read-error.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-keyboard-flow-accessibility.browser.test.cjs
