@@ -168,6 +168,37 @@ test('rejects invalid differentiation imports without changing existing saved pl
 });
 
 
+
+test('rejects unsupported source material language imports without changing saved plans', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Keep this existing lesson');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    const invalidBackup = [{
+      title: 'Invalid source language lesson',
+      objectives: 'A valid objective',
+      duration: '40',
+      language: 'English',
+      sourceLanguage: 'Unapproved language',
+      status: 'Draft'
+    }];
+    const dialogPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'invalid-source-language-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(invalidBackup))
+    });
+    const dialog = await dialogPromise;
+    assert.equal(dialog.type(), 'alert');
+    assert.match(dialog.message(), /Invalid source material language/);
+    await dialog.accept();
+    const after = await page.evaluate(key => localStorage.getItem(key), KEY);
+    assert.equal(after, before, 'invalid source language must not alter existing saved plans');
+  } finally {
+    await context.close();
+  }
+});
+
 test('recognizes multiple intentionally not-assessed objective lines', async () => {
   const { context, page } = await newPlannerPage();
   try {
@@ -435,7 +466,8 @@ test('supports keyboard navigation and exposes accessible names for core planner
 
     // Explicit label associations provide accessible names without relying on placeholders.
     assert.equal(await page.getByLabel('Plan title', { exact: true }).count(), 1);
-    assert.equal(await page.getByLabel('Working language', { exact: true }).count(), 1);
+    assert.equal(await page.getByLabel('Content language', { exact: true }).count(), 1);
+    assert.equal(await page.getByLabel('Source material language (optional)', { exact: true }).count(), 1);
     assert.equal(await page.getByRole('button', { name: 'Save lesson plan', exact: true }).count(), 1);
     assert.equal(await page.getByRole('button', { name: 'Export backup', exact: true }).count(), 1);
 
@@ -449,5 +481,97 @@ test('supports keyboard navigation and exposes accessible names for core planner
     assert.equal(await page.locator('#storageWriteNotice').getAttribute('tabindex'), '-1');
   } finally {
     await context.close();
+  }
+});
+
+
+test('keeps content language distinct from source material language after save and reload', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await page.locator('#title').fill('Multilingual source lesson');
+    await page.locator('#language').selectOption({ label: 'Afaan Oromoo' });
+    await page.locator('#sourceLanguage').selectOption({ label: 'Amharic' });
+    await page.locator('#objectives').fill('Barattoonni yaada ijoo ibsu.');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
+    assert.equal(stored.length, 1);
+    assert.equal(stored[0].language, 'Afaan Oromoo');
+    assert.equal(stored[0].sourceLanguage, 'Amharic');
+
+    await page.reload();
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    assert.equal(await page.locator('#language').inputValue(), 'Afaan Oromoo');
+    assert.equal(await page.locator('#sourceLanguage').inputValue(), 'Amharic');
+  } finally {
+    await context.close();
+  }
+});
+
+test('loads older lesson plans without a source language as an empty optional field', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await page.evaluate(key => {
+      localStorage.setItem(key, JSON.stringify([{
+        id: 'legacy-plan-1',
+        title: 'Legacy lesson',
+        language: 'English',
+        curriculum: '',
+        grade: '',
+        subject: '',
+        topic: '',
+        duration: '40',
+        timeAllocation: '',
+        status: 'Draft',
+        context: '',
+        objectives: 'A legacy objective',
+        prior: '',
+        materials: '',
+        approach: '',
+        activities: '',
+        differentiate: '',
+        assessment: '',
+        reflection: ''
+      }]));
+    }, KEY);
+    await page.reload();
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    assert.equal(await page.locator('#language').inputValue(), 'English');
+    assert.equal(await page.locator('#sourceLanguage').inputValue(), '');
+  } finally {
+    await context.close();
+  }
+});
+
+
+test('preserves content and source material languages through backup export and import', async () => {
+  const source = await newPlannerPage();
+  const imported = await newPlannerPage();
+  let backupPath;
+  try {
+    await source.page.locator('#title').fill('Language backup lesson');
+    await source.page.locator('#language').selectOption({ label: 'Afaan Oromoo' });
+    await source.page.locator('#sourceLanguage').selectOption({ label: 'Amharic' });
+    await source.page.locator('#objectives').fill('Barattoonni yaada ijoo ibsu.');
+    await source.page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const downloadPromise = source.page.waitForEvent('download');
+    await source.page.getByRole('button', { name: 'Export backup' }).click();
+    const download = await downloadPromise;
+    backupPath = await download.path();
+    assert.ok(backupPath);
+
+    const importDialog = imported.page.waitForEvent('dialog');
+    await imported.page.locator('#importFile').setInputFiles(backupPath);
+    await (await importDialog).accept();
+    await imported.page.locator('#savedList button[data-action="open"]').first().waitFor();
+    await imported.page.locator('#savedList button[data-action="open"]').first().click();
+
+    assert.equal(await imported.page.locator('#language').inputValue(), 'Afaan Oromoo');
+    assert.equal(await imported.page.locator('#sourceLanguage').inputValue(), 'Amharic');
+  } finally {
+    await source.context.close();
+    await imported.context.close();
+    if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
   }
 });
