@@ -481,3 +481,19 @@ A focused design artifact now defines how teachers can bring their own lesson-pl
 - PR #76 is Draft/open/unmerged. It is design-only; no runtime code, production services, learner data, deployment, publishing or paid infrastructure were changed.
 
 Implementation should proceed as a separate focused increment only after this contract is reviewed. All PRs remain unmerged pending owner approval.
+
+
+## 27. Local lesson-template parser foundation (Dec 9, 2026)
+
+Draft PR #77 implements the first isolated technical layer from the teacher-template adaptation specification.
+
+- PR: https://github.com/barechafikadu29-beep/SEM-video-studio-/pull/77
+- Branch: `sem-teacher-template-local-parser`; exact head `b465e689ba231857810ae126766d38f7c665e427`.
+- Base: Draft PR #76 specification head `1f18e0a95bd34b5e495661c0a841d410b2b8d7a1`.
+- Adds a pure local parser for TXT, Markdown, CSV, TSV and restricted JSON; 1 MiB size limit; fatal UTF-8 decoding; extension/MIME checks; safe string-only JSON structures; and inert formula-like text.
+- Adds ten parser tests. Combined exact-head workflow [48260223035](https://github.com/barechafikadu29-beep/SEM-video-studio-/actions/runs/48260223035) passed **29 tests, 0 failures**, including the existing Chromium planner, localization and source-language regression suites.
+- The first run found an invalid CSV fixture in the new formula-inertness test; the fixture was corrected to valid CSV quoting. The subsequent exact-head run passed all tests.
+- No parser UI or apply-to-form behavior is included yet. No browser storage is accessed by the parser; no upload, cloud service, production data, Supabase change, deployment or publishing.
+- PR #77 remains Draft/open/unmerged.
+
+Next: integrate the parser into a local-only staged browser workflow with preview, explicit mappings, and cancel/no-mutation guarantees. Add real Chromium tests before considering the workflow usable.
