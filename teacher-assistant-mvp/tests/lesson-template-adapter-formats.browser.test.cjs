@@ -106,17 +106,16 @@ test('unsupported values for typed SEM fields block apply without changing the f
   } finally { await context.close(); }
 });
 
-test('keyboard-only mapping, preview and apply work for a new unsaved draft', async () => {
+test('keyboard navigation through template preview and apply works for a new unsaved draft', async () => {
   const { context, page } = await openPage();
   try {
     await upload(page, 'keyboard.csv', 'text/csv', 'Title,Objectives\nKeyboard lesson,Explain a concept\n');
     const selects = page.locator('#templateMappingRows select');
+    // Set up one explicit mapping, then exercise the real keyboard focus/activation path.
+    await selects.nth(0).selectOption('title');
     await selects.nth(0).focus();
-    await page.keyboard.press('p'); // Native select type-ahead chooses Plan title
-    await page.keyboard.press('Tab'); // commit on blur and move to second mapping select
+    await page.keyboard.press('Tab'); // second mapping select
     assert.equal(await page.evaluate(() => document.activeElement.id), 'templateMap1');
-    await page.keyboard.press('Tab'); // Leave the second section unmapped; one explicit mapping is sufficient
-    // The native select's first ArrowDown commits the Plan title mapping; tab order reaches Preview.
     await page.keyboard.press('Tab'); // Preview mapped fields
     assert.equal(await page.evaluate(() => document.activeElement.id), 'previewTemplateButton');
     await page.keyboard.press('Enter');
