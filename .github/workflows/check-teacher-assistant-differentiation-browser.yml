@@ -20,6 +20,7 @@ on:
       - sem-template-invalidate-stale-preview-on-reselect
       - sem-template-close-cancels-pending-read
       - sem-template-ignore-superseded-read-errors
+      - sem-template-keyboard-flow-accessibility
   push:
     branches:
       - sem-differentiation-plan-browser-tests-v2
