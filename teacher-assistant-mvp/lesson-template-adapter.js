@@ -181,8 +181,15 @@
     } catch (error) {
       parsed = null;
       mappings = [];
+      mappingRows.replaceChildren();
+      previewRows.replaceChildren();
       mappingStage.hidden = true;
       previewStage.hidden = true;
+      previewButton.disabled = true;
+      applyButton.disabled = true;
+      // Clear the native file input so the teacher can select the same corrected
+      // file again; browsers otherwise may not fire change for an unchanged file.
+      input.value = '';
       announce(error.message || 'The selected file could not be read. Your lesson plan has not been changed.');
     }
   }

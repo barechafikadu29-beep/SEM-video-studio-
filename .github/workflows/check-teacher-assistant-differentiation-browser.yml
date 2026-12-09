@@ -12,6 +12,7 @@ on:
       - sem-teacher-template-local-parser
       - sem-teacher-template-adapter-ui
       - sem-teacher-template-adapter-coverage
+      - sem-teacher-template-import-recovery
   push:
     branches:
       - sem-differentiation-plan-browser-tests-v2
@@ -23,6 +24,7 @@ on:
       - sem-teacher-template-local-parser
       - sem-teacher-template-adapter-ui
       - sem-teacher-template-adapter-coverage
+      - sem-teacher-template-import-recovery
 
 permissions:
   contents: read
@@ -40,4 +42,4 @@ jobs:
       - name: Install Chromium and system dependencies
         run: npx playwright install --with-deps chromium
       - name: Run browser and parser regression tests
-        run: node --test teacher-assistant-mvp/tests/differentiation-plan-integration.browser.test.cjs teacher-assistant-mvp/tests/localization-ui.browser.test.cjs teacher-assistant-mvp/tests/source-language-metadata.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-parser.test.cjs teacher-assistant-mvp/tests/lesson-template-adapter.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-adapter-formats.browser.test.cjs
+        run: node --test teacher-assistant-mvp/tests/differentiation-plan-integration.browser.test.cjs teacher-assistant-mvp/tests/localization-ui.browser.test.cjs teacher-assistant-mvp/tests/source-language-metadata.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-parser.test.cjs teacher-assistant-mvp/tests/lesson-template-adapter.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-adapter-formats.browser.test.cjs teacher-assistant-mvp/tests/lesson-template-import-recovery.browser.test.cjs
