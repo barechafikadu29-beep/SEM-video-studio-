@@ -529,3 +529,51 @@ test('preserves saved plans when backup import storage writes fail and allows a 
     await context.close();
   }
 });
+
+
+test('recovers saved plans after a one-time storage read failure and blocks writes until reload', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Lesson preserved through read recovery');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    await page.addInitScript(key => {
+      if (sessionStorage.getItem('__sem_read_failure_used') === 'yes') return;
+      sessionStorage.setItem('__sem_read_failure_used', 'yes');
+      const originalGet = Storage.prototype.getItem;
+      const originalSet = Storage.prototype.setItem;
+      window.__semWriteAttempts = 0;
+      Storage.prototype.getItem = function (name) {
+        if (name === key) {
+          Storage.prototype.getItem = originalGet;
+          throw new DOMException('Temporary storage read failure', 'SecurityError');
+        }
+        return originalGet.call(this, name);
+      };
+      Storage.prototype.setItem = function (name, value) {
+        if (name === key) window.__semWriteAttempts += 1;
+        return originalSet.call(this, name, value);
+      };
+    }, KEY);
+
+    await page.reload();
+    await page.locator('#storageRecoveryNotice').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#storageRecoveryNotice').innerText(), /could not be read/i);
+    assert.equal(await page.locator('#exportBackupButton').isDisabled(), true);
+    await page.locator('#title').fill('Must not replace inaccessible lesson');
+    await page.locator('#objectives').fill('A replacement objective');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+    assert.equal(await page.evaluate(() => window.__semWriteAttempts), 0,
+      'no saved-data write may be attempted while the initial read is unverified');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'temporary read failure must not alter the original stored bytes');
+
+    await page.reload();
+    await page.locator('#storageRecoveryNotice').waitFor({ state: 'hidden' });
+    assert.match(await page.locator('#savedList').innerText(), /Lesson preserved through read recovery/);
+    assert.doesNotMatch(await page.locator('#savedList').innerText(), /Must not replace inaccessible lesson/);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'reload after storage access recovers the exact saved lesson data');
+  } finally {
+    await context.close();
+  }
+});
