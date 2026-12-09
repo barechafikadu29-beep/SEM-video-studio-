@@ -88,6 +88,9 @@ test('explicit apply fills a blank new draft without saving it', async () => {
     assert.equal(await page.evaluate(key => localStorage.getItem(key), PLAN_KEY), null,
       'applying the preview must not save the draft');
     assert.match(await page.locator('#templateImportStatus').innerText(), /new unsaved draft/i);
+    assert.equal(await page.locator('#templateImportPanel').isVisible(), true,
+      'the post-apply confirmation must remain visible until the teacher closes it');
+    assert.equal(await page.locator('#closeTemplateImportButton').innerText(), 'Close');
     await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
     const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), PLAN_KEY);
     assert.equal(saved[0].title, 'Barnoota fractions');
