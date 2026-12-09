@@ -14,7 +14,6 @@ on:
       - sem-teacher-template-adapter-coverage
       - sem-teacher-template-import-recovery
       - sem-teacher-template-file-read-retry
-      - sem-teacher-template-preserve-edits-after-preview
   push:
     branches:
       - sem-differentiation-plan-browser-tests-v2
