@@ -90,6 +90,16 @@ test('keyboard users can review, reorder, remove, add and reopen template sectio
     assert.equal(await page.evaluate(() => document.activeElement.id), 'answer-0');
 
     await page.locator('#answer-0').fill('Synthetic lesson content');
+    // The sample format marks several fields required; complete every required
+    // field so the browser test exercises save/reopen rather than native validation.
+    await page.locator('#dynamicForm [required]').evaluateAll(elements => {
+      elements.forEach((element, index) => {
+        if (element.id === 'answer-0') return;
+        if (element.type === 'checkbox') element.checked = true;
+        else element.value = 'Synthetic required value ' + index;
+        element.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    });
     await page.getByRole('button', { name: 'Save plan in this browser', exact: true }).click();
     await page.getByRole('button', { name: 'Open plan', exact: true }).first().click();
     assert.equal(await page.evaluate(() => document.activeElement.id), 'answer-0');
