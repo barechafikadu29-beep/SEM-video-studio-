@@ -580,3 +580,33 @@ test('rejects an invalid objective reference while preserving the exact saved le
     await context.close();
   }
 });
+
+
+test('keeps objective-alignment controls keyboard reachable with explicit accessible labels', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    const controls = [
+      ['alignmentObjectives', 'Objective alignment (optional)'],
+      ['alignmentActivities', 'Activities linked to objectives (optional)'],
+      ['alignmentAssessments', 'Assessment evidence linked to objectives (optional)'],
+      ['alignmentNotAssessed', 'Objectives intentionally not assessed (optional)'],
+      ['differentiationVariants', 'Teacher-designed lesson variants (optional)'],
+      ['alignmentNotes', 'Alignment review notes (optional)']
+    ];
+
+    for (const [id, accessibleName] of controls) {
+      const textbox = page.getByRole('textbox', { name: accessibleName, exact: true });
+      assert.equal(await textbox.count(), 1, accessibleName + ' must be exposed as one labelled textbox');
+      await textbox.waitFor({ state: 'visible' });
+    }
+
+    await page.locator('#alignmentObjectives').focus();
+    for (const [expectedId] of controls.slice(1)) {
+      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(() => document.activeElement?.id), expectedId,
+        'Tab from the previous alignment field should reach ' + expectedId);
+    }
+  } finally {
+    await context.close();
+  }
+});
