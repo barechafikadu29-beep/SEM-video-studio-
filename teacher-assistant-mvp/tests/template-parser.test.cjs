@@ -183,3 +183,20 @@ test('rejects malformed, oversized, duplicate-ID and unsupported template JSON',
     {id:'x',label:'A',type:'Long text'}
   ]})), /explicitly define/);
 });
+
+
+test('template section editor controls have associated labels and descriptive names', () => {
+  const start = html.indexOf('function renderFields(){');
+  const end = html.indexOf('\nfunction startReview', start);
+  assert.ok(start >= 0 && end > start, 'section editor renderer must exist');
+  const source = html.slice(start, end);
+  assert.match(source, /lab\.htmlFor=input\.id/);
+  assert.match(source, /input\.id='section-label-'/);
+  assert.match(source, /tl\.htmlFor=select\.id/);
+  assert.match(source, /req\.htmlFor=cb\.id/);
+  assert.match(source, /setAttribute\('aria-label','Move '\+\(f\.label\|\|'section'\)\+' up'\)/);
+  assert.match(source, /setAttribute\('aria-label','Move '\+\(f\.label\|\|'section'\)\+' down'\)/);
+  assert.match(source, /setAttribute\('aria-label','Remove '\+\(f\.label\|\|'section'\)\)/);
+  assert.match(html, /function focusSectionLabel\(index\)/);
+  assert.match(source, /focusSectionLabel\(targetIndex\)/);
+});
