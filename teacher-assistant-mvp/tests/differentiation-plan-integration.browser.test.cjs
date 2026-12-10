@@ -461,3 +461,69 @@ test('recovers from a transient browser storage read failure without losing save
     await context.close();
   }
 });
+
+
+test('preserves multiple exact objective links through reload, re-save and backup round-trip', async () => {
+  const source = await newPlannerPage();
+  const imported = await newPlannerPage();
+  let backupPath;
+  try {
+    await source.page.locator('#title').fill('Multiple objective link lesson');
+    await source.page.locator('#objectives').fill('Compare fractions and explain the comparison.');
+    await source.page.locator('#alignmentObjectives').fill(
+      'Compare two fractions using visual models.\nExplain why one fraction is larger.'
+    );
+    await source.page.locator('#alignmentActivities').fill(
+      'Build fraction strips | 1\nExplain the comparison to a partner | 1,2'
+    );
+    await source.page.locator('#alignmentAssessments').fill(
+      'Fraction strip demonstration | practical demonstration | 1\n' +
+      'Oral explanation | oral explanation | 2'
+    );
+    await source.page.locator('#differentiationVariants').fill(
+      'Additional guidance | Use fraction strips and worked examples | 1 | Offer prompts\n' +
+      'Extension | Compare a new pair of fractions and justify the result | 1,2 | Invite independent reasoning'
+    );
+    await source.page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const before = await source.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    assert.equal(before.objectiveAlignment.objectives.length, 2);
+    const objectiveIds = before.objectiveAlignment.objectives.map(objective => objective.id);
+    assert.ok(objectiveIds.every(Boolean));
+    assert.deepEqual(before.differentiation.variants[0].objectiveIds, [objectiveIds[0]]);
+    assert.deepEqual(before.differentiation.variants[1].objectiveIds, objectiveIds);
+
+    await source.page.reload();
+    await source.page.locator('#savedList button[data-action="open"]').first().click();
+    await source.page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const afterResave = await source.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    assert.deepEqual(afterResave.objectiveAlignment.objectives.map(objective => objective.id), objectiveIds,
+      're-saving must preserve every original objective ID');
+    assert.deepEqual(afterResave.differentiation.variants[0].objectiveIds, [objectiveIds[0]]);
+    assert.deepEqual(afterResave.differentiation.variants[1].objectiveIds, objectiveIds,
+      'a variant linked to multiple objectives must retain both exact references');
+
+    const downloadPromise = source.page.waitForEvent('download');
+    await source.page.getByRole('button', { name: 'Export backup' }).click();
+    const download = await downloadPromise;
+    backupPath = await download.path();
+    assert.ok(backupPath);
+
+    const importDialog = imported.page.waitForEvent('dialog');
+    await imported.page.locator('#importFile').setInputFiles(backupPath);
+    await (await importDialog).accept();
+    await imported.page.locator('#savedList button[data-action="open"]').first().waitFor();
+
+    const restored = await imported.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    assert.deepEqual(restored.objectiveAlignment.objectives.map(objective => objective.id), objectiveIds,
+      'backup import must preserve all objective IDs');
+    assert.deepEqual(restored.differentiation.variants[0].objectiveIds, [objectiveIds[0]]);
+    assert.deepEqual(restored.differentiation.variants[1].objectiveIds, objectiveIds,
+      'backup import must preserve the full multi-objective link set');
+  } finally {
+    await source.context.close();
+    await imported.context.close();
+    if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
+  }
+});
