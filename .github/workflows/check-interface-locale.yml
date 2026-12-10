@@ -3,9 +3,11 @@ on:
   pull_request:
     branches:
       - sem-development
+      - sem-interface-locale-resolver-foundation
   push:
     branches:
       - sem-interface-locale-resolver-foundation
+      - sem-interface-locale-invalid-dictionary-fallback
 permissions:
   contents: read
 jobs:
