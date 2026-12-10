@@ -190,9 +190,9 @@ test('round-trips the exact SEM template backup envelope and multilingual sectio
   const end = html.indexOf('\nfunction detect(text,ext){', start);
   const safeStart = html.indexOf('function safeText(v){');
   const safeEnd = html.indexOf('\nfunction setStatus', safeStart);
-  const source = safeTextSource = html.slice(safeStart, safeEnd);
+  const safeSource = html.slice(safeStart, safeEnd);
   const parserSource = html.slice(start, end);
-  const parseTemplateJson = vm.runInNewContext(source + `
+  const parseTemplateJson = vm.runInNewContext(safeSource + `
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
     ` + parserSource + '\\nparseTemplateJson;');
   const exported = {
