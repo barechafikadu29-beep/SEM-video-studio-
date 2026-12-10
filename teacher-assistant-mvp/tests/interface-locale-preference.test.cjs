@@ -82,8 +82,9 @@ test('lesson plan storage is never read or written by the preference helpers', (
     getItem(key) { calls.push(['get', key]); return 'am'; },
     setItem(key, value) { calls.push(['set', key, value]); }
   };
-  readInterfaceLocalePreference(storage);
-  writeInterfaceLocalePreference(storage, 'ti');
+  // Extra arguments cannot redirect either helper to the lesson-plan key.
+  readInterfaceLocalePreference(storage, 'sem_teacher_plans_mvp_v1');
+  writeInterfaceLocalePreference(storage, 'ti', 'sem_teacher_plans_mvp_v1');
   assert.deepEqual(calls, [
     ['get', INTERFACE_LOCALE_PREFERENCE_KEY],
     ['set', INTERFACE_LOCALE_PREFERENCE_KEY, 'ti']
