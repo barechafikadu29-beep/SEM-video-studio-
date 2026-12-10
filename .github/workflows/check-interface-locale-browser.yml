@@ -1,4 +1,5 @@
 name: Check SEM browser interface locale adapter
+
 on:
   pull_request:
     branches:
@@ -6,8 +7,10 @@ on:
   push:
     branches:
       - sem-interface-locale-browser-adapter
+
 permissions:
   contents: read
+
 jobs:
   browser-locale-adapter:
     runs-on: ubuntu-24.04
@@ -16,7 +19,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install pinned Playwright
+        run: npm install --no-save playwright@1.55.0
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
       - name: Check browser adapter syntax
         run: node --check teacher-assistant-mvp/interface-locale-browser.js
-      - name: Run browser-global and storage-isolation tests
+      - name: Run adapter unit tests
         run: node --test teacher-assistant-mvp/tests/interface-locale-browser.test.cjs
+      - name: Run real Chromium persistence and isolation tests
+        run: node --test teacher-assistant-mvp/tests/interface-locale-browser.chromium.test.cjs
