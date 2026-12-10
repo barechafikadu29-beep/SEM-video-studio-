@@ -11,6 +11,7 @@ on:
   pull_request:
     branches:
       - sem-development
+      - sem-fix-template-json-parser-test-extraction
 jobs:
   syntax:
     runs-on: ubuntu-latest
