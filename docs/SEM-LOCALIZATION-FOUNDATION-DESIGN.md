@@ -145,3 +145,28 @@ For comparison, the teacher-workspace branch head `eee1dbc5980049abb5b7fc2c57769
 A direct read-only inspection of `teacher-assistant-mvp/index.html` on `sem-development` at `e4310b2db41618cd30b26133f5f298f1d573da5c` confirms the current form fields and their IDs. The only language control is `#language` (labelled “Working language”); there is no `#interfaceLocale` control and no source-language control. The lesson record is assembled from the explicit `fields` allowlist, which includes `language` but no `sourceLanguage` or `interfaceLocale`. The storage key is `sem_teacher_plans_mvp_v1`. This confirms that the three-language-concept separation is a proposed target contract and is not yet implemented in the inspected baseline.
 
 Implementation implication: do not write browser tests against guessed locale controls or assert a source-language field exists before the UI contract is implemented. First inventory the current form and saved-record shape; then add the explicit source-language and interface-locale controls as separate, independently reviewed changes. The interface preference must remain outside lesson records, while source-language metadata must be added without rewriting existing lesson text or silently deriving it from `language`. Existing records without a source-language value must remain readable and editable. No runtime code, lesson data, storage key, Supabase configuration, deployment or publishing was changed by this audit correction.
+
+
+## 14. Legacy lesson-language compatibility contract (2026-12-10)
+
+The current browser prototype persists the lesson delivery-language choice under the property `language`. Section 2 uses `contentLanguage` as the proposed clearer domain name. These names must not be treated as interchangeable in the current implementation, and a future rename must not be performed by simply changing the form field or validator allowlist.
+
+Until a separately reviewed, versioned migration is implemented:
+
+- Keep reading and writing the existing `language` property for current records and backups.
+- Do not silently add `contentLanguage` alongside `language`; two independently editable values could disagree.
+- Do not derive `sourceLanguage` from `language`. A lesson may be delivered in Afaan Oromoo while its source is an English textbook, or use mixed-language sources.
+- Do not put `interfaceLocale` in a lesson record. It remains a separate teacher preference.
+- A missing source-language value means “not recorded”, not “same as lesson language”.
+- Existing saved records and backups must remain readable and exportable without losing their original `language` value.
+
+If the product later adopts `contentLanguage`, do so only through an explicit backup/schema version transition. Specify a deterministic rule for old records, preserve the original value, reject or safely surface conflicting dual values, and make the migration idempotent. Do not change the localStorage key or rewrite all saved records as part of a localization-only UI change.
+
+Additional migration acceptance tests required before any rename:
+1. Load a legacy record containing only `language`; it remains editable and exports with the same value.
+2. Load a legacy backup with no `sourceLanguage`; it remains “not recorded” and is not assigned from `language`.
+3. Changing the interface locale does not change `language`, source metadata or lesson text.
+4. If a versioned migration introduces `contentLanguage`, repeated migration produces the same result and preserves the original language value.
+5. A record with conflicting `language` and `contentLanguage` is not silently resolved by choosing one; it is rejected or shown for explicit teacher resolution without overwriting the original backup.
+
+This is a design and test contract only. No schema migration, runtime field, storage-key change or record rewrite is authorized by this section.
