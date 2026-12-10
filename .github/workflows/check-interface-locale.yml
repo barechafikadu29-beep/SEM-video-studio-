@@ -1,0 +1,22 @@
+name: Check SEM interface locale resolver
+on:
+  pull_request:
+    branches:
+      - sem-development
+  push:
+    branches:
+      - sem-interface-locale-resolver-foundation
+permissions:
+  contents: read
+jobs:
+  interface-locale:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check resolver syntax
+        run: node --check teacher-assistant-mvp/interface-locale-resolver.cjs
+      - name: Run locale resolver regressions
+        run: node --test teacher-assistant-mvp/tests/interface-locale-resolver.test.cjs
