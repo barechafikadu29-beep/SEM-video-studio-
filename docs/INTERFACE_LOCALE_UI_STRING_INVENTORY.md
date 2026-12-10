@@ -161,3 +161,59 @@ Before a runtime UI PR is opened, its acceptance gate is:
 3. Obtain reviewer-approved dictionaries for every user-visible static and dynamic string, or clearly limit the UI to locales whose complete copy is approved.
 4. Verify preference reload persistence, keyboard navigation, preference storage read/write failures, and exact preservation of the existing `sem_teacher_plans_mvp_v1` value and lesson records.
 5. Keep the implementation isolated and Draft; do not deploy or publish it.
+
+
+## Source-verified dynamic message inventory (2026-12-10)
+
+This supplemental pass inspected `teacher-assistant-mvp/index.html` at base commit `35ccda7cbd76a972b8ac7a05dd47c1273140c5c0` (blob `8c091596c6c47e497510c4d4125be2343c383c52`). The following are exact English source literals or exact stable prefixes; bracketed text is a translator-facing placeholder description, not a runtime token. Keep interpolation values intact and do not translate IDs, numbers, field names, or file extensions.
+
+### Storage and recovery
+
+- `Browser storage could not be read ([error name or storage error]). Existing saved data could not be verified, so saving, importing and deleting are paused. Restore browser storage access and reload. A recovery export is unavailable until the browser allows saved data to be read.`
+- `Saved lesson data could not be safely loaded: [validation error]. Your original browser data has been preserved. Export a copy before taking recovery action; saving, importing and deleting are paused to prevent overwriting it.`
+- `Your changes could not be saved in this browser ([error name or storage error]). The previously saved plans are unchanged. Export a backup, free browser storage if possible, and retry.`
+
+### Activity time allocation
+
+- `Use one activity per line in the format Activity: minutes (for example, Opening: 5).`
+- `Activity time totals [calculated total] minutes; lesson duration is [lesson duration] minutes.`
+
+### Objective alignment and differentiation
+
+- Validation messages are raised with field-specific prefixes: `Objective reference `, `Activity line `, `Assessment line `, `Not-assessed line `, and `Differentiation line `.
+- Backup import wraps nested validation errors with `Invalid objective alignment in lesson plan [item number]: ` and `Invalid differentiation in lesson plan [item number]: `.
+
+These prefixes are concatenated with validator details. Translate the complete user-facing result at the message-construction boundary; do not translate a prefix in isolation if it produces an awkward or grammatically incorrect sentence.
+
+### Backup validation and import
+
+- `Backup must contain an array of no more than 500 lesson plans.`
+- `Invalid lesson plan at item [item number].`
+- `Unsupported fields in lesson plan [item number].`
+- `Invalid or oversized [field name] field in lesson plan [item number].`
+- `Each imported plan needs a title and learning objectives.`
+- `Lesson duration must be between 1 and 600 minutes.`
+- `Invalid activity time allocation in lesson plan [item number]: [allocation detail]`
+- `Invalid lesson-plan status.`
+- `Invalid lesson-plan ID.`
+- `Duplicate lesson-plan IDs are not allowed.`
+- `Invalid lesson-plan update date.`
+- `Import is paused because existing saved data could not be validated. Export the original data before recovery.`
+- `Backup file exceeds the 5 MB limit.`
+- Confirmation: `Merge [number] validated lesson plans with plans already saved in this browser?`
+- Success: `Backup merged successfully.`
+- Fallback failure: `Could not import backup. No saved plans were changed.`
+
+### Other action and state messages
+
+- Delete confirmation: `Delete this lesson plan from this browser? Export a backup first if you may need it.`
+- Form headings: `Create a lesson plan` and `Edit lesson plan`.
+- Saved count is generated as `[number] saved`; it must be treated as a pluralization-aware message, not concatenated English.
+- Empty state: `Your saved plans will appear here.`
+
+### Coverage implications
+
+1. The inventory now distinguishes static page copy from runtime-generated validation, recovery, confirmation, count and status messages.
+2. Future dictionaries should use parameterized message functions (for example, item number and field name) rather than translating concatenated English fragments.
+3. Add tests for every recovery/validation branch in all supported interface locales, while asserting that the underlying saved bytes and confirmation ordering remain unchanged.
+4. This remains documentation only. No translation is claimed, no runtime locale behavior is changed, and no lesson data, storage key, authentication, or production service is touched.
