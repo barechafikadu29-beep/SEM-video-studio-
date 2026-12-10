@@ -19,5 +19,9 @@ jobs:
           node-version: 22
       - name: Check resolver syntax
         run: node --check teacher-assistant-mvp/interface-locale-resolver.cjs
+      - name: Check preference helper syntax
+        run: node --check teacher-assistant-mvp/interface-locale-preference.cjs
       - name: Run locale resolver regressions
         run: node --test teacher-assistant-mvp/tests/interface-locale-resolver.test.cjs
+      - name: Run locale preference storage regressions
+        run: node --test teacher-assistant-mvp/tests/interface-locale-preference.test.cjs
