@@ -199,4 +199,8 @@ test('template section editor controls have associated labels and descriptive na
   assert.match(source, /setAttribute\('aria-label','Remove '\+\(f\.label\|\|'section'\)\)/);
   assert.match(html, /function focusSectionLabel\(index\)/);
   assert.match(source, /focusSectionLabel\(targetIndex\)/);
+  assert.match(source, /if\(fields\.length\)focusSectionLabel\(Math\.min\(i,fields\.length-1\)\);else \$\('addFieldBtn'\)\.focus\(\)/);
+  assert.match(html, /function startReview[\s\S]*?\$\('detectedTitle'\)\.focus\(\)/);
+  assert.match(html, /focusSectionLabel\(fields\.length-1\)/);
+  assert.match(html, /\$\('answer-0'\)\?\.focus\(\)/);
 });
