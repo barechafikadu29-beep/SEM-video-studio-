@@ -414,3 +414,49 @@ test('preserves multiple exact objective links through reload, re-save and backu
     if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
   }
 });
+
+
+test('rejects invalid objective-alignment backup imports without changing existing saved plans', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Keep objective alignment lesson');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    const invalidBackup = [{
+      title: 'Invalid objective alignment lesson',
+      objectives: 'A valid lesson objective',
+      duration: '40',
+      status: 'Draft',
+      objectiveAlignment: {
+        version: 1,
+        objectives: [{ id: 'objective-present', text: 'Compare two fractions.' }],
+        activities: [{
+          id: 'activity-dangling',
+          title: 'Use fraction strips',
+          objectiveIds: ['objective-does-not-exist']
+        }],
+        assessments: [],
+        notAssessed: [],
+        reviewNotes: ''
+      }
+    }];
+
+    const dialogPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'invalid-objective-alignment-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(invalidBackup))
+    });
+    const dialog = await dialogPromise;
+    assert.equal(dialog.type(), 'alert');
+    assert.match(dialog.message(), /Invalid objective alignment/);
+    assert.match(dialog.message(), /unknown objective/);
+    await dialog.accept();
+
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'invalid objective alignment must not alter the exact saved browser data');
+    assert.match(await page.locator('#savedList').innerText(), /Keep objective alignment lesson/);
+    assert.doesNotMatch(await page.locator('#savedList').innerText(), /Invalid objective alignment lesson/);
+  } finally {
+    await context.close();
+  }
+});
