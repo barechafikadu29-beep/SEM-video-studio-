@@ -610,3 +610,80 @@ test('keeps objective-alignment controls keyboard reachable with explicit access
     await context.close();
   }
 });
+
+
+test('preserves Afaan Oromoo, Amharic and Tigrigna objective-alignment text through backup round-trip', async () => {
+  const source = await newPlannerPage();
+  const imported = await newPlannerPage();
+  let backupPath;
+  const objectives = [
+    'Afaan Oromoo: Barattoonni walbira qabanii ibsu.',
+    'አማርኛ፡ ተማሪዎች ሁለት ክፍሎችን ያወዳድራሉ።',
+    'ትግርኛ፡ ተማሃሮ ክልተ ክፋላት የወዳድሩ።'
+  ];
+  const activities = [
+    'Afaan Oromoo: Shaakala garee | 1',
+    'አማርኛ፡ የቡድን ልምምድ | 2',
+    'ትግርኛ፡ ናይ ጉጅለ ልምምድ | 3'
+  ];
+  const assessments = [
+    'Afaan Oromoo: Ibsa afaaniin | ragaa afaanii | 1',
+    'አማርኛ፡ የቃል ማብራሪያ | የቃል ማስረጃ | 2',
+    'ትግርኛ፡ ናይ ኣፍ መብርሂ | ናይ ኣፍ መርትዖ | 3'
+  ];
+  const variants = [
+    'Afaan Oromoo: Deeggarsa dabalataa | Fakkeenya waliin hojjechuu | 1 | Yeroo dabalataa',
+    'አማርኛ፡ ተጨማሪ ድጋፍ | ከምሳሌ ጋር መስራት | 2 | ተጨማሪ ጊዜ',
+    'ትግርኛ፡ ተወሳኺ ደገፍ | ምስ ኣብነት ምስራሕ | 3 | ተወሳኺ ግዜ'
+  ];
+  try {
+    await source.page.locator('#title').fill('Multilingual objective alignment lesson');
+    await source.page.locator('#objectives').fill(objectives.join('\\n'));
+    await source.page.locator('#alignmentObjectives').fill(objectives.join('\\n'));
+    await source.page.locator('#alignmentActivities').fill(activities.join('\\n'));
+    await source.page.locator('#alignmentAssessments').fill(assessments.join('\\n'));
+    await source.page.locator('#differentiationVariants').fill(variants.join('\\n'));
+    await source.page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const saved = await source.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    assert.deepEqual(saved.objectiveAlignment.objectives.map(item => item.text), objectives);
+    assert.deepEqual(saved.objectiveAlignment.activities.map(item => item.title), activities.map(line => line.split(' | ')[0]));
+    assert.deepEqual(saved.objectiveAlignment.assessments.map(item => item.title), assessments.map(line => line.split(' | ')[0]));
+    assert.equal(saved.differentiation.variants.length, 3);
+
+    await source.page.reload();
+    await source.page.locator('#savedList button[data-action="open"]').first().click();
+    assert.equal(await source.page.locator('#alignmentObjectives').inputValue(), objectives.join('\\n'));
+    assert.equal(await source.page.locator('#alignmentActivities').inputValue(), activities.join('\\n'));
+    assert.equal(await source.page.locator('#alignmentAssessments').inputValue(), assessments.join('\\n'));
+    assert.equal(await source.page.locator('#differentiationVariants').inputValue(), variants.join('\\n'));
+
+    const downloadPromise = source.page.waitForEvent('download');
+    await source.page.getByRole('button', { name: 'Export backup' }).click();
+    backupPath = await (await downloadPromise).path();
+    assert.ok(backupPath);
+
+    const importDialog = imported.page.waitForEvent('dialog');
+    await imported.page.locator('#importFile').setInputFiles(backupPath);
+    await (await importDialog).accept();
+    await imported.page.locator('#savedList button[data-action="open"]').first().waitFor();
+    const restored = await imported.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    assert.deepEqual(restored.objectiveAlignment.objectives.map(item => item.text), objectives);
+    assert.deepEqual(restored.objectiveAlignment.activities.map(item => item.title), activities.map(line => line.split(' | ')[0]));
+    assert.deepEqual(restored.objectiveAlignment.assessments.map(item => item.title), assessments.map(line => line.split(' | ')[0]));
+    assert.deepEqual(restored.differentiation.variants.map(item => item.label), variants.map(line => line.split(' | ')[0]));
+
+    await imported.page.reload();
+    await imported.page.locator('#savedList button[data-action="open"]').first().click();
+    await imported.page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+    const resaved = await imported.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    assert.deepEqual(resaved.objectiveAlignment.objectives.map(item => item.text), objectives);
+    assert.deepEqual(resaved.objectiveAlignment.activities.map(item => item.title), activities.map(line => line.split(' | ')[0]));
+    assert.deepEqual(resaved.objectiveAlignment.assessments.map(item => item.title), assessments.map(line => line.split(' | ')[0]));
+    assert.deepEqual(resaved.differentiation.variants.map(item => item.label), variants.map(line => line.split(' | ')[0]));
+  } finally {
+    await source.context.close();
+    await imported.context.close();
+    if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
+  }
+});
