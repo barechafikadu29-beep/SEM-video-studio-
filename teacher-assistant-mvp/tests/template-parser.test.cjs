@@ -183,3 +183,73 @@ test('rejects malformed, oversized, duplicate-ID and unsupported template JSON',
     {id:'x',label:'A',type:'Long text'}
   ]})), /explicitly define/);
 });
+
+
+test('round-trips the exact SEM template backup envelope and multilingual section labels', () => {
+  const start = html.indexOf('function parseTemplateJson(source){');
+  const end = html.indexOf('\nfunction detect(text,ext){', start);
+  const safeStart = html.indexOf('function safeText(v){');
+  const safeEnd = html.indexOf('\nfunction setStatus', safeStart);
+  const source = safeTextSource = html.slice(safeStart, safeEnd);
+  const parserSource = html.slice(start, end);
+  const parseTemplateJson = vm.runInNewContext(source + `
+    const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
+    ` + parserSource + '\\nparseTemplateJson;');
+  const exported = {
+    format: 'SEM-template',
+    version: 1,
+    name: 'Karoora barnootaa',
+    language: 'Afaan Oromoo',
+    fields: [
+      {id:'kaayyoo',label:'Kaayyoo barnootaa',type:'Long text',required:true},
+      {id:'ግብ',label:'የትምህርት ዓላማ',type:'Short text',required:false},
+      {id:'objective',label:'Learning objective',type:'Checkbox',required:false}
+    ],
+    exportedAt: '2026-12-10T00:00:00.000Z'
+  };
+  const restored = parseTemplateJson(JSON.stringify(exported));
+  assert.equal(restored.name, exported.name);
+  assert.equal(restored.language, exported.language);
+  assert.deepEqual(JSON.parse(JSON.stringify(restored.fields)), exported.fields);
+});
+
+test('accepts the documented wrapped template shape without mutating source fields', () => {
+  const start = html.indexOf('function parseTemplateJson(source){');
+  const end = html.indexOf('\nfunction detect(text,ext){', start);
+  const safeStart = html.indexOf('function safeText(v){');
+  const safeEnd = html.indexOf('\nfunction setStatus', safeStart);
+  const safeSource = html.slice(safeStart, safeEnd);
+  const parserSource = html.slice(start, end);
+  const parseTemplateJson = vm.runInNewContext(safeSource + `
+    const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
+    ` + parserSource + '\\nparseTemplateJson;');
+  const original = {
+    name: 'Amharic format',
+    language: 'Amharic',
+    version: 4,
+    fields: [{id:'lesson',label:'የትምህርት ሂደት',type:'Long text',required:true}]
+  };
+  const input = {template: original, metadata:{createdBy:'teacher'}};
+  const before = JSON.stringify(input);
+  const restored = parseTemplateJson(JSON.stringify(input));
+  assert.equal(JSON.stringify(input), before);
+  assert.equal(restored.name, original.name);
+  assert.equal(restored.version, original.version);
+  assert.deepEqual(JSON.parse(JSON.stringify(restored.fields)), original.fields);
+});
+
+test('rejects empty and over-limit template field collections', () => {
+  const start = html.indexOf('function parseTemplateJson(source){');
+  const end = html.indexOf('\nfunction detect(text,ext){', start);
+  const safeStart = html.indexOf('function safeText(v){');
+  const safeEnd = html.indexOf('\nfunction setStatus', safeStart);
+  const safeSource = html.slice(safeStart, safeEnd);
+  const parserSource = html.slice(start, end);
+  const parseTemplateJson = vm.runInNewContext(safeSource + `
+    const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
+    ` + parserSource + '\\nparseTemplateJson;');
+  assert.throws(() => parseTemplateJson(JSON.stringify({fields:[]})), /between 1 and 60/);
+  assert.throws(() => parseTemplateJson(JSON.stringify({fields:Array.from({length:61},(_,i)=>({
+    id:'f'+i,label:'Field '+i,type:'Long text',required:false
+  }))})), /between 1 and 60/);
+});
