@@ -472,3 +472,63 @@ test('exposes planner landmarks, heading hierarchy and announced status messages
     await context.close();
   }
 });
+
+
+test('keeps the planner usable without horizontal overflow on phone and tablet viewports', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    for (const width of [320, 360, 390, 768]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(30);
+      const layout = await page.evaluate(() => {
+        const title = document.querySelector('#title');
+        const titleRect = title.getBoundingClientRect();
+        return {
+          viewportWidth: document.documentElement.clientWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          bodyWidth: document.body.scrollWidth,
+          titleLeft: titleRect.left,
+          titleRight: titleRect.right,
+          outOfBoundsControls: [...document.querySelectorAll('#lessonForm input:not([type="file"]), #lessonForm select, #lessonForm textarea, #lessonForm button')]
+            .filter(control => {
+              const style = getComputedStyle(control);
+              const rect = control.getBoundingClientRect();
+              return style.display !== 'none' && style.visibility !== 'hidden' &&
+                (rect.width > 0 || rect.height > 0) &&
+                (rect.left < -1 || rect.right > document.documentElement.clientWidth + 1);
+            })
+            .map(control => ({
+              id: control.id || control.getAttribute('type') || control.tagName.toLowerCase(),
+              left: Math.round(control.getBoundingClientRect().left),
+              right: Math.round(control.getBoundingClientRect().right)
+            }))
+        };
+      });
+      const save = page.getByRole('button', { name: 'Save lesson plan', exact: true });
+      await save.waitFor({ state: 'visible' });
+      const saveBox = await save.boundingBox();
+      layout.saveLeft = saveBox?.x ?? -1;
+      layout.saveRight = saveBox ? saveBox.x + saveBox.width : -1;
+      layout.saveVisible = Boolean(saveBox);
+      assert.ok(layout.documentWidth <= layout.viewportWidth + 1,
+        width + 'px viewport must not cause document horizontal scrolling: ' + JSON.stringify(layout));
+      assert.ok(layout.bodyWidth <= layout.viewportWidth + 1,
+        width + 'px viewport must not cause body horizontal scrolling: ' + JSON.stringify(layout));
+      assert.deepEqual(layout.outOfBoundsControls, [],
+        'all visible lesson form controls must remain inside the viewport at ' + width + 'px: ' + JSON.stringify(layout.outOfBoundsControls));
+      assert.ok(layout.titleLeft >= 0 && layout.titleRight <= layout.viewportWidth + 1,
+        'the plan title field must remain inside the viewport at ' + width + 'px: ' + JSON.stringify(layout));
+      assert.ok(layout.saveVisible && layout.saveLeft >= 0 && layout.saveRight <= layout.viewportWidth + 1,
+        'the save action must remain visible and inside the viewport at ' + width + 'px: ' + JSON.stringify(layout));
+    }
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await createPlan(page, 'Phone viewport saved lesson');
+    assert.match(await page.locator('#savedList').innerText(), /Phone viewport saved lesson/);
+    await page.reload();
+    assert.match(await page.locator('#savedList').innerText(), /Phone viewport saved lesson/,
+      'a plan saved at a phone viewport must still be available after reload');
+  } finally {
+    await context.close();
+  }
+});

@@ -11,6 +11,7 @@ on:
       - sem-planner-objective-link-regression
       - sem-teacher-assistant-playwright-objective-roundtrip
       - sem-import-storage-write-failure-browser
+      - sem-teacher-assistant-responsive-browser-regressions
 
 permissions:
   contents: read
