@@ -4,9 +4,11 @@ on:
     branches:
       - sem-development
       - sem-interface-locale-resolver-foundation
+      - sem-interface-locale-universal-resolver
   push:
     branches:
       - sem-interface-locale-resolver-foundation
+      - sem-interface-locale-universal-resolver
 permissions:
   contents: read
 jobs:
