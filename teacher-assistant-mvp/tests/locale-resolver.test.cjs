@@ -48,7 +48,7 @@ test('falls back to English when preference storage cannot be read or written', 
   assert.equal(resolver.writeLocalePreference(denied, 'unsupported'), false);
 });
 
-test('translator uses selected messages, English fallback and safe interpolation', () => {
+test('translator uses selected messages, English fallback and own-property interpolation', () => {
   const resources = {
     en: { messages: {
       greeting: 'Hello {teacher}',
@@ -67,6 +67,8 @@ test('translator uses selected messages, English fallback and safe interpolation
   assert.equal(translator.t('missing', { count: 3 }), 'Fallback 3');
   assert.equal(translator.t('onlyEnglish'), 'English only');
   assert.equal(translator.t('unsafe', { value: '<script>' }), 'Gatii: <script>');
+  const inheritedValues = Object.create({ teacher: 'Inherited' });
+  assert.equal(translator.t('greeting', inheritedValues), 'Akkam {teacher}');
   assert.deepEqual(translator.missingKeys(), ['missing', 'onlyEnglish']);
   assert.equal(Object.isFrozen(translator), true);
 });
