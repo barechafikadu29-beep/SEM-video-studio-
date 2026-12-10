@@ -146,3 +146,18 @@ The following user-visible messages were extracted from the inline application s
 ### Implementation note
 
 This inventory is intentionally broader than the static label table. It covers the messages most likely to be missed if only HTML labels are translated. Before runtime localization, perform a final source scan for every user-visible string, including browser-native `alert()`/`confirm()` text, button labels inserted by `render()`, placeholders, status labels, and any text emitted by the objective-alignment and differentiation validators. Preserve numeric limits and validation meaning exactly across locales.
+
+
+## Runtime integration gate discovered during follow-up inspection
+
+The locale helpers in PR #127 are CommonJS modules (`.cjs`) that use `require()` and `module.exports`. The inspected Teacher Assistant page at PR #67's exact head is a static HTML page with ordinary script tags and inline browser JavaScript; it does not load these CommonJS modules. Therefore, the helper tests passing in Node do not prove that the helpers can run in the browser. A browser integration must first provide an explicit browser-compatible loading boundary (for example, a small browser adapter or a deliberate UMD-compatible module), then test that boundary in Chromium. Do not add a bare script tag for a `.cjs` file and assume it will work.
+
+The current resolver test file contains sample Afaan Oromoo, Amharic and Tigrigna strings for Unicode-preservation tests. Those fixtures are not a reviewed translation catalogue and must not be presented as approved UI copy. The page's complete static and dynamic message inventory above has no verified translation approval attached. Until qualified reviewers approve the full message set, a locale selector that claims to switch the interface into those languages would be misleading. Keep the visible interface in English rather than exposing incomplete or unreviewed translations.
+
+Before a runtime UI PR is opened, its acceptance gate is:
+
+1. Reconcile the PR #67 page with the PR #122 resolver and PR #127 preference helper without changing the lesson `#language` control or its serialized `language` value.
+2. Add a browser-compatible module boundary and browser-level tests for it; Node-only CommonJS tests are not sufficient.
+3. Obtain reviewer-approved dictionaries for every user-visible static and dynamic string, or clearly limit the UI to locales whose complete copy is approved.
+4. Verify preference reload persistence, keyboard navigation, preference storage read/write failures, and exact preservation of the existing `sem_teacher_plans_mvp_v1` value and lesson records.
+5. Keep the implementation isolated and Draft; do not deploy or publish it.
