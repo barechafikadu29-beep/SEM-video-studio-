@@ -482,8 +482,14 @@ test('keeps the planner usable without horizontal overflow on phone and tablet v
       await page.waitForTimeout(30);
       const layout = await page.evaluate(() => {
         const title = document.querySelector('#title');
-        const save = [...document.querySelectorAll('#lessonForm button')]
-          .find(button => button.textContent.trim() === 'Save lesson plan');
+        const save = document.querySelector('#lessonForm button[type="submit"]');
+        if (!title || !save) {
+          return {
+            missingTitleField: !title,
+            missingSaveButton: !save,
+            formMarkup: document.querySelector('#lessonForm')?.innerHTML.slice(0, 800) || null
+          };
+        }
         const titleRect = title.getBoundingClientRect();
         const saveRect = save.getBoundingClientRect();
         return {
