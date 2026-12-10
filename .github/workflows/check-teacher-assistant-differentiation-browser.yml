@@ -4,9 +4,13 @@ on:
   pull_request:
     branches:
       - sem-differentiation-plan-integration
+      - sem-planner-objective-link-regression
+      - sem-teacher-assistant-playwright-objective-roundtrip
   push:
     branches:
-      - sem-differentiation-plan-browser-tests-v2
+      - sem-planner-objective-link-regression
+      - sem-teacher-assistant-playwright-objective-roundtrip
+      - sem-import-storage-write-failure-browser
 
 permissions:
   contents: read

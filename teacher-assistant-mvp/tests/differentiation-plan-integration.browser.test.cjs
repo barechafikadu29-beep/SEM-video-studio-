@@ -288,3 +288,187 @@ test('handles unavailable browser storage without pretending a recovery export e
     await context.close();
   }
 });
+
+
+
+test('recovers saved plans after a temporary storage read failure and reload', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Recover after temporary read failure');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    assert.ok(before, 'the teacher plan must be saved before simulating the read failure');
+
+    await page.addInitScript(key => {
+      if (window.name === 'sem-storage-read-failed-once') return;
+      const originalGet = Storage.prototype.getItem;
+      const originalSet = Storage.prototype.setItem;
+      window.__originalPlannerGet = originalGet;
+      window.__plannerWriteAttempted = false;
+      Storage.prototype.getItem = function (name) {
+        if (name === key) {
+          window.name = 'sem-storage-read-failed-once';
+          throw new DOMException('Temporary storage read failure', 'SecurityError');
+        }
+        return originalGet.call(this, name);
+      };
+      Storage.prototype.setItem = function (name, value) {
+        if (name === key) window.__plannerWriteAttempted = true;
+        return originalSet.call(this, name, value);
+      };
+    }, KEY);
+
+    await page.reload();
+    await page.locator('#storageRecoveryNotice').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#storageRecoveryNotice').innerText(), /could not be read/i);
+    assert.equal(await page.evaluate(() => window.__plannerWriteAttempted), false,
+      'the planner must not write while it cannot verify saved data');
+    assert.equal(await page.evaluate(key => window.__originalPlannerGet.call(localStorage, key), KEY), before,
+      'the exact saved value must remain intact during the temporary failure');
+
+    await page.reload();
+    await page.locator('#savedList button[data-action="open"]').first().waitFor();
+    assert.match(await page.locator('#savedList').innerText(), /Recover after temporary read failure/);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'recovery after reload must preserve the original saved record byte-for-byte');
+
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    assert.equal(await page.locator('#title').inputValue(), 'Recover after temporary read failure');
+  } finally {
+    await context.close();
+  }
+});
+
+test('preserves exact linked objective IDs after browser reload and re-save', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Objective link re-save lesson');
+    const before = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
+    const objectiveId = before[0].objectiveAlignment.objectives[0].id;
+    assert.ok(objectiveId);
+    assert.deepEqual(before[0].differentiation.variants[0].objectiveIds, [objectiveId]);
+
+    await page.reload();
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const after = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
+    assert.equal(after.length, 1);
+    assert.equal(after[0].objectiveAlignment.objectives[0].id, objectiveId,
+      're-saving a restored plan must not regenerate its objective ID');
+    assert.deepEqual(after[0].differentiation.variants[0].objectiveIds, [objectiveId],
+      'the variant must continue pointing to the exact persisted objective ID');
+    assert.deepEqual(after[0].differentiation.variants[1].objectiveIds, [objectiveId],
+      'all linked variants must retain their objective references');
+  } finally {
+    await context.close();
+  }
+});
+
+test('preserves exact objective links through browser backup export and import', async () => {
+  const source = await newPlannerPage();
+  const imported = await newPlannerPage();
+  let backupPath;
+  try {
+    await createPlan(source.page, 'Objective link backup lesson');
+    const sourcePlan = await source.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    const expectedObjectiveId = sourcePlan.objectiveAlignment.objectives[0].id;
+    assert.deepEqual(sourcePlan.differentiation.variants[0].objectiveIds, [expectedObjectiveId]);
+
+    const downloadPromise = source.page.waitForEvent('download');
+    await source.page.getByRole('button', { name: 'Export backup' }).click();
+    const download = await downloadPromise;
+    backupPath = await download.path();
+    assert.ok(backupPath, 'export should produce a downloadable backup');
+
+    const importDialog = imported.page.waitForEvent('dialog');
+    await imported.page.locator('#importFile').setInputFiles(backupPath);
+    await (await importDialog).accept();
+    await imported.page.locator('#savedList button[data-action="open"]').first().waitFor();
+
+    const importedPlan = await imported.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    assert.equal(importedPlan.objectiveAlignment.objectives[0].id, expectedObjectiveId);
+    assert.deepEqual(importedPlan.differentiation.variants[0].objectiveIds, [expectedObjectiveId],
+      'backup import must preserve the exact objective link, not just its display text');
+    assert.deepEqual(importedPlan.differentiation.variants[1].objectiveIds, [expectedObjectiveId]);
+  } finally {
+    await source.context.close();
+    await imported.context.close();
+    if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
+  }
+});
+
+
+test('keeps planner controls labelled and supports keyboard-only plan creation', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    const controls = await page.evaluate(() => [...document.querySelectorAll(
+      '#lessonForm input:not([type="hidden"]), #lessonForm select, #lessonForm textarea'
+    )].filter(element => element.getClientRects().length).map(element => ({
+      id: element.id,
+      label: element.labels?.[0]?.textContent?.trim() || ''
+    })));
+    assert.ok(controls.length > 0, 'the lesson form should expose visible controls');
+    assert.ok(controls.every(control => control.id && control.label),
+      'every visible lesson field must have a stable ID and an associated label: ' +
+      JSON.stringify(controls.filter(control => !control.id || !control.label)));
+
+    const unnamedButtons = await page.locator('button:visible').evaluateAll(buttons =>
+      buttons.filter(button => !(
+        button.innerText.trim() ||
+        button.getAttribute('aria-label') ||
+        button.getAttribute('aria-labelledby') ||
+        button.getAttribute('title')
+      )).map(button => button.outerHTML)
+    );
+    assert.deepEqual(unnamedButtons, [], 'every visible button must have an accessible name');
+
+    await page.locator('#title').focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'language',
+      'Tab from the plan title should move to the working-language control');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'curriculum',
+      'Tab should continue in the visible form order');
+
+    await page.locator('#title').fill('Keyboard-only lesson plan');
+    await page.locator('#objectives').fill('Explain the main idea in their own words.');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await page.locator('#savedList button[data-action="open"]').first().waitFor();
+    assert.match(await page.locator('#savedList').innerText(), /Keyboard-only lesson plan/);
+  } finally {
+    await context.close();
+  }
+});
+
+
+test('exposes planner landmarks, heading hierarchy and announced status messages', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    const semantics = await page.evaluate(() => ({
+      mainCount: document.querySelectorAll('main').length,
+      primaryHeadingCount: document.querySelectorAll('h1').length,
+      primaryHeading: document.querySelector('h1')?.textContent?.trim() || '',
+      sectionHeadings: [...document.querySelectorAll('main h2')].map(node => node.textContent.trim()),
+      storageRecoveryRole: document.querySelector('#storageRecoveryNotice')?.getAttribute('role'),
+      storageWriteRole: document.querySelector('#storageWriteNotice')?.getAttribute('role'),
+      alignmentStatusRole: document.querySelector('#alignmentSummary')?.getAttribute('role'),
+      alignmentStatusLive: document.querySelector('#alignmentSummary')?.getAttribute('aria-live')
+    }));
+    assert.equal(semantics.mainCount, 1, 'the planner should expose one main landmark');
+    assert.equal(semantics.primaryHeadingCount, 1, 'the planner should expose one primary heading');
+    assert.equal(semantics.primaryHeading, 'Teacher Assistant');
+    assert.ok(semantics.sectionHeadings.includes('Create a lesson plan'));
+    assert.ok(semantics.sectionHeadings.includes('My lesson plans'));
+    assert.equal(semantics.storageRecoveryRole, 'alert',
+      'storage recovery errors should be announced as alerts');
+    assert.equal(semantics.storageWriteRole, 'alert',
+      'storage write errors should be announced as alerts');
+    assert.equal(semantics.alignmentStatusRole, 'status',
+      'objective alignment feedback should expose status semantics');
+    assert.equal(semantics.alignmentStatusLive, 'polite',
+      'objective alignment updates should be announced politely');
+  } finally {
+    await context.close();
+  }
+});

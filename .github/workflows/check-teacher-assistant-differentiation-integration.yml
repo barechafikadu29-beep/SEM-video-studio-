@@ -5,10 +5,13 @@ on:
     branches:
       - sem-differentiation-plan-integration
       - sem-planner-storage-read-failure
+      - sem-planner-objective-link-regression
+      - sem-teacher-assistant-playwright-objective-roundtrip
   push:
     branches:
       - sem-differentiation-plan-integration
       - sem-planner-objective-link-regression
+      - sem-teacher-assistant-playwright-objective-roundtrip
 
 permissions:
   contents: read
