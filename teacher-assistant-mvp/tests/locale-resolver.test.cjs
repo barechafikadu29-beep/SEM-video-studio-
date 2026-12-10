@@ -10,7 +10,7 @@ test('normalizes supported locale tags and falls back safely for unsupported val
   assert.equal(resolver.normalizeLocale('om_ET'), 'om');
   assert.equal(resolver.normalizeLocale('am'), 'am');
   assert.equal(resolver.normalizeLocale('ti'), 'ti');
-  for (const value of [null, undefined, '', 'fr', 'om-XX-variant', 42, {}]) {
+  for (const value of [null, undefined, '', 'fr', 'xx-OM-variant', 42, {}]) {
     assert.equal(resolver.normalizeLocale(value), 'en');
   }
 });
