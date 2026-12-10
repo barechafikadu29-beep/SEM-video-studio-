@@ -194,7 +194,7 @@ test('round-trips the exact SEM template backup envelope and multilingual sectio
   const parserSource = html.slice(start, end);
   const parseTemplateJson = vm.runInNewContext(safeSource + `
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
-    ` + parserSource + '\\nparseTemplateJson;');
+    ` + parserSource + '\nparseTemplateJson;');
   const exported = {
     format: 'SEM-template',
     version: 1,
@@ -222,7 +222,7 @@ test('accepts the documented wrapped template shape without mutating source fiel
   const parserSource = html.slice(start, end);
   const parseTemplateJson = vm.runInNewContext(safeSource + `
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
-    ` + parserSource + '\\nparseTemplateJson;');
+    ` + parserSource + '\nparseTemplateJson;');
   const original = {
     name: 'Amharic format',
     language: 'Amharic',
@@ -247,7 +247,7 @@ test('rejects empty and over-limit template field collections', () => {
   const parserSource = html.slice(start, end);
   const parseTemplateJson = vm.runInNewContext(safeSource + `
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
-    ` + parserSource + '\\nparseTemplateJson;');
+    ` + parserSource + '\nparseTemplateJson;');
   assert.throws(() => parseTemplateJson(JSON.stringify({fields:[]})), /between 1 and 60/);
   assert.throws(() => parseTemplateJson(JSON.stringify({fields:Array.from({length:61},(_,i)=>({
     id:'f'+i,label:'Field '+i,type:'Long text',required:false
