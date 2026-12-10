@@ -168,6 +168,57 @@ test('rejects invalid differentiation imports without changing existing saved pl
 });
 
 
+test('preserves existing saved plans when backup import storage write fails', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Existing lesson must remain');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    assert.equal(await page.locator('#count').innerText(), '1 saved');
+
+    await page.evaluate(key => {
+      const original = Storage.prototype.setItem;
+      window.__restoreStorageSetItem = () => { Storage.prototype.setItem = original; };
+      Storage.prototype.setItem = function (name, value) {
+        if (name === key) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+        return original.call(this, name, value);
+      };
+    }, KEY);
+
+    const importBackup = [{
+      id: 'synthetic-import-write-failure',
+      title: 'Imported plan must not appear',
+      objectives: 'A valid imported objective',
+      duration: '40',
+      status: 'Draft'
+    }];
+    const confirmationPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'valid-import-write-failure.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(importBackup))
+    });
+    const confirmation = await confirmationPromise;
+    assert.equal(confirmation.type(), 'confirm');
+    const failurePromise = page.waitForEvent('dialog');
+    await confirmation.accept();
+    const failure = await failurePromise;
+    assert.equal(failure.type(), 'alert');
+    assert.match(failure.message(), /Quota exceeded/);
+    await failure.accept();
+
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'failed import must preserve the exact previously saved bytes');
+    assert.equal(await page.locator('#count').innerText(), '1 saved',
+      'failed import must not change the displayed saved-plan count');
+    assert.match(await page.locator('#savedList').innerText(), /Existing lesson must remain/);
+    assert.doesNotMatch(await page.locator('#savedList').innerText(), /Imported plan must not appear/);
+
+    await page.evaluate(() => window.__restoreStorageSetItem());
+  } finally {
+    await context.close();
+  }
+});
+
 test('recognizes multiple intentionally not-assessed objective lines', async () => {
   const { context, page } = await newPlannerPage();
   try {

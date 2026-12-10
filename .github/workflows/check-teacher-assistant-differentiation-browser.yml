@@ -7,12 +7,14 @@ on:
       - sem-teacher-assistant-playwright-objective-roundtrip
       - sem-teacher-assistant-keyboard-accessibility
       - sem-teacher-assistant-storage-read-recovery
+      - sem-objective-multi-link-on-storage-chain
   push:
     branches:
       - sem-differentiation-plan-browser-tests-v2
       - sem-teacher-assistant-keyboard-accessibility
       - sem-teacher-assistant-storage-read-recovery
       - sem-objective-multi-link-on-storage-chain
+      - sem-backup-import-write-failure-regression
 
 permissions:
   contents: read
