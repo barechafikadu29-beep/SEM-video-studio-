@@ -4,9 +4,11 @@ on:
   pull_request:
     branches:
       - sem-differentiation-plan-integration
+      - sem-teacher-assistant-playwright-objective-roundtrip
   push:
     branches:
       - sem-differentiation-plan-browser-tests-v2
+      - sem-teacher-assistant-keyboard-accessibility
 
 permissions:
   contents: read

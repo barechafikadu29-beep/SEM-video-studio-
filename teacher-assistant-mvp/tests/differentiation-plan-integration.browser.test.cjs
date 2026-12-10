@@ -396,3 +396,61 @@ test('preserves exact objective links through browser backup export and import',
     if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
   }
 });
+
+
+test('submits a lesson plan and resets the form using keyboard activation', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await page.locator('#title').fill('Keyboard-submitted lesson');
+    await page.locator('#objectives').fill('Learners compare fractions using visual models.');
+
+    // Enter from a required text field invokes the native form submit path.
+    await page.locator('#title').focus();
+    await page.keyboard.press('Enter');
+    await page.locator('#savedList').getByText('Keyboard-submitted lesson', { exact: true }).waitFor();
+    assert.equal(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).length, KEY), 1);
+
+    // A focused native button remains operable without a pointer.
+    await page.getByRole('button', { name: /New plan/ }).focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#title').inputValue(), '');
+    assert.equal(await page.locator('#formHeading').innerText(), 'Create a lesson plan');
+  } finally {
+    await context.close();
+  }
+});
+
+test('supports keyboard navigation and exposes accessible names for core planner controls', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    // Verify the real Chromium tab order from the document's initial focus state.
+    await page.keyboard.press('Tab');
+    assert.match(await page.evaluate(() => document.activeElement.textContent || ''), /New plan/);
+
+    await page.keyboard.press('Tab');
+    assert.equal((await page.evaluate(() => document.activeElement.textContent || '')).trim(), 'Export backup');
+
+    await page.keyboard.press('Tab');
+    assert.equal((await page.evaluate(() => document.activeElement.textContent || '')).trim(), 'Print plan');
+
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'title');
+
+    // Explicit label associations provide accessible names without relying on placeholders.
+    assert.equal(await page.getByLabel('Plan title', { exact: true }).count(), 1);
+    assert.equal(await page.getByLabel('Working language', { exact: true }).count(), 1);
+    assert.equal(await page.getByRole('button', { name: 'Save lesson plan', exact: true }).count(), 1);
+    assert.equal(await page.getByRole('button', { name: 'Export backup', exact: true }).count(), 1);
+
+    // Dynamic feedback and recovery notices expose their intended announcement/focus semantics.
+    assert.equal(await page.locator('#alignmentSummary').getAttribute('role'), 'status');
+    assert.equal(await page.locator('#alignmentSummary').getAttribute('aria-live'), 'polite');
+    assert.equal(await page.locator('#alignmentError').getAttribute('role'), 'alert');
+    assert.equal(await page.locator('#storageRecoveryNotice').getAttribute('role'), 'alert');
+    assert.equal(await page.locator('#storageRecoveryNotice').getAttribute('tabindex'), '-1');
+    assert.equal(await page.locator('#storageWriteNotice').getAttribute('role'), 'alert');
+    assert.equal(await page.locator('#storageWriteNotice').getAttribute('tabindex'), '-1');
+  } finally {
+    await context.close();
+  }
+});
