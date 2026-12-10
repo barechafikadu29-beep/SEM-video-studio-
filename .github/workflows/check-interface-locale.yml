@@ -3,6 +3,7 @@ on:
   pull_request:
     branches:
       - sem-development
+      - sem-interface-locale-resolver-foundation
   push:
     branches:
       - sem-interface-locale-resolver-foundation
