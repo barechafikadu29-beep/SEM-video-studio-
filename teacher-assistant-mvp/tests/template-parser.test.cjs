@@ -264,7 +264,7 @@ test('defaults a missing legacy template version without changing its language o
   const parserSource = html.slice(start, end);
   const parseTemplateJson = vm.runInNewContext(safeSource + `
     const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
-    ` + parserSource + '\\nparseTemplateJson;');
+    ` + parserSource + '\nparseTemplateJson;');
   const legacy = {
     name: 'Tigrigna plan',
     language: 'Tigrigna',
