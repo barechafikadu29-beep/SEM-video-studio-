@@ -88,3 +88,61 @@ The current application uses native browser `confirm()` and `alert()` for some f
 ## Scope boundary
 
 Documentation only. No runtime code, lesson data, storage, Supabase, authentication, deployment, publishing or paid infrastructure is changed by this inventory.
+
+
+## Exact dynamic message inventory (same inspected page SHA)
+
+The following user-visible messages were extracted from the inline application script. Placeholders in braces below are semantic interpolation slots, not literal application syntax.
+
+### Storage and recovery
+
+- `storage.readFailure`: Browser storage could not be read ({errorName}). Existing saved data could not be verified, so saving, importing and deleting are paused. Restore browser storage access and reload. A recovery export is unavailable until the browser allows saved data to be read.
+- `storage.invalidSavedData`: Saved lesson data could not be safely loaded: {reason}. Your original browser data has been preserved. Export a copy before taking recovery action; saving, importing and deleting are paused to prevent overwriting it.
+- `storage.writeFailure`: Your changes could not be saved in this browser ({errorName}). The previously saved plans are unchanged. Export a backup, free browser storage if possible, and retry.
+
+### Time allocation
+
+- `time.formatError`: Use one activity per line in the format Activity: minutes (for example, Opening: 5).
+- `time.totalMismatch`: Activity time totals {total} minutes; lesson duration is {duration} minutes.
+
+### Objective alignment
+
+- `alignment.unknownObjective`: Objective reference {reference} is not in the objective list.
+- `alignment.activityFormat`: Activity line {line} must be: Activity title | objective numbers (for example: Group discussion | 1,2).
+- `alignment.assessmentFormat`: Assessment line {line} must be: Evidence title | evidence type | objective numbers.
+- `alignment.notAssessedFormat`: Not-assessed line {line} must be: objective number | reason.
+- `alignment.differentiationFormat`: Differentiation line {line} must be: label | activity | objective numbers (optional) | teacher note (optional).
+- `alignment.addObjectivesFirst`: Add learning objectives before linking activities or assessment evidence.
+- `alignment.activityNeedsTitleAndRefs`: Activity line {line} needs a title and objective numbers.
+- `alignment.assessmentNeedsFields`: Assessment line {line} needs a title, evidence type and objective numbers.
+- `alignment.notAssessedNeedsReason`: Not-assessed line {line} needs an objective number and a reason.
+- `alignment.conflictingAssessment`: Objective {objective} cannot be both assessed and marked intentionally not assessed.
+- `alignment.missingActivity`: Objective {objective} has no linked activity yet.
+- `alignment.missingEvidence`: Objective {objective} has no assessment evidence linked yet; add a reason if intentionally not assessed.
+- `alignment.noGaps`: No alignment gaps detected in the structured entries. Teacher review is still required.
+
+### Backup import and confirmation
+
+- `backup.deleteConfirm`: Delete this lesson plan from this browser? Export a backup first if you may need it.
+- `backup.invalidArray`: Backup must contain an array of no more than 500 lesson plans.
+- `backup.invalidPlan`: Invalid lesson plan at item {index}.
+- `backup.unsupportedFields`: Unsupported fields in lesson plan {index}.
+- `backup.invalidField`: Invalid or oversized {field} field in lesson plan {index}.
+- `backup.requiredFields`: Each imported plan needs a title and learning objectives.
+- `backup.invalidDuration`: Lesson duration must be between 1 and 600 minutes.
+- `backup.invalidTimeAllocation`: Invalid activity time allocation in lesson plan {index}: {reason}
+- `backup.invalidStatus`: Invalid lesson-plan status.
+- `backup.invalidId`: Invalid lesson-plan ID.
+- `backup.duplicateIds`: Duplicate lesson-plan IDs are not allowed.
+- `backup.invalidUpdatedAt`: Invalid lesson-plan update date.
+- `backup.invalidAlignment`: Invalid objective alignment in lesson plan {index}: {reason}
+- `backup.invalidDifferentiation`: Invalid differentiation in lesson plan {index}: {reason}
+- `backup.importPaused`: Import is paused because existing saved data could not be validated. Export the original data before recovery.
+- `backup.tooLarge`: Backup file exceeds the 5 MB limit.
+- `backup.mergeConfirm`: Merge {count} validated lesson plans with plans already saved in this browser?
+- `backup.mergeSuccess`: Backup merged successfully.
+- `backup.genericFailure`: Could not import backup. No saved plans were changed.
+
+### Implementation note
+
+This inventory is intentionally broader than the static label table. It covers the messages most likely to be missed if only HTML labels are translated. Before runtime localization, perform a final source scan for every user-visible string, including browser-native `alert()`/`confirm()` text, button labels inserted by `render()`, placeholders, status labels, and any text emitted by the objective-alignment and differentiation validators. Preserve numeric limits and validation meaning exactly across locales.
