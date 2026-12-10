@@ -440,3 +440,35 @@ test('keeps planner controls labelled and supports keyboard-only plan creation',
     await context.close();
   }
 });
+
+
+test('exposes planner landmarks, heading hierarchy and announced status messages', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    const semantics = await page.evaluate(() => ({
+      mainCount: document.querySelectorAll('main').length,
+      primaryHeadingCount: document.querySelectorAll('h1').length,
+      primaryHeading: document.querySelector('h1')?.textContent?.trim() || '',
+      sectionHeadings: [...document.querySelectorAll('main h2')].map(node => node.textContent.trim()),
+      storageRecoveryRole: document.querySelector('#storageRecoveryNotice')?.getAttribute('role'),
+      storageWriteRole: document.querySelector('#storageWriteNotice')?.getAttribute('role'),
+      alignmentStatusRole: document.querySelector('#alignmentSummary')?.getAttribute('role'),
+      alignmentStatusLive: document.querySelector('#alignmentSummary')?.getAttribute('aria-live')
+    }));
+    assert.equal(semantics.mainCount, 1, 'the planner should expose one main landmark');
+    assert.equal(semantics.primaryHeadingCount, 1, 'the planner should expose one primary heading');
+    assert.equal(semantics.primaryHeading, 'Teacher Assistant');
+    assert.ok(semantics.sectionHeadings.includes('Create a lesson plan'));
+    assert.ok(semantics.sectionHeadings.includes('My lesson plans'));
+    assert.equal(semantics.storageRecoveryRole, 'alert',
+      'storage recovery errors should be announced as alerts');
+    assert.equal(semantics.storageWriteRole, 'alert',
+      'storage write errors should be announced as alerts');
+    assert.equal(semantics.alignmentStatusRole, 'status',
+      'objective alignment feedback should expose status semantics');
+    assert.equal(semantics.alignmentStatusLive, 'polite',
+      'objective alignment updates should be announced politely');
+  } finally {
+    await context.close();
+  }
+});
