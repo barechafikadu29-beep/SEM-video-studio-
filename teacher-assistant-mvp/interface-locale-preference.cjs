@@ -11,15 +11,15 @@ function canonicalSupportedLocale(value) {
 }
 
 /**
- * Read only the interface-preference key. Storage failures and invalid values
- * safely fall back to English without touching lesson-plan storage.
+ * Read only the fixed interface-preference key. Storage failures and invalid
+ * values safely fall back to English without touching lesson-plan storage.
  */
-function readInterfaceLocalePreference(storage, key = INTERFACE_LOCALE_PREFERENCE_KEY) {
+function readInterfaceLocalePreference(storage) {
   try {
     if (!storage || typeof storage.getItem !== 'function') {
       return { locale: 'en', storageAvailable: false, usedFallback: true };
     }
-    const stored = storage.getItem(key);
+    const stored = storage.getItem(INTERFACE_LOCALE_PREFERENCE_KEY);
     const locale = canonicalSupportedLocale(stored);
     return {
       locale: locale || 'en',
@@ -32,15 +32,16 @@ function readInterfaceLocalePreference(storage, key = INTERFACE_LOCALE_PREFERENC
 }
 
 /**
- * Write only a supported canonical interface locale to the preference key.
- * Invalid values and storage failures return false; callers should continue
- * rendering in English or the last successfully selected locale.
+ * Write only a supported canonical interface locale to the fixed preference
+ * key. Invalid values and storage failures return false; callers should
+ * continue rendering in English or the last successfully selected locale.
  */
-function writeInterfaceLocalePreference(storage, value, key = INTERFACE_LOCALE_PREFERENCE_KEY) {
+function writeInterfaceLocalePreference(storage, value) {
   const locale = canonicalSupportedLocale(value);
-  if (!locale || !storage || typeof storage.setItem !== 'function') return false;
+  if (!locale) return false;
   try {
-    storage.setItem(key, locale);
+    if (!storage || typeof storage.setItem !== 'function') return false;
+    storage.setItem(INTERFACE_LOCALE_PREFERENCE_KEY, locale);
     return true;
   } catch (_error) {
     return false;
