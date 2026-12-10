@@ -8,6 +8,7 @@ on:
       - sem-teacher-assistant-playwright-objective-roundtrip
       - sem-objective-multi-link-roundtrip
       - sem-objective-alignment-validator-regressions
+      - sem-invalid-objective-alignment-import-preserves-data
   push:
     branches:
       - sem-differentiation-plan-browser-tests-v2
