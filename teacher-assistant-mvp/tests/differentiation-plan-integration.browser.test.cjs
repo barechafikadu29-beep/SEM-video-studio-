@@ -555,3 +555,28 @@ test('preserves objective, activity, assessment and intentional-gap IDs through 
     if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
   }
 });
+
+test('rejects an invalid objective reference while preserving the exact saved lesson during edit', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Saved lesson must survive invalid objective edit');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    const original = JSON.parse(before)[0];
+
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    await page.locator('#alignmentActivities').fill('Unlinked activity | 2');
+
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    assert.match(await page.locator('#alignmentError').innerText(),
+      /Objective reference 2 is not in the objective list/);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'a rejected edit must preserve the exact previously saved browser data');
+    assert.equal(await page.locator('#savedList').innerText().then(text => text.includes(original.title)), true,
+      'the original saved lesson remains visible after validation rejects the edit');
+    assert.equal(await page.locator('#alignmentActivities').inputValue(), 'Unlinked activity | 2',
+      'the teacher’s invalid in-progress edit remains available for correction');
+  } finally {
+    await context.close();
+  }
+});
