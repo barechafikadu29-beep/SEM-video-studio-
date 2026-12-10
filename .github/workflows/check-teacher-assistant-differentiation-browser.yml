@@ -9,6 +9,7 @@ on:
     branches:
       - sem-planner-objective-link-regression
       - sem-teacher-assistant-playwright-objective-roundtrip
+      - sem-import-storage-write-failure-regression
 
 permissions:
   contents: read
