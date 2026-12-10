@@ -110,6 +110,38 @@ test('an inaccessible localStorage property does not prevent the locale selector
   } finally { await context.close(); }
 });
 
+
+test('missing locale resources keep the English interface fallback and preserve lesson fields', async () => {
+  const context = await browser.newContext(), page = await context.newPage();
+  try {
+    await page.route('**/locales/om.json', route => route.abort());
+    await page.goto(baseUrl + '/index.html');
+    const selector = page.locator('#interfaceLocale');
+    await selector.waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.querySelector('#localeStatus')?.textContent.includes('Interface language: English.'));
+    await page.locator('#title').fill('Lesson title remains unchanged');
+    await page.locator('#objectives').fill('Barattoonni waa baratu');
+    await page.locator('#language').selectOption({ label: 'Afaan Oromoo' });
+    await page.locator('#sourceLanguage').selectOption({ label: 'Amharic' });
+
+    await selector.selectOption('om');
+    await page.waitForFunction(() => document.querySelector('#localeStatus')?.textContent.includes('pending human review'));
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+    assert.equal(await page.locator('label[for="title"]').innerText(), 'Plan title');
+    assert.equal(await page.locator('#title').inputValue(), 'Lesson title remains unchanged');
+    assert.equal(await page.locator('#objectives').inputValue(), 'Barattoonni waa baratu');
+    assert.equal(await page.locator('#language').inputValue(), 'Afaan Oromoo');
+    assert.equal(await page.locator('#sourceLanguage').inputValue(), 'Amharic');
+
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+    const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), PLAN_KEY);
+    assert.equal(saved[0].title, 'Lesson title remains unchanged');
+    assert.equal(saved[0].objectives, 'Barattoonni waa baratu');
+    assert.equal(saved[0].language, 'Afaan Oromoo');
+    assert.equal(saved[0].sourceLanguage, 'Amharic');
+  } finally { await context.close(); }
+});
+
 test('every marked interface label has an English source message', async () => {
   const context = await browser.newContext(), page = await context.newPage();
   try {
