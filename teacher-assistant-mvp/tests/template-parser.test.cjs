@@ -253,3 +253,25 @@ test('rejects empty and over-limit template field collections', () => {
     id:'f'+i,label:'Field '+i,type:'Long text',required:false
   }))})), /between 1 and 60/);
 });
+
+
+test('defaults a missing legacy template version without changing its language or fields', () => {
+  const start = html.indexOf('function parseTemplateJson(source){');
+  const end = html.indexOf('\nfunction detect(text,ext){', start);
+  const safeStart = html.indexOf('function safeText(v){');
+  const safeEnd = html.indexOf('\nfunction setStatus', safeStart);
+  const safeSource = html.slice(safeStart, safeEnd);
+  const parserSource = html.slice(start, end);
+  const parseTemplateJson = vm.runInNewContext(safeSource + `
+    const allowedTypes=['Long text','Short text','Number','Date','Checkbox'];
+    ` + parserSource + '\\nparseTemplateJson;');
+  const legacy = {
+    name: 'Tigrigna plan',
+    language: 'Tigrigna',
+    fields: [{id:'lesson',label:'ትምህርቲ',type:'Long text',required:false}]
+  };
+  const restored = parseTemplateJson(JSON.stringify(legacy));
+  assert.equal(restored.version, 1);
+  assert.equal(restored.language, 'Tigrigna');
+  assert.deepEqual(JSON.parse(JSON.stringify(restored.fields)), legacy.fields);
+});
