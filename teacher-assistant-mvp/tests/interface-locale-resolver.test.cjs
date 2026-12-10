@@ -58,3 +58,36 @@ test('changing interface locale does not mutate or rewrite a lesson record', () 
   assert.equal(JSON.stringify(lesson), before);
   assert.equal(lesson.language, 'Afaan Oromoo');
 });
+
+test('invalid locale dictionary values fall back instead of selecting an unusable locale', () => {
+  const resolver = createInterfaceLocaleResolver({
+    en: { save: 'Save' },
+    om: null,
+    am: 'not-a-dictionary',
+    ti: ['not', 'a', 'dictionary']
+  });
+  for (const locale of ['om', 'am', 'ti']) {
+    assert.equal(resolver.resolveLocale(locale), 'en');
+    assert.equal(resolver.translate(locale, 'save'), 'Save');
+  }
+});
+
+test('inherited dictionaries and inherited translation keys are not treated as resources', () => {
+  const inheritedResources = Object.create({
+    om: { save: 'Inherited translation' }
+  });
+  inheritedResources.en = { save: 'Save' };
+  const inheritedDictionary = Object.create({ cancel: 'Inherited cancel' });
+  inheritedDictionary.save = 'Save';
+  inheritedResources.am = inheritedDictionary;
+
+  const resolver = createInterfaceLocaleResolver(inheritedResources);
+  assert.equal(resolver.resolveLocale('om'), 'en');
+  assert.equal(resolver.translate('am', 'cancel'), 'cancel');
+});
+
+test('non-object top-level resources safely use the configured fallback label', () => {
+  const resolver = createInterfaceLocaleResolver(['not', 'a', 'dictionary']);
+  assert.equal(resolver.resolveLocale('om'), 'en');
+  assert.equal(resolver.translate('om', 'save'), 'save');
+});
