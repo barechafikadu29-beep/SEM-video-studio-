@@ -472,3 +472,48 @@ test('exposes planner landmarks, heading hierarchy and announced status messages
     await context.close();
   }
 });
+
+
+test('keeps the planner usable without horizontal overflow on phone and tablet viewports', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    for (const width of [320, 360, 390, 768]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(30);
+      const layout = await page.evaluate(() => {
+        const title = document.querySelector('#title');
+        const save = [...document.querySelectorAll('#lessonForm button')]
+          .find(button => button.textContent.trim() === 'Save lesson plan');
+        const titleRect = title.getBoundingClientRect();
+        const saveRect = save.getBoundingClientRect();
+        return {
+          viewportWidth: document.documentElement.clientWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          bodyWidth: document.body.scrollWidth,
+          titleLeft: titleRect.left,
+          titleRight: titleRect.right,
+          saveLeft: saveRect.left,
+          saveRight: saveRect.right,
+          saveVisible: save.getClientRects().length > 0
+        };
+      });
+      assert.ok(layout.documentWidth <= layout.viewportWidth + 1,
+        width + 'px viewport must not cause document horizontal scrolling: ' + JSON.stringify(layout));
+      assert.ok(layout.bodyWidth <= layout.viewportWidth + 1,
+        width + 'px viewport must not cause body horizontal scrolling: ' + JSON.stringify(layout));
+      assert.ok(layout.titleLeft >= 0 && layout.titleRight <= layout.viewportWidth + 1,
+        'the plan title field must remain inside the viewport at ' + width + 'px: ' + JSON.stringify(layout));
+      assert.ok(layout.saveVisible && layout.saveLeft >= 0 && layout.saveRight <= layout.viewportWidth + 1,
+        'the save action must remain visible and inside the viewport at ' + width + 'px: ' + JSON.stringify(layout));
+    }
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await createPlan(page, 'Phone viewport saved lesson');
+    assert.match(await page.locator('#savedList').innerText(), /Phone viewport saved lesson/);
+    await page.reload();
+    assert.match(await page.locator('#savedList').innerText(), /Phone viewport saved lesson/,
+      'a plan saved at a phone viewport must still be available after reload');
+  } finally {
+    await context.close();
+  }
+});
