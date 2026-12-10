@@ -341,6 +341,53 @@ test('handles unavailable browser storage without pretending a recovery export e
 });
 
 
+test('recovers saved plans after a temporary storage read failure and reload', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Recover after temporary read failure');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    assert.ok(before, 'the teacher plan must be saved before simulating the read failure');
+
+    await page.addInitScript(key => {
+      if (window.name === 'sem-storage-read-failed-once') return;
+      const originalGet = Storage.prototype.getItem;
+      const originalSet = Storage.prototype.setItem;
+      window.__originalPlannerGet = originalGet;
+      window.__plannerWriteAttempted = false;
+      Storage.prototype.getItem = function (name) {
+        if (name === key) {
+          window.name = 'sem-storage-read-failed-once';
+          throw new DOMException('Temporary storage read failure', 'SecurityError');
+        }
+        return originalGet.call(this, name);
+      };
+      Storage.prototype.setItem = function (name, value) {
+        if (name === key) window.__plannerWriteAttempted = true;
+        return originalSet.call(this, name, value);
+      };
+    }, KEY);
+
+    await page.reload();
+    await page.locator('#storageRecoveryNotice').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#storageRecoveryNotice').innerText(), /could not be read/i);
+    assert.equal(await page.evaluate(() => window.__plannerWriteAttempted), false,
+      'the planner must not write while it cannot verify saved data');
+    assert.equal(await page.evaluate(key => window.__originalPlannerGet.call(localStorage, key), KEY), before,
+      'the exact saved value must remain intact during the temporary failure');
+
+    await page.reload();
+    await page.locator('#savedList button[data-action="open"]').first().waitFor();
+    assert.match(await page.locator('#savedList').innerText(), /Recover after temporary read failure/);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'recovery after reload must preserve the original saved record byte-for-byte');
+
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    assert.equal(await page.locator('#title').inputValue(), 'Recover after temporary read failure');
+  } finally {
+    await context.close();
+  }
+});
+
 test('preserves exact linked objective IDs after browser reload and re-save', async () => {
   const { context, page } = await newPlannerPage();
   try {
