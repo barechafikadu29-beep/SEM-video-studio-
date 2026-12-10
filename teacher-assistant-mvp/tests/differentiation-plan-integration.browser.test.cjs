@@ -638,11 +638,11 @@ test('preserves Afaan Oromoo, Amharic and Tigrigna objective-alignment text thro
   ];
   try {
     await source.page.locator('#title').fill('Multilingual objective alignment lesson');
-    await source.page.locator('#objectives').fill(objectives.join('\\n'));
-    await source.page.locator('#alignmentObjectives').fill(objectives.join('\\n'));
-    await source.page.locator('#alignmentActivities').fill(activities.join('\\n'));
-    await source.page.locator('#alignmentAssessments').fill(assessments.join('\\n'));
-    await source.page.locator('#differentiationVariants').fill(variants.join('\\n'));
+    await source.page.locator('#objectives').fill(objectives.join('\n'));
+    await source.page.locator('#alignmentObjectives').fill(objectives.join('\n'));
+    await source.page.locator('#alignmentActivities').fill(activities.join('\n'));
+    await source.page.locator('#alignmentAssessments').fill(assessments.join('\n'));
+    await source.page.locator('#differentiationVariants').fill(variants.join('\n'));
     await source.page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
 
     const saved = await source.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
@@ -653,10 +653,10 @@ test('preserves Afaan Oromoo, Amharic and Tigrigna objective-alignment text thro
 
     await source.page.reload();
     await source.page.locator('#savedList button[data-action="open"]').first().click();
-    assert.equal(await source.page.locator('#alignmentObjectives').inputValue(), objectives.join('\\n'));
-    assert.equal(await source.page.locator('#alignmentActivities').inputValue(), activities.join('\\n'));
-    assert.equal(await source.page.locator('#alignmentAssessments').inputValue(), assessments.join('\\n'));
-    assert.equal(await source.page.locator('#differentiationVariants').inputValue(), variants.join('\\n'));
+    assert.equal(await source.page.locator('#alignmentObjectives').inputValue(), objectives.join('\n'));
+    assert.equal(await source.page.locator('#alignmentActivities').inputValue(), activities.join('\n'));
+    assert.equal(await source.page.locator('#alignmentAssessments').inputValue(), assessments.join('\n'));
+    assert.equal(await source.page.locator('#differentiationVariants').inputValue(), variants.join('\n'));
 
     const downloadPromise = source.page.waitForEvent('download');
     await source.page.getByRole('button', { name: 'Export backup' }).click();
