@@ -130,20 +130,21 @@ function detect(text,ext){
  if(!labels.length)throw new Error('No clear section labels were detected. Try a template with headings (for example, ## Objectives) or labels ending in a colon (Objectives:). You can also add sections manually.');
  return labels.map((label,i)=>({id:'f'+(i+1),label,type:'Long text',required:false}));
 }
+function focusSectionLabel(index){const target=$('section-label-'+index);if(target)target.focus()}
 function renderFields(){
  const host=$('fieldList');host.replaceChildren();
  fields.forEach((f,i)=>{
   const box=document.createElement('div');box.className='item field-card';
-  const name=document.createElement('div');name.className='field';const lab=document.createElement('label');lab.textContent='Section / field label';const input=document.createElement('input');input.value=f.label;input.maxLength=140;input.addEventListener('input',()=>f.label=input.value);name.append(lab,input);
-  const typ=document.createElement('div');typ.className='field';const tl=document.createElement('label');tl.textContent='Answer type';const select=document.createElement('select');allowedTypes.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;select.append(o)});select.value=f.type;select.addEventListener('change',()=>f.type=select.value);typ.append(tl,select);
-  const controls=document.createElement('div');controls.className='actions';const req=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=f.required;cb.addEventListener('change',()=>f.required=cb.checked);req.append(cb,document.createTextNode(' Required'));
-  const up=document.createElement('button');up.type='button';up.className='btn alt';up.textContent='↑';up.setAttribute('aria-label','Move section up');up.disabled=i===0;up.addEventListener('click',()=>{[fields[i-1],fields[i]]=[fields[i],fields[i-1]];renderFields()});
-  const down=document.createElement('button');down.type='button';down.className='btn alt';down.textContent='↓';down.setAttribute('aria-label','Move section down');down.disabled=i===fields.length-1;down.addEventListener('click',()=>{[fields[i+1],fields[i]]=[fields[i],fields[i+1]];renderFields()});
-  const del=document.createElement('button');del.type='button';del.className='btn alt';del.textContent='Remove';del.addEventListener('click',()=>{fields.splice(i,1);renderFields()});
+  const name=document.createElement('div');name.className='field';const lab=document.createElement('label');lab.textContent='Section / field label';const input=document.createElement('input');input.id='section-label-'+i;lab.htmlFor=input.id;input.value=f.label;input.maxLength=140;input.addEventListener('input',()=>f.label=input.value);name.append(lab,input);
+  const typ=document.createElement('div');typ.className='field';const tl=document.createElement('label');tl.textContent='Answer type';const select=document.createElement('select');select.id='section-type-'+i;tl.htmlFor=select.id;allowedTypes.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;select.append(o)});select.value=f.type;select.addEventListener('change',()=>f.type=select.value);typ.append(tl,select);
+  const controls=document.createElement('div');controls.className='actions';const req=document.createElement('label');const cb=document.createElement('input');cb.id='section-required-'+i;req.htmlFor=cb.id;cb.type='checkbox';cb.checked=f.required;cb.addEventListener('change',()=>f.required=cb.checked);req.append(cb,document.createTextNode(' Required'));
+  const up=document.createElement('button');up.id='section-up-'+i;up.type='button';up.className='btn alt';up.textContent='↑';up.setAttribute('aria-label','Move '+(f.label||'section')+' up');up.disabled=i===0;up.addEventListener('click',()=>{const targetIndex=i-1;[fields[i-1],fields[i]]=[fields[i],fields[i-1]];renderFields();focusSectionLabel(targetIndex)});
+  const down=document.createElement('button');down.id='section-down-'+i;down.type='button';down.className='btn alt';down.textContent='↓';down.setAttribute('aria-label','Move '+(f.label||'section')+' down');down.disabled=i===fields.length-1;down.addEventListener('click',()=>{const targetIndex=i+1;[fields[i+1],fields[i]]=[fields[i],fields[i+1]];renderFields();focusSectionLabel(targetIndex)});
+  const del=document.createElement('button');del.id='section-remove-'+i;del.type='button';del.className='btn alt';del.textContent='Remove';del.setAttribute('aria-label','Remove '+(f.label||'section'));del.addEventListener('click',()=>{fields.splice(i,1);renderFields();if(fields.length)focusSectionLabel(Math.min(i,fields.length-1));else $('addFieldBtn').focus()});
   controls.append(req,up,down,del);box.append(name,typ,controls);host.append(box);
  });
 }
-function startReview(name,lang,detected,sourceText=''){template={name:name||'My lesson-plan template',language:lang||'English',sourceFormat:'sample',version:1};fields=detected;sourcePreviewText=safeText(sourceText).slice(0,12000);$('sourcePreview').textContent=sourcePreviewText||'Sample format: no uploaded source file.'; $('detectedTitle').value=template.name;renderFields();$('reviewCard').classList.remove('hidden');$('builderCard').classList.add('hidden');setStatus('fileStatus','Structure detected. Please review every section before confirming.')}
+function startReview(name,lang,detected,sourceText=''){template={name:name||'My lesson-plan template',language:lang||'English',sourceFormat:'sample',version:1};fields=detected;sourcePreviewText=safeText(sourceText).slice(0,12000);$('sourcePreview').textContent=sourcePreviewText||'Sample format: no uploaded source file.'; $('detectedTitle').value=template.name;renderFields();$('reviewCard').classList.remove('hidden');$('builderCard').classList.add('hidden');setStatus('fileStatus','Structure detected. Please review every section before confirming.');$('detectedTitle').focus()}
 $('templateFile').addEventListener('change',()=>{$('analyzeBtn').disabled=!$('templateFile').files.length;setStatus('fileStatus','')});
 $('importTemplateBtn').addEventListener('click',async()=>{
  try{
@@ -154,7 +155,7 @@ $('importTemplateBtn').addEventListener('click',async()=>{
   $('templateName').value=imported.name;$('templateLanguage').value=imported.language;
   startReview(imported.name,imported.language,imported.fields,JSON.stringify(imported,null,2));
   template.sourceFormat='sem-template-json';template.version=imported.version;
-  setStatus('fileStatus','Template backup imported. Review every field and confirm before using it.');
+  setStatus('fileStatus','Template backup imported. Review every field and confirm before using it.');$('detectedTitle').focus();
  }catch(e){setStatus('fileStatus',e.message||'Could not import this template backup.')}
 });
 $('analyzeBtn').addEventListener('click',async()=>{
@@ -168,14 +169,14 @@ $('analyzeBtn').addEventListener('click',async()=>{
 });
 $('sampleBtn').addEventListener('click',()=>{if(!$('permission').checked){setStatus('fileStatus','Confirm that you have permission to use the sample format.');return}
  $('templateName').value='Sample school lesson plan';startReview('Sample school lesson plan','English',['Date:','Grade and section:','Subject:','Unit and topic:','Learning outcomes:','Teaching and learning materials:','Lesson introduction:','Teacher activities:','Learner activities:','Assessment:','Reflection:'].map((label,i)=>({id:'f'+(i+1),label:label.replace(/:$/,''),type:'Long text',required:i<5})))});
-$('addFieldBtn').addEventListener('click',()=>{fields.push({id:'f'+(fields.length+1)+'-'+Date.now(),label:'New section',type:'Long text',required:false});renderFields()});
+$('addFieldBtn').addEventListener('click',()=>{fields.push({id:'f'+(fields.length+1)+'-'+Date.now(),label:'New section',type:'Long text',required:false});renderFields();focusSectionLabel(fields.length-1)});
 $('confirmBtn').addEventListener('click',()=>{
  fields=fields.map((f,i)=>({...f,label:safeText(f.label).trim(),id:f.id||'f'+i})).filter(f=>f.label);
  if(!fields.length){setStatus('fileStatus','Add at least one section before confirming.');return}
  template.name=safeText($('detectedTitle').value).trim()||'My lesson-plan template';template.language=$('templateLanguage').value;template.fields=fields;template.confirmedAt=new Date().toISOString();
  try{localStorage.setItem(TEMPLATE_KEY,JSON.stringify(template))}catch(e){setStatus('fileStatus','Could not save template structure in this browser.');return}
  sourcePreviewText='';$('sourcePreview').textContent='Source preview cleared after confirmation. The approved section structure is saved.';
- renderDynamicForm();$('builderCard').classList.remove('hidden');$('confirmedSummary').textContent=template.name+' • '+fields.length+' fields • '+template.language;setStatus('fileStatus','Template structure confirmed and saved in this browser.');$('builderCard').scrollIntoView({behavior:'smooth'});
+ renderDynamicForm();$('builderCard').classList.remove('hidden');$('confirmedSummary').textContent=template.name+' • '+fields.length+' fields • '+template.language;setStatus('fileStatus','Template structure confirmed and saved in this browser.');$('answer-0')?.focus();$('builderCard').scrollIntoView({behavior:'smooth'});
 });
 function renderDynamicForm(initialValues={}){
  const form=$('dynamicForm');form.replaceChildren();currentValues={...initialValues};
@@ -213,7 +214,7 @@ function openSavedPlan(plan){
  template={name:safeText(plan.templateName||'Restored lesson plan').slice(0,120),language:safeText(plan.language||'Other / multilingual'),version:Number(plan.templateVersion)||1,sourceFormat:'saved-plan'};
  renderDynamicForm(plan.values&&typeof plan.values==='object'?plan.values:{});
  $('confirmedSummary').textContent=template.name+' • '+fields.length+' fields • '+template.language+' • reopened saved plan';
- $('builderCard').classList.remove('hidden');setStatus('planStatus','Saved plan opened. You can edit it and save a new copy.');
+ $('builderCard').classList.remove('hidden');setStatus('planStatus','Saved plan opened. You can edit it and save a new copy.');$('answer-0')?.focus();
  $('builderCard').scrollIntoView({behavior:'smooth'});
 }
 function renderSaved(){
