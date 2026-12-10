@@ -16,6 +16,7 @@ on:
       - sem-objective-multi-link-roundtrip
       - sem-objective-alignment-validator-regressions
       - sem-invalid-objective-alignment-import-preserves-data
+      - sem-valid-objective-alignment-backup-roundtrip
 
 permissions:
   contents: read

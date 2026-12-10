@@ -460,3 +460,230 @@ test('rejects invalid objective-alignment backup imports without changing existi
     await context.close();
   }
 });
+
+
+test('preserves objective, activity, assessment and intentional-gap IDs through backup, reload and re-save', async () => {
+  const source = await newPlannerPage();
+  const imported = await newPlannerPage();
+  let backupPath;
+  try {
+    await source.page.locator('#title').fill('Complete objective alignment backup lesson');
+    await source.page.locator('#objectives').fill('A lesson with explicit objective alignment.');
+    await source.page.locator('#alignmentObjectives').fill([
+      'Compare two fractions using visual models.',
+      'Explain the comparison using mathematical language.'
+    ].join('\n'));
+    await source.page.locator('#alignmentActivities').fill([
+      'Build fraction strips | 1',
+      'Explain the comparison to a partner | 2'
+    ].join('\n'));
+    await source.page.locator('#alignmentAssessments').fill(
+      'Fraction strip demonstration | practical demonstration | 1'
+    );
+    await source.page.locator('#alignmentNotAssessed').fill(
+      '2 | Introduced in this lesson; evidence will be gathered in the next lesson.'
+    );
+    await source.page.locator('#alignmentNotes').fill(
+      'Teacher review: check that learners can explain the model before moving on.'
+    );
+    await source.page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const original = await source.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    const alignment = original.objectiveAlignment;
+    assert.equal(alignment.objectives.length, 2);
+    assert.equal(alignment.activities.length, 2);
+    assert.equal(alignment.assessments.length, 1);
+    assert.equal(alignment.notAssessed.length, 1);
+    const expected = {
+      objectiveIds: alignment.objectives.map(item => item.id),
+      activityIds: alignment.activities.map(item => item.id),
+      activityLinks: alignment.activities.map(item => item.objectiveIds),
+      assessmentIds: alignment.assessments.map(item => item.id),
+      assessmentLinks: alignment.assessments.map(item => item.objectiveIds),
+      notAssessed: alignment.notAssessed,
+      reviewNotes: alignment.reviewNotes
+    };
+    assert.ok(expected.objectiveIds.every(Boolean));
+    assert.ok(expected.activityIds.every(Boolean));
+    assert.ok(expected.assessmentIds.every(Boolean));
+
+    await source.page.reload();
+    await source.page.locator('#savedList button[data-action="open"]').first().click();
+    await source.page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const resaved = await source.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    assert.deepEqual(resaved.objectiveAlignment.objectives.map(item => item.id), expected.objectiveIds);
+    assert.deepEqual(resaved.objectiveAlignment.activities.map(item => item.id), expected.activityIds);
+    assert.deepEqual(resaved.objectiveAlignment.activities.map(item => item.objectiveIds), expected.activityLinks);
+    assert.deepEqual(resaved.objectiveAlignment.assessments.map(item => item.id), expected.assessmentIds);
+    assert.deepEqual(resaved.objectiveAlignment.assessments.map(item => item.objectiveIds), expected.assessmentLinks);
+    assert.deepEqual(resaved.objectiveAlignment.notAssessed, expected.notAssessed);
+    assert.equal(resaved.objectiveAlignment.reviewNotes, expected.reviewNotes);
+
+    const downloadPromise = source.page.waitForEvent('download');
+    await source.page.getByRole('button', { name: 'Export backup' }).click();
+    const download = await downloadPromise;
+    backupPath = await download.path();
+    assert.ok(backupPath, 'valid backup export should produce a file');
+    const exported = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
+    assert.deepEqual(exported[0].objectiveAlignment, resaved.objectiveAlignment,
+      'backup JSON must contain the complete validated objective-alignment structure');
+
+    const importDialog = imported.page.waitForEvent('dialog');
+    await imported.page.locator('#importFile').setInputFiles(backupPath);
+    await (await importDialog).accept();
+    await imported.page.locator('#savedList button[data-action="open"]').first().waitFor();
+
+    const restored = await imported.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    assert.deepEqual(restored.objectiveAlignment.objectives.map(item => item.id), expected.objectiveIds);
+    assert.deepEqual(restored.objectiveAlignment.activities.map(item => item.id), expected.activityIds);
+    assert.deepEqual(restored.objectiveAlignment.activities.map(item => item.objectiveIds), expected.activityLinks);
+    assert.deepEqual(restored.objectiveAlignment.assessments.map(item => item.id), expected.assessmentIds);
+    assert.deepEqual(restored.objectiveAlignment.assessments.map(item => item.objectiveIds), expected.assessmentLinks);
+    assert.deepEqual(restored.objectiveAlignment.notAssessed, expected.notAssessed);
+    assert.equal(restored.objectiveAlignment.reviewNotes, expected.reviewNotes);
+
+    await imported.page.reload();
+    await imported.page.locator('#savedList button[data-action="open"]').first().click();
+    await imported.page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+    const importedResaved = await imported.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    assert.deepEqual(importedResaved.objectiveAlignment, restored.objectiveAlignment,
+      'imported objective alignment must remain unchanged after reload and re-save');
+  } finally {
+    await source.context.close();
+    await imported.context.close();
+    if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
+  }
+});
+
+test('rejects an invalid objective reference while preserving the exact saved lesson during edit', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Saved lesson must survive invalid objective edit');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    const original = JSON.parse(before)[0];
+
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    await page.locator('#alignmentActivities').fill('Unlinked activity | 2');
+
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    assert.match(await page.locator('#alignmentError').innerText(),
+      /Objective reference 2 is not in the objective list/);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'a rejected edit must preserve the exact previously saved browser data');
+    assert.equal(await page.locator('#savedList').innerText().then(text => text.includes(original.title)), true,
+      'the original saved lesson remains visible after validation rejects the edit');
+    assert.equal(await page.locator('#alignmentActivities').inputValue(), 'Unlinked activity | 2',
+      'the teacher’s invalid in-progress edit remains available for correction');
+  } finally {
+    await context.close();
+  }
+});
+
+
+test('keeps objective-alignment controls keyboard reachable with explicit accessible labels', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    const controls = [
+      ['alignmentObjectives', 'Objective alignment (optional)'],
+      ['alignmentActivities', 'Activities linked to objectives (optional)'],
+      ['alignmentAssessments', 'Assessment evidence linked to objectives (optional)'],
+      ['alignmentNotAssessed', 'Objectives intentionally not assessed (optional)'],
+      ['differentiationVariants', 'Teacher-designed lesson variants (optional)'],
+      ['alignmentNotes', 'Alignment review notes (optional)']
+    ];
+
+    for (const [id, accessibleName] of controls) {
+      const textbox = page.getByRole('textbox', { name: accessibleName, exact: true });
+      assert.equal(await textbox.count(), 1, accessibleName + ' must be exposed as one labelled textbox');
+      await textbox.waitFor({ state: 'visible' });
+    }
+
+    await page.locator('#alignmentObjectives').focus();
+    for (const [expectedId] of controls.slice(1)) {
+      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(() => document.activeElement?.id), expectedId,
+        'Tab from the previous alignment field should reach ' + expectedId);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+
+test('preserves Afaan Oromoo, Amharic and Tigrigna objective-alignment text through backup round-trip', async () => {
+  const source = await newPlannerPage();
+  const imported = await newPlannerPage();
+  let backupPath;
+  const objectives = [
+    'Afaan Oromoo: Barattoonni walbira qabanii ibsu.',
+    'አማርኛ፡ ተማሪዎች ሁለት ክፍሎችን ያወዳድራሉ።',
+    'ትግርኛ፡ ተማሃሮ ክልተ ክፋላት የወዳድሩ።'
+  ];
+  const activities = [
+    'Afaan Oromoo: Shaakala garee | 1',
+    'አማርኛ፡ የቡድን ልምምድ | 2',
+    'ትግርኛ፡ ናይ ጉጅለ ልምምድ | 3'
+  ];
+  const assessments = [
+    'Afaan Oromoo: Ibsa afaaniin | ragaa afaanii | 1',
+    'አማርኛ፡ የቃል ማብራሪያ | የቃል ማስረጃ | 2',
+    'ትግርኛ፡ ናይ ኣፍ መብርሂ | ናይ ኣፍ መርትዖ | 3'
+  ];
+  const variants = [
+    'Afaan Oromoo: Deeggarsa dabalataa | Fakkeenya waliin hojjechuu | 1 | Yeroo dabalataa',
+    'አማርኛ፡ ተጨማሪ ድጋፍ | ከምሳሌ ጋር መስራት | 2 | ተጨማሪ ጊዜ',
+    'ትግርኛ፡ ተወሳኺ ደገፍ | ምስ ኣብነት ምስራሕ | 3 | ተወሳኺ ግዜ'
+  ];
+  try {
+    await source.page.locator('#title').fill('Multilingual objective alignment lesson');
+    await source.page.locator('#objectives').fill(objectives.join('\n'));
+    await source.page.locator('#alignmentObjectives').fill(objectives.join('\n'));
+    await source.page.locator('#alignmentActivities').fill(activities.join('\n'));
+    await source.page.locator('#alignmentAssessments').fill(assessments.join('\n'));
+    await source.page.locator('#differentiationVariants').fill(variants.join('\n'));
+    await source.page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const saved = await source.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    assert.deepEqual(saved.objectiveAlignment.objectives.map(item => item.text), objectives);
+    assert.deepEqual(saved.objectiveAlignment.activities.map(item => item.title), activities.map(line => line.split(' | ')[0]));
+    assert.deepEqual(saved.objectiveAlignment.assessments.map(item => item.title), assessments.map(line => line.split(' | ')[0]));
+    assert.equal(saved.differentiation.variants.length, 3);
+
+    await source.page.reload();
+    await source.page.locator('#savedList button[data-action="open"]').first().click();
+    assert.equal(await source.page.locator('#alignmentObjectives').inputValue(), objectives.join('\n'));
+    assert.equal(await source.page.locator('#alignmentActivities').inputValue(), activities.join('\n'));
+    assert.equal(await source.page.locator('#alignmentAssessments').inputValue(), assessments.join('\n'));
+    assert.equal(await source.page.locator('#differentiationVariants').inputValue(), variants.join('\n'));
+
+    const downloadPromise = source.page.waitForEvent('download');
+    await source.page.getByRole('button', { name: 'Export backup' }).click();
+    backupPath = await (await downloadPromise).path();
+    assert.ok(backupPath);
+
+    const importDialog = imported.page.waitForEvent('dialog');
+    await imported.page.locator('#importFile').setInputFiles(backupPath);
+    await (await importDialog).accept();
+    await imported.page.locator('#savedList button[data-action="open"]').first().waitFor();
+    const restored = await imported.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    assert.deepEqual(restored.objectiveAlignment.objectives.map(item => item.text), objectives);
+    assert.deepEqual(restored.objectiveAlignment.activities.map(item => item.title), activities.map(line => line.split(' | ')[0]));
+    assert.deepEqual(restored.objectiveAlignment.assessments.map(item => item.title), assessments.map(line => line.split(' | ')[0]));
+    assert.deepEqual(restored.differentiation.variants.map(item => item.label), variants.map(line => line.split(' | ')[0]));
+
+    await imported.page.reload();
+    await imported.page.locator('#savedList button[data-action="open"]').first().click();
+    await imported.page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+    const resaved = await imported.page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    assert.deepEqual(resaved.objectiveAlignment.objectives.map(item => item.text), objectives);
+    assert.deepEqual(resaved.objectiveAlignment.activities.map(item => item.title), activities.map(line => line.split(' | ')[0]));
+    assert.deepEqual(resaved.objectiveAlignment.assessments.map(item => item.title), assessments.map(line => line.split(' | ')[0]));
+    assert.deepEqual(resaved.differentiation.variants.map(item => item.label), variants.map(line => line.split(' | ')[0]));
+  } finally {
+    await source.context.close();
+    await imported.context.close();
+    if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
+  }
+});
