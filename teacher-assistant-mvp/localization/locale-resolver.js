@@ -36,19 +36,22 @@ function writeLocalePreference(storage, locale, key = PREFERENCE_KEY) {
 
 function createTranslator(resources, requestedLocale = DEFAULT_LOCALE) {
   const locale = normalizeLocale(requestedLocale);
-  const fallback = resources && resources.en && resources.en.messages
-    ? resources.en.messages
+  const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+  const fallbackResource = resources && hasOwn(resources, 'en') ? resources.en : null;
+  const selectedResource = resources && hasOwn(resources, locale) ? resources[locale] : null;
+  const fallback = fallbackResource && hasOwn(fallbackResource, 'messages') && fallbackResource.messages
+    ? fallbackResource.messages
     : {};
-  const selected = resources && resources[locale] && resources[locale].messages
-    ? resources[locale].messages
+  const selected = selectedResource && hasOwn(selectedResource, 'messages') && selectedResource.messages
+    ? selectedResource.messages
     : {};
   const missing = [];
 
   function t(key, values = {}) {
-    let message = selected[key];
+    let message = hasOwn(selected, key) ? selected[key] : undefined;
     if (typeof message !== 'string') {
       missing.push(key);
-      message = fallback[key];
+      message = hasOwn(fallback, key) ? fallback[key] : undefined;
     }
     if (typeof message !== 'string') return '';
     return message.replace(/\{([A-Za-z0-9_]+)\}/g, (token, name) =>
