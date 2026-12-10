@@ -396,3 +396,47 @@ test('preserves exact objective links through browser backup export and import',
     if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
   }
 });
+
+
+test('keeps planner controls labelled and supports keyboard-only plan creation', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    const controls = await page.evaluate(() => [...document.querySelectorAll(
+      '#lessonForm input:not([type="hidden"]), #lessonForm select, #lessonForm textarea'
+    )].filter(element => element.getClientRects().length).map(element => ({
+      id: element.id,
+      label: element.labels?.[0]?.textContent?.trim() || ''
+    })));
+    assert.ok(controls.length > 0, 'the lesson form should expose visible controls');
+    assert.ok(controls.every(control => control.id && control.label),
+      'every visible lesson field must have a stable ID and an associated label: ' +
+      JSON.stringify(controls.filter(control => !control.id || !control.label)));
+
+    const unnamedButtons = await page.locator('button:visible').evaluateAll(buttons =>
+      buttons.filter(button => !(
+        button.innerText.trim() ||
+        button.getAttribute('aria-label') ||
+        button.getAttribute('aria-labelledby') ||
+        button.getAttribute('title')
+      )).map(button => button.outerHTML)
+    );
+    assert.deepEqual(unnamedButtons, [], 'every visible button must have an accessible name');
+
+    await page.locator('#title').focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'language',
+      'Tab from the plan title should move to the working-language control');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'curriculum',
+      'Tab should continue in the visible form order');
+
+    await page.locator('#title').fill('Keyboard-only lesson plan');
+    await page.locator('#objectives').fill('Explain the main idea in their own words.');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await page.locator('#savedList button[data-action="open"]').first().waitFor();
+    assert.match(await page.locator('#savedList').innerText(), /Keyboard-only lesson plan/);
+  } finally {
+    await context.close();
+  }
+});
