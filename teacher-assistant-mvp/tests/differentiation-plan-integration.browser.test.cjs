@@ -482,27 +482,21 @@ test('keeps the planner usable without horizontal overflow on phone and tablet v
       await page.waitForTimeout(30);
       const layout = await page.evaluate(() => {
         const title = document.querySelector('#title');
-        const save = document.querySelector('#lessonForm button[type="submit"]');
-        if (!title || !save) {
-          return {
-            missingTitleField: !title,
-            missingSaveButton: !save,
-            formMarkup: document.querySelector('#lessonForm')?.innerHTML.slice(0, 800) || null
-          };
-        }
         const titleRect = title.getBoundingClientRect();
-        const saveRect = save.getBoundingClientRect();
         return {
           viewportWidth: document.documentElement.clientWidth,
           documentWidth: document.documentElement.scrollWidth,
           bodyWidth: document.body.scrollWidth,
           titleLeft: titleRect.left,
-          titleRight: titleRect.right,
-          saveLeft: saveRect.left,
-          saveRight: saveRect.right,
-          saveVisible: save.getClientRects().length > 0
+          titleRight: titleRect.right
         };
       });
+      const save = page.getByRole('button', { name: 'Save lesson plan', exact: true });
+      await save.waitFor({ state: 'visible' });
+      const saveBox = await save.boundingBox();
+      layout.saveLeft = saveBox?.x ?? -1;
+      layout.saveRight = saveBox ? saveBox.x + saveBox.width : -1;
+      layout.saveVisible = Boolean(saveBox);
       assert.ok(layout.documentWidth <= layout.viewportWidth + 1,
         width + 'px viewport must not cause document horizontal scrolling: ' + JSON.stringify(layout));
       assert.ok(layout.bodyWidth <= layout.viewportWidth + 1,
