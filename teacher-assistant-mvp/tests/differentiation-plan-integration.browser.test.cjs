@@ -469,12 +469,14 @@ test('preserves objective, activity, assessment and intentional-gap IDs through 
   try {
     await source.page.locator('#title').fill('Complete objective alignment backup lesson');
     await source.page.locator('#objectives').fill('A lesson with explicit objective alignment.');
-    await source.page.locator('#alignmentObjectives').fill(
-      'Compare two fractions using visual models.\\nExplain the comparison using mathematical language.'
-    );
-    await source.page.locator('#alignmentActivities').fill(
-      'Build fraction strips | 1\\nExplain the comparison to a partner | 2'
-    );
+    await source.page.locator('#alignmentObjectives').fill([
+      'Compare two fractions using visual models.',
+      'Explain the comparison using mathematical language.'
+    ].join('\n'));
+    await source.page.locator('#alignmentActivities').fill([
+      'Build fraction strips | 1',
+      'Explain the comparison to a partner | 2'
+    ].join('\n'));
     await source.page.locator('#alignmentAssessments').fill(
       'Fraction strip demonstration | practical demonstration | 1'
     );
