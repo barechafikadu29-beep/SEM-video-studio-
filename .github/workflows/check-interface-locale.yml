@@ -7,7 +7,6 @@ on:
   push:
     branches:
       - sem-interface-locale-resolver-foundation
-      - sem-interface-locale-invalid-dictionary-fallback
 permissions:
   contents: read
 jobs:
