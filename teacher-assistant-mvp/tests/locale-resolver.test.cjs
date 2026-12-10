@@ -73,6 +73,30 @@ test('translator uses selected messages, English fallback and own-property inter
   assert.equal(Object.isFrozen(translator), true);
 });
 
+test('ignores inherited locale resources and inherited message keys', () => {
+  const selectedMessages = Object.create({ injectedSelected: 'Inherited selected message' });
+  selectedMessages.known = 'Akkam';
+  const fallbackMessages = Object.create({ injectedFallback: 'Inherited fallback message' });
+  fallbackMessages.known = 'Hello';
+  const translator = resolver.createTranslator({
+    en: { messages: fallbackMessages },
+    om: { messages: selectedMessages }
+  }, 'om');
+
+  assert.equal(translator.t('known'), 'Akkam');
+  assert.equal(translator.t('injectedSelected'), '');
+  assert.equal(translator.t('injectedFallback'), '');
+  assert.deepEqual(translator.missingKeys(), ['injectedSelected', 'injectedFallback']);
+
+  const inheritedResources = Object.create({
+    en: { messages: { greeting: 'Inherited English' } },
+    om: { messages: { greeting: 'Inherited Afaan Oromoo' } }
+  });
+  const emptyTranslator = resolver.createTranslator(inheritedResources, 'om');
+  assert.equal(emptyTranslator.t('greeting'), '');
+  assert.deepEqual(emptyTranslator.missingKeys(), ['greeting']);
+});
+
 test('reports each missing key once and returns an empty string when no English fallback exists', () => {
   const translator = resolver.createTranslator({ en: { messages: {} }, ti: { messages: {} } }, 'ti');
   assert.equal(translator.t('notAvailable'), '');
