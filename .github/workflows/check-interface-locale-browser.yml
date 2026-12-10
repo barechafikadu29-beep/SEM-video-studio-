@@ -1,0 +1,22 @@
+name: Check SEM browser interface locale adapter
+on:
+  pull_request:
+    branches:
+      - sem-teacher-assistant-playwright-objective-roundtrip
+  push:
+    branches:
+      - sem-interface-locale-browser-adapter
+permissions:
+  contents: read
+jobs:
+  browser-locale-adapter:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check browser adapter syntax
+        run: node --check teacher-assistant-mvp/interface-locale-browser.js
+      - name: Run browser-global and storage-isolation tests
+        run: node --test teacher-assistant-mvp/tests/interface-locale-browser.test.cjs
