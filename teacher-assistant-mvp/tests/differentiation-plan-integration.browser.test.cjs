@@ -168,6 +168,63 @@ test('rejects invalid differentiation imports without changing existing saved pl
 });
 
 
+test('preserves existing plans when importing a valid backup fails to write, then allows retry', async () => {
+  const source = await newPlannerPage();
+  const destination = await newPlannerPage();
+  let backupPath;
+  try {
+    await createPlan(source.page, 'Imported lesson after retry');
+    await createPlan(destination.page, 'Existing destination lesson');
+    const before = await destination.page.evaluate(key => localStorage.getItem(key), KEY);
+
+    const downloadPromise = source.page.waitForEvent('download');
+    await source.page.getByRole('button', { name: 'Export backup' }).click();
+    const download = await downloadPromise;
+    backupPath = await download.path();
+    assert.ok(backupPath, 'source backup should be downloadable');
+
+    await destination.page.evaluate(key => {
+      const original = Storage.prototype.setItem;
+      window.__restoreImportStorage = () => { Storage.prototype.setItem = original; };
+      Storage.prototype.setItem = function (name, value) {
+        if (name === key) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+        return original.call(this, name, value);
+      };
+    }, KEY);
+
+    const confirmPromise = destination.page.waitForEvent('dialog');
+    await destination.page.locator('#importFile').setInputFiles(backupPath);
+    const confirm = await confirmPromise;
+    assert.equal(confirm.type(), 'confirm');
+    const alertPromise = destination.page.waitForEvent('dialog');
+    await confirm.accept();
+    const failure = await alertPromise;
+    assert.equal(failure.type(), 'alert');
+    assert.match(failure.message(), /Quota exceeded/);
+    await failure.accept();
+
+    assert.equal(await destination.page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'a failed import write must preserve the exact previously saved value');
+    assert.match(await destination.page.locator('#savedList').innerText(), /Existing destination lesson/);
+    assert.doesNotMatch(await destination.page.locator('#savedList').innerText(), /Imported lesson after retry/,
+      'the failed import must not update the in-memory plan list');
+
+    await destination.page.evaluate(() => window.__restoreImportStorage());
+    const retryConfirm = destination.page.waitForEvent('dialog');
+    await destination.page.locator('#importFile').setInputFiles(backupPath);
+    await (await retryConfirm).accept();
+    await destination.page.locator('#savedList').getByText('Imported lesson after retry').waitFor();
+    const afterRetry = await destination.page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
+    assert.equal(afterRetry.length, 2, 'a later retry should merge both plans');
+    assert.ok(afterRetry.some(plan => plan.title === 'Existing destination lesson'));
+    assert.ok(afterRetry.some(plan => plan.title === 'Imported lesson after retry'));
+  } finally {
+    await source.context.close();
+    await destination.context.close();
+    if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
+  }
+});
+
 test('recognizes multiple intentionally not-assessed objective lines', async () => {
   const { context, page } = await newPlannerPage();
   try {
