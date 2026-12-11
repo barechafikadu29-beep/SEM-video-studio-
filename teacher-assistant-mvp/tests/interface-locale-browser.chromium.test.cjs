@@ -27,6 +27,7 @@ async function loadModules(page) {
     const url = baseUrl + '/' + path.basename(script);
     const response = await page.request.get(url);
     assert.equal(response.headers()['content-type']?.split(';')[0], 'text/javascript', 'shared module must be served with a JavaScript MIME type');
+    assert.equal(response.headers()['x-content-type-options'], 'nosniff', 'shared module response must prevent MIME sniffing');
     await page.addScriptTag({ url });
   }
 }
