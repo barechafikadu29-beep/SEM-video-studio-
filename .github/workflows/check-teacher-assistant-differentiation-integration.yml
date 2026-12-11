@@ -7,11 +7,13 @@ on:
       - sem-planner-storage-read-failure
       - sem-planner-objective-link-regression
       - sem-teacher-assistant-playwright-objective-roundtrip
+      - sem-teacher-validation-error-codes-implementation
   push:
     branches:
       - sem-differentiation-plan-integration
       - sem-planner-objective-link-regression
       - sem-teacher-assistant-playwright-objective-roundtrip
+      - sem-teacher-validation-error-codes-implementation
 
 permissions:
   contents: read
@@ -30,3 +32,5 @@ jobs:
         run: node --test teacher-assistant-mvp/tests/differentiation-browser-regression.test.cjs
       - name: Test differentiation validator
         run: node --test teacher-assistant-mvp/tests/differentiation-validator.test.cjs
+      - name: Test stable validation error contract
+        run: node --test teacher-assistant-mvp/tests/validation-error.test.cjs teacher-assistant-mvp/tests/validation-error-integration.test.cjs teacher-assistant-mvp/tests/validation-error-classifier.test.cjs

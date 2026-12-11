@@ -6,11 +6,13 @@ on:
       - sem-differentiation-plan-integration
       - sem-planner-objective-link-regression
       - sem-teacher-assistant-playwright-objective-roundtrip
+      - sem-teacher-validation-error-codes-implementation
   push:
     branches:
       - sem-planner-objective-link-regression
       - sem-teacher-assistant-playwright-objective-roundtrip
       - sem-import-storage-write-failure-browser
+      - sem-teacher-validation-error-codes-implementation
 
 permissions:
   contents: read
