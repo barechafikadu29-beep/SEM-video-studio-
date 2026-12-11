@@ -1193,3 +1193,51 @@ test('canceling a valid backup import leaves saved plans and storage unchanged',
     await context.close();
   }
 });
+
+
+test('rejects duplicate IDs inside a backup batch before changing existing lessons', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Existing lesson survives duplicate-ID backup');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    const batch = [
+      {
+        id: 'synthetic-duplicate-import-id',
+        title: 'First record with duplicate ID',
+        objectives: 'Explain one synthetic concept.',
+        duration: '40',
+        language: 'English',
+        status: 'Draft'
+      },
+      {
+        id: 'synthetic-duplicate-import-id',
+        title: 'Second record repeats duplicate ID',
+        objectives: 'Explain another synthetic concept.',
+        duration: '40',
+        language: 'English',
+        status: 'Draft'
+      }
+    ];
+
+    const dialogPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'duplicate-id-synthetic-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(batch))
+    });
+    const dialog = await dialogPromise;
+    assert.equal(dialog.type(), 'alert');
+    assert.equal(dialog.message(),
+      'Could not import this backup. Check that it is a valid SEM lesson-plan backup. Your existing saved plans were not changed.');
+    assert.doesNotMatch(dialog.message(), /synthetic-duplicate-import-id|First record|Second record/);
+    await dialog.accept();
+
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'duplicate IDs must reject the complete batch without a partial storage write');
+    const visible = await page.locator('#savedList').innerText();
+    assert.match(visible, /Existing lesson survives duplicate-ID backup/);
+    assert.doesNotMatch(visible, /First record with duplicate ID|Second record repeats duplicate ID/);
+  } finally {
+    await context.close();
+  }
+});
