@@ -549,6 +549,27 @@ test('shows safe teacher-facing validation text in the accessible form alert', a
     await page.locator('#objectives').fill('A synthetic objective for validation.');
     await page.locator('#alignmentObjectives').fill('Explain the concept.');
     await page.locator('#alignmentNotAssessed').fill('1 | First reason\n1 | Second reason');
+    const runtime = await page.evaluate(() => {
+      const synthetic = SemValidationErrors.createValidationError(
+        'private diagnostic', 'SEM_VALIDATION_DUPLICATE_REFERENCE', { kind: 'objective' }
+      );
+      let formError;
+      try { alignmentFromForm(); }
+      catch (error) {
+        formError = { code: error.code, params: error.params, message: error.message };
+      }
+      return {
+        resolverLoaded: typeof SemValidationMessages,
+        validationErrorsLoaded: typeof SemValidationErrors,
+        syntheticMessage: SemValidationMessages.resolveValidationMessage(synthetic),
+        formError
+      };
+    });
+    assert.equal(runtime.resolverLoaded, 'object');
+    assert.equal(runtime.validationErrorsLoaded, 'object');
+    assert.equal(runtime.syntheticMessage, 'Remove the duplicate objective.');
+    assert.equal(runtime.formError.code, 'SEM_VALIDATION_DUPLICATE_REFERENCE');
+    assert.deepEqual(runtime.formError.params, { path: 'notAssessed', kind: 'objective' });
     await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
 
     await page.waitForFunction(() => {
