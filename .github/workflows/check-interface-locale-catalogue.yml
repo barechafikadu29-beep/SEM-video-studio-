@@ -1,0 +1,24 @@
+name: Check SEM interface locale catalogue quality
+on:
+  pull_request:
+    branches:
+      - sem-interface-locale-shared-integration
+  push:
+    branches:
+      - sem-interface-locale-catalogue-quality-gate
+permissions:
+  contents: read
+jobs:
+  catalogue-quality:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check validator syntax
+        run: |
+          node --check teacher-assistant-mvp/interface-locale-catalogue-validator.cjs
+          node --check teacher-assistant-mvp/tests/interface-locale-catalogue-validator.test.cjs
+      - name: Run catalogue structure and placeholder tests
+        run: node --test teacher-assistant-mvp/tests/interface-locale-catalogue-validator.test.cjs
