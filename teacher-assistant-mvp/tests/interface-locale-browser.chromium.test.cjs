@@ -97,3 +97,60 @@ test('Chromium storage failures and invalid writes never touch lesson-plan stora
     assert.ok(outcome.calls.every(call => call[1] === outcome.key));
   } finally { await context.close(); }
 });
+
+test('locale modules add no focus stops and preserve the Teacher Assistant keyboard order', async () => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await page.goto(baseUrl + '/index.html');
+    const before = await page.locator('button:visible, input:visible, select:visible, textarea:visible, a[href]:visible, [tabindex]:not([tabindex="-1"]):visible').evaluateAll(nodes =>
+      nodes.filter(node => !node.disabled).map(node => ({
+        tag: node.tagName,
+        id: node.id,
+        text: (node.innerText || node.getAttribute('aria-label') || '').trim()
+      }))
+    );
+    await loadModules(page);
+    const apiState = await page.evaluate(() => {
+      const api = window.SEMInterfaceLocale;
+      const writeSucceeded = api.writePreference(localStorage, 'am');
+      return {
+        writeSucceeded,
+        preference: api.readPreference(localStorage).locale,
+        workingLanguage: document.querySelector('#language').value,
+        visibleLocaleControls: [...document.querySelectorAll('select,button,input')].filter(node =>
+          node.getClientRects().length && /interface language|display language/i.test(
+            (node.labels?.[0]?.textContent || '') + ' ' + (node.getAttribute('aria-label') || '')
+          )
+        ).length
+      };
+    });
+    const after = await page.locator('button:visible, input:visible, select:visible, textarea:visible, a[href]:visible, [tabindex]:not([tabindex="-1"]):visible').evaluateAll(nodes =>
+      nodes.filter(node => !node.disabled).map(node => ({
+        tag: node.tagName,
+        id: node.id,
+        text: (node.innerText || node.getAttribute('aria-label') || '').trim()
+      }))
+    );
+    assert.deepEqual(after, before, 'loading locale infrastructure must not add or reorder keyboard stops');
+    assert.deepEqual(apiState, {
+      writeSucceeded: true,
+      preference: 'am',
+      workingLanguage: 'English',
+      visibleLocaleControls: 0
+    });
+    await page.locator('#title').focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'language');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'curriculum');
+    await page.locator('#title').fill('Keyboard-safe locale infrastructure');
+    await page.locator('#objectives').fill('Explain a concept in their own words.');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await page.locator('#savedList button[data-action="open"]').first().waitFor();
+    assert.match(await page.locator('#savedList').innerText(), /Keyboard-safe locale infrastructure/);
+  } finally {
+    await context.close();
+  }
+});
