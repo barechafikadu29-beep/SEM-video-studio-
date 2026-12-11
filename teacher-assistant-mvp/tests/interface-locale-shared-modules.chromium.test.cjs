@@ -33,8 +33,44 @@ test('shared browser modules persist interface locale without changing lesson la
   assert.deepEqual(after,{preference:{locale:'om',storageAvailable:true,usedFallback:false},lessonLanguage:'English',lessonData:lesson});
  }finally{await context.close();}
 });
-test('browser facade loads after its two shared dependencies',async()=>{
+test('browser facade exposes the shared APIs after dependencies load',async()=>{
  const page=await browser.newPage();try{await page.goto(baseUrl+'/tests/fixtures/interface-locale-shared-modules.html');
  const loaded=await page.evaluate(()=>[typeof SEMInterfaceLocaleResolver,typeof SEMInterfaceLocalePreference,typeof SEMInterfaceLocale]);
  assert.deepEqual(loaded,['object','object','object']);}finally{await page.close();}
+});
+test('storage failures fall back safely and never access the lesson-plan key', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(baseUrl + '/tests/fixtures/interface-locale-shared-modules.html');
+    const outcome = await page.evaluate(() => {
+      const calls = [];
+      const failingStorage = {
+        getItem(key) {
+          calls.push(['get', key]);
+          throw new DOMException('blocked', 'SecurityError');
+        },
+        setItem(key, value) {
+          calls.push(['set', key, value]);
+          throw new DOMException('quota', 'QuotaExceededError');
+        }
+      };
+      const api = window.SEMInterfaceLocale;
+      const read = api.readPreference(failingStorage);
+      const write = api.writePreference(failingStorage, 'ti');
+      const invalidWrite = api.writePreference({
+        setItem(key, value) { calls.push(['invalid-set', key, value]); }
+      }, 'fr');
+      return { read, write, invalidWrite, calls, preferenceKey: api.PREFERENCE_KEY };
+    });
+    assert.deepEqual(outcome.read, { locale: 'en', storageAvailable: false, usedFallback: true });
+    assert.equal(outcome.write, false);
+    assert.equal(outcome.invalidWrite, false);
+    assert.deepEqual(outcome.calls, [
+      ['get', 'sem_interface_locale_v1'],
+      ['set', 'sem_interface_locale_v1', 'ti']
+    ]);
+    assert.equal(outcome.calls.every(call => call[1] === outcome.preferenceKey), true);
+  } finally {
+    await page.close();
+  }
 });
