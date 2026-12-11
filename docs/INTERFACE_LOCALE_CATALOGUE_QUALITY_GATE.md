@@ -39,3 +39,9 @@ node --test teacher-assistant-mvp/tests/interface-locale-catalogue-validator.tes
 5. Record reviewer sign-off separately from automated test results.
 
 No locale selector, production page, lesson data, storage key, Supabase resource or deployment is changed by this quality gate.
+
+## Browser loading integration gate
+
+The stacked Teacher Assistant browser suite loads the shared locale scripts through the local HTTP server, not by injecting local file contents. It verifies that `.cjs` and `.js` resources are served with a JavaScript MIME type and that the server sends `X-Content-Type-Options: nosniff`. This catches browser delivery/configuration errors that Node-only tests or Playwright's direct file injection would miss.
+
+The parent integration branch now includes this HTTP-boundary test. The catalogue-gate PR must run its full integration workflow against that updated parent before the stacked change is considered fully validated.
