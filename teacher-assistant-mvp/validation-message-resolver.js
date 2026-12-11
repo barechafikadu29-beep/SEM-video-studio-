@@ -35,15 +35,24 @@ function isPlainObject(value) {
   return prototype === Object.prototype || prototype === null;
 }
 
+function ownDataValue(value, key) {
+  if (!value || typeof value !== 'object') return undefined;
+  const descriptor = Object.getOwnPropertyDescriptor(value, key);
+  return descriptor && Object.prototype.hasOwnProperty.call(descriptor, 'value')
+    ? descriptor.value
+    : undefined;
+}
+
 function safeParameters(value) {
   if (!isPlainObject(value)) return {};
   const result = {};
   for (const key of ['limit', 'min', 'kind']) {
-    const item = value[key];
+    const item = ownDataValue(value, key);
     if ((key === 'limit' || key === 'min')
       && Number.isSafeInteger(item) && item >= 0 && item <= 1000000) {
       result[key] = item;
-    } else if (key === 'kind' && Object.prototype.hasOwnProperty.call(SAFE_KINDS, item)) {
+    } else if (key === 'kind' && typeof item === 'string'
+      && Object.prototype.hasOwnProperty.call(SAFE_KINDS, item)) {
       result[key] = SAFE_KINDS[item];
     }
   }
@@ -66,22 +75,25 @@ function renderTemplate(template, code, params) {
 }
 
 function resolveValidationMessage(error, options = {}) {
-  const code = error && typeof error.code === 'string' && /^SEM_[A-Z0-9_]+$/.test(error.code)
-    ? error.code
+  const rawCode = ownDataValue(error, 'code');
+  const code = typeof rawCode === 'string' && /^SEM_[A-Z0-9_]+$/.test(rawCode)
+    ? rawCode
     : 'SEM_VALIDATION_INVALID_INPUT';
   const englishTemplate = Object.prototype.hasOwnProperty.call(ENGLISH_MESSAGES, code)
     ? ENGLISH_MESSAGES[code]
     : GENERIC_MESSAGE;
-  const params = safeParameters(error && error.params);
-  const locale = typeof options.locale === 'string' && /^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/.test(options.locale)
-    ? options.locale
+  const params = safeParameters(ownDataValue(error, 'params'));
+  const rawLocale = ownDataValue(options, 'locale');
+  const locale = typeof rawLocale === 'string' && /^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/.test(rawLocale)
+    ? rawLocale
     : 'en';
-  const catalogues = isPlainObject(options.catalogues) ? options.catalogues : {};
-  const localeCatalogue = locale === 'en' ? null : catalogues[locale];
-  const candidate = isPlainObject(localeCatalogue)
-    && Object.prototype.hasOwnProperty.call(localeCatalogue, code)
-    ? renderTemplate(localeCatalogue[code], code, params)
-    : null;
+  const rawCatalogues = ownDataValue(options, 'catalogues');
+  const catalogues = isPlainObject(rawCatalogues) ? rawCatalogues : {};
+  const localeCatalogue = locale === 'en' ? null : ownDataValue(catalogues, locale);
+  const translatedTemplate = isPlainObject(localeCatalogue)
+    ? ownDataValue(localeCatalogue, code)
+    : undefined;
+  const candidate = renderTemplate(translatedTemplate, code, params);
   return candidate || renderTemplate(englishTemplate, code, params) || GENERIC_MESSAGE;
 }
 
