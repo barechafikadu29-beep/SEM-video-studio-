@@ -1,0 +1,31 @@
+name: Check SEM shared interface locale modules in Chromium
+on:
+  pull_request:
+    branches:
+      - sem-interface-locale-browser-facade
+      - sem-interface-locale-chromium-shared-modules
+  push:
+    branches:
+      - sem-interface-locale-chromium-shared-modules
+permissions:
+  contents: read
+jobs:
+  chromium-locale:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned Playwright
+        run: |
+          npm install --no-save --no-package-lock playwright@1.52.0
+          npx playwright install --with-deps chromium
+      - name: Check locale module syntax
+        run: |
+          node --check teacher-assistant-mvp/interface-locale-resolver.cjs
+          node --check teacher-assistant-mvp/interface-locale-preference.cjs
+          node --check teacher-assistant-mvp/interface-locale-browser.js
+          node --check teacher-assistant-mvp/tests/interface-locale-shared-modules.chromium.test.cjs
+      - name: Run Chromium shared-module regressions
+        run: node --test teacher-assistant-mvp/tests/interface-locale-shared-modules.chromium.test.cjs
