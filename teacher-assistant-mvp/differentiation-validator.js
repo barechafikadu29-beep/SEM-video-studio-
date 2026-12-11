@@ -8,27 +8,8 @@
   const validationErrors = typeof module !== 'undefined' && module.exports
     ? require('./validation-error')
     : (typeof globalThis !== 'undefined' ? globalThis.SemValidationErrors : null);
-  function validationFailure(message) {
-    const patterns = [
-      [/^(.+) is required\.$/, 'SEM_VALIDATION_REQUIRED_FIELD', (m) => ({ path: m[1] })],
-      [/^(.+) must be (text|an array|a plain object)\.$/, 'SEM_VALIDATION_INVALID_TYPE', (m) => ({ path: m[1], expected: m[2] })],
-      [/^(.+) exceeds (\d+) characters\.$/, 'SEM_VALIDATION_TEXT_LIMIT', (m) => ({ path: m[1], limit: Number(m[2]) })],
-      [/^(.+) exceeds the limit of (\d+)\.$/, 'SEM_VALIDATION_COLLECTION_LIMIT', (m) => ({ path: m[1], limit: Number(m[2]) })],
-      [/^(.+) contains unsupported field: (.+)$/, 'SEM_VALIDATION_UNSUPPORTED_FIELD', (m) => ({ path: m[1] })],
-      [/^Unsupported (.+) version\.$/, 'SEM_VALIDATION_UNSUPPORTED_VERSION', (m) => ({ path: m[1] + '.version' })],
-      [/^(.+) references unknown objective:/, 'SEM_VALIDATION_UNKNOWN_OBJECTIVE_REFERENCE', (m) => ({ path: m[1] })],
-      [/^(.+) contains duplicate (ID|objective link|objective):/, 'SEM_VALIDATION_DUPLICATE_REFERENCE', (m) => ({ path: m[1], kind: m[2] })],
-      [/^(.+) conflicts with linked assessment evidence/, 'SEM_VALIDATION_CONFLICTING_EVIDENCE', (m) => ({ path: m[1] })]
-    ];
-    for (const [pattern, code, params] of patterns) {
-      const match = message.match(pattern);
-      if (match) return { code, params: params(match) };
-    }
-    return { code: 'SEM_VALIDATION_INVALID_INPUT', params: {} };
-  }
-
-  const LIMITS = Object.freeze({ variants: 12, objectivesPerVariant: 50, id: 128, text: 500 });
-  function fail(message) { const failure = validationFailure(message); if (validationErrors) throw validationErrors.createValidationError(message, failure.code, failure.params); throw new TypeError(message); }
+    const LIMITS = Object.freeze({ variants: 12, objectivesPerVariant: 50, id: 128, text: 500 });
+  function fail(message) { if (validationErrors) throw validationErrors.createValidationErrorFromMessage(message); throw new TypeError(message); }
   function plainObject(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
     const proto = Object.getPrototypeOf(value);
