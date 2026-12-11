@@ -74,6 +74,58 @@ test.after(async () => {
   if (server) await new Promise(resolve => server.close(resolve));
 });
 
+test('pauses edits safely when browser storage cannot be read and preserves data after access recovers', async () => {
+  const context = await browser.newContext({ acceptDownloads: true });
+  const original = JSON.stringify([{
+    id: 'synthetic-existing-plan',
+    title: 'Existing synthetic lesson',
+    objectives: 'A synthetic objective.',
+    duration: '40',
+    language: 'English',
+    status: 'Draft'
+  }]);
+  try {
+    await context.addInitScript(({ key, value }) => {
+      const getItem = Storage.prototype.getItem;
+      const setItem = Storage.prototype.setItem;
+      setItem.call(localStorage, key, value);
+      window.__restoreStorageRead = () => { Storage.prototype.getItem = getItem; };
+      Storage.prototype.getItem = function (name) {
+        if (name === key) throw new DOMException('Synthetic private storage failure', 'SecurityError');
+        return getItem.call(this, name);
+      };
+    }, { key: KEY, value: original });
+
+    const page = await context.newPage();
+    await page.goto(baseUrl + '/index.html');
+    const notice = page.locator('#storageRecoveryNotice');
+    await notice.waitFor({ state: 'visible' });
+    const message = await notice.innerText();
+    assert.match(message, /Browser storage could not be read/i);
+    assert.match(message, /saving, importing and deleting are paused/i);
+    assert.doesNotMatch(message, /SecurityError|Synthetic private storage failure/);
+    assert.equal(await page.locator('#importBackupButton').isDisabled(), true);
+    assert.equal(await page.locator('#exportBackupButton').isDisabled(), true);
+    assert.equal(await page.locator('#savedList').innerText(), 'Your saved plans will appear here.');
+
+    await page.locator('#title').fill('Must not overwrite unreadable storage');
+    await page.locator('#objectives').fill('Synthetic objective.');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+    assert.match(await notice.innerText(), /saving, importing and deleting are paused/i);
+    assert.equal(await page.locator('#savedList').innerText(), 'Your saved plans will appear here.');
+
+    await page.evaluate(() => window.__restoreStorageRead());
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), original,
+      'failed read and blocked save must preserve the exact original stored value');
+    await page.reload();
+    assert.match(await page.locator('#savedList').innerText(), /Existing synthetic lesson/,
+      'the original plan should reappear after storage access is restored');
+    assert.equal(await page.locator('#storageRecoveryNotice').isVisible(), false);
+  } finally {
+    await context.close();
+  }
+});
+
 test('shows a safe startup recovery message and preserves malformed saved data for export', async () => {
   const context = await browser.newContext({ acceptDownloads: true });
   let backupPath;
