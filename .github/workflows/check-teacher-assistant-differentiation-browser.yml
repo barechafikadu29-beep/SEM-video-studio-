@@ -50,6 +50,7 @@ on:
       - sem-backup-export-failure-recovery
       - sem-unsaved-lesson-form-recovery
       - sem-unsaved-draft-corruption-recovery-tests
+      - sem-unsaved-draft-tab-isolation
 
 permissions:
   contents: read
