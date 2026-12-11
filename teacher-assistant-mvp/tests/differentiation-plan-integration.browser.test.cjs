@@ -78,6 +78,7 @@ test('pauses planner writes when browser storage cannot be read, then recovers a
   const context = await browser.newContext();
   try {
     await context.addInitScript(key => {
+      if (sessionStorage.getItem('__semStorageReadFailureRestored') === '1') return;
       const originalGet = Storage.prototype.getItem;
       const originalSet = Storage.prototype.setItem;
       window.__restoreStorageAccess = () => {
@@ -114,7 +115,10 @@ test('pauses planner writes when browser storage cannot be read, then recovers a
     assert.equal(await page.evaluate(() => window.__blockedStorageWrites), 0,
       'the planner must not attempt a write while saved data cannot be read');
 
-    await page.evaluate(() => window.__restoreStorageAccess());
+    await page.evaluate(() => {
+      window.__restoreStorageAccess();
+      sessionStorage.setItem('__semStorageReadFailureRestored', '1');
+    });
     await page.reload();
     await notice.waitFor({ state: 'hidden' });
     await createPlan(page, 'Storage access recovered safely');
