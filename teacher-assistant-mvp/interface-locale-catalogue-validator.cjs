@@ -9,7 +9,7 @@ function isRecord(value) {
 }
 
 function placeholders(value) {
-  return [...value.matchAll(/\\{([A-Za-z][A-Za-z0-9_]*)\\}/g)].map(match => match[1]).sort();
+  return [...value.matchAll(/\{([A-Za-z][A-Za-z0-9_]*)\}/g)].map(match => match[1]).sort();
 }
 
 function sameList(left, right) {
