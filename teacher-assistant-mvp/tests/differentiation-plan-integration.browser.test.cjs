@@ -426,6 +426,34 @@ test('recovers saved plans after a temporary storage read failure and reload', a
   }
 });
 
+test('prevents saving when a removed objective is still referenced by an activity', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Prevent orphaned objective links lesson');
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    await page.locator('#alignmentActivities').fill('Group discussion | 1');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const beforeRemoval = await page.evaluate(key => localStorage.getItem(key), KEY);
+    await page.locator('#alignmentObjectives').fill('');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const error = page.locator('#alignmentError');
+    await error.waitFor({ state: 'visible' });
+    assert.match(await error.innerText(), /objective reference 1 is not in the objective list/i);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), beforeRemoval,
+      'a failed save must preserve the exact previously saved lesson data');
+    assert.equal(await page.locator('#alignmentObjectives').inputValue(), '',
+      'the teacher must retain the edited objective field to correct the reference');
+    assert.equal(await page.locator('#alignmentActivities').inputValue(), 'Group discussion | 1',
+      'the teacher must retain the activity that still needs a valid objective link');
+    assert.match(await page.locator('#savedList').innerText(), /Prevent orphaned objective links lesson/,
+      'the previously saved lesson must remain available');
+  } finally {
+    await context.close();
+  }
+});
+
 test('keeps objective links attached to the same objectives when teachers reorder the objective list', async () => {
   const { context, page } = await newPlannerPage();
   try {
