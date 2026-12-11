@@ -426,6 +426,74 @@ test('recovers saved plans after a temporary storage read failure and reload', a
   }
 });
 
+test('keeps objective links attached to the same objectives when teachers reorder the objective list', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Objective reorder integrity lesson');
+    await page.locator('#savedList button[data-action="open"]').first().click();
+
+    const objectiveA = 'Compare two fractions using visual models.';
+    const objectiveB = 'Explain why equivalent fractions have equal value.';
+    await page.locator('#alignmentObjectives').fill(objectiveA + '\n' + objectiveB);
+    await page.locator('#alignmentActivities').fill(
+      'Use visual models | 1\nExplain comparison | 2'
+    );
+    await page.locator('#alignmentAssessments').fill(
+      'Model explanation | Exit ticket | 1\nPeer reasoning | Observation | 2'
+    );
+    await page.locator('#differentiationVariants').fill(
+      'Additional guidance | Use worked examples | 1 | Offer prompts\n' +
+      'Extension | Create a new problem | 2 | Invite independent reasoning'
+    );
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const initial = await page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    const idA = initial.objectiveAlignment.objectives.find(item => item.text === objectiveA).id;
+    const idB = initial.objectiveAlignment.objectives.find(item => item.text === objectiveB).id;
+    assert.deepEqual(initial.objectiveAlignment.activities.map(item => item.objectiveIds[0]), [idA, idB]);
+    assert.deepEqual(initial.objectiveAlignment.assessments.map(item => item.objectiveIds[0]), [idA, idB]);
+    assert.deepEqual(initial.differentiation.variants.map(item => item.objectiveIds[0]), [idA, idB]);
+
+    await page.reload();
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    await page.locator('#alignmentObjectives').fill(objectiveB + '\n' + objectiveA);
+    await page.locator('#alignmentActivities').fill(
+      'Use visual models | 2\nExplain comparison | 1'
+    );
+    await page.locator('#alignmentAssessments').fill(
+      'Model explanation | Exit ticket | 2\nPeer reasoning | Observation | 1'
+    );
+    await page.locator('#differentiationVariants').fill(
+      'Additional guidance | Use worked examples | 2 | Offer prompts\n' +
+      'Extension | Create a new problem | 1 | Invite independent reasoning'
+    );
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const reordered = await page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    assert.equal(reordered.objectiveAlignment.objectives.find(item => item.text === objectiveA).id, idA,
+      'reordering must not regenerate the original objective A ID');
+    assert.equal(reordered.objectiveAlignment.objectives.find(item => item.text === objectiveB).id, idB,
+      'reordering must not regenerate the original objective B ID');
+    assert.deepEqual(reordered.objectiveAlignment.activities.map(item => item.objectiveIds[0]), [idA, idB],
+      'activity links must still refer to the same objective text after reorder');
+    assert.deepEqual(reordered.objectiveAlignment.assessments.map(item => item.objectiveIds[0]), [idA, idB],
+      'assessment links must still refer to the same objective text after reorder');
+    assert.deepEqual(reordered.differentiation.variants.map(item => item.objectiveIds[0]), [idA, idB],
+      'differentiation links must still refer to the same objective text after reorder');
+
+    await page.reload();
+    await page.locator('#savedList button[data-action="open"]').first().click();
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+    const afterReload = await page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], KEY);
+    assert.deepEqual(afterReload.objectiveAlignment.objectives.map(item => item.id), [idB, idA]);
+    assert.deepEqual(afterReload.objectiveAlignment.activities.map(item => item.objectiveIds[0]), [idA, idB]);
+    assert.deepEqual(afterReload.objectiveAlignment.assessments.map(item => item.objectiveIds[0]), [idA, idB]);
+    assert.deepEqual(afterReload.differentiation.variants.map(item => item.objectiveIds[0]), [idA, idB]);
+  } finally {
+    await context.close();
+  }
+});
+
 test('preserves exact linked objective IDs after browser reload and re-save', async () => {
   const { context, page } = await newPlannerPage();
   try {
