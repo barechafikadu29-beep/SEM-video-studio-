@@ -1249,10 +1249,16 @@ test('rejects an oversized backup before parsing or changing saved lessons', asy
     await createPlan(page, 'Existing lesson survives oversized backup');
     const before = await page.evaluate(key => localStorage.getItem(key), KEY);
     const dialogPromise = page.waitForEvent('dialog');
-    await page.locator('#importFile').setInputFiles({
-      name: 'oversized-synthetic-backup.json',
-      mimeType: 'application/json',
-      buffer: Buffer.alloc(5 * 1024 * 1024 + 1, 0x20)
+    await page.locator('#importFile').evaluate(input => {
+      const oversized = new File(
+        [new Uint8Array(5 * 1024 * 1024 + 1).fill(0x20)],
+        'oversized-synthetic-backup.json',
+        { type: 'application/json' }
+      );
+      const transfer = new DataTransfer();
+      transfer.items.add(oversized);
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
     });
     const dialog = await dialogPromise;
     assert.equal(dialog.type(), 'alert');
