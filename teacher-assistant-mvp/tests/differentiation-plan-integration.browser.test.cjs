@@ -736,3 +736,46 @@ test('discards a temporary edit whose saved lesson no longer exists', async () =
     await context.close();
   }
 });
+
+
+test('keeps temporary unsaved lesson drafts isolated between browser tabs', async () => {
+  const { context, page: firstTab } = await newPlannerPage();
+  try {
+    await firstTab.locator('#title').fill('Private unsaved work in first tab');
+    await firstTab.locator('#objectives').fill('First-tab objective only.');
+    assert.ok(await firstTab.evaluate(() => sessionStorage.getItem('sem_teacher_unsaved_form_v1')),
+      'first tab should have its own temporary recovery snapshot');
+    assert.equal(await firstTab.evaluate(key => localStorage.getItem(key), KEY), null,
+      'temporary work must not be written to saved lesson storage');
+
+    const secondTab = await context.newPage();
+    await secondTab.goto(baseUrl + '/index.html');
+    assert.equal(await secondTab.locator('#title').inputValue(), '',
+      'a new tab must not display another tab’s unsaved title');
+    assert.equal(await secondTab.locator('#objectives').inputValue(), '',
+      'a new tab must not display another tab’s unsaved objectives');
+    assert.equal(await secondTab.evaluate(() => sessionStorage.getItem('sem_teacher_unsaved_form_v1')), null,
+      'a new tab must not inherit the first tab’s sessionStorage draft');
+
+    await secondTab.locator('#title').fill('Separate unsaved work in second tab');
+    await secondTab.locator('#objectives').fill('Second-tab objective only.');
+    assert.equal(await secondTab.evaluate(() => JSON.parse(sessionStorage.getItem('sem_teacher_unsaved_form_v1')).values.title),
+      'Separate unsaved work in second tab');
+
+    await firstTab.reload();
+    await firstTab.locator('#unsavedDraftRecoveryNotice').waitFor({ state: 'visible' });
+    assert.equal(await firstTab.locator('#title').inputValue(), 'Private unsaved work in first tab',
+      'first tab should recover only its own unsaved work');
+    assert.equal(await firstTab.locator('#objectives').inputValue(), 'First-tab objective only.');
+
+    await secondTab.reload();
+    await secondTab.locator('#unsavedDraftRecoveryNotice').waitFor({ state: 'visible' });
+    assert.equal(await secondTab.locator('#title').inputValue(), 'Separate unsaved work in second tab',
+      'second tab should recover only its own unsaved work');
+    assert.equal(await secondTab.locator('#objectives').inputValue(), 'Second-tab objective only.');
+    assert.equal(await firstTab.evaluate(key => localStorage.getItem(key), KEY), null,
+      'neither tab should autosave temporary work');
+  } finally {
+    await context.close();
+  }
+});
