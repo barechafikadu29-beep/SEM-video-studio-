@@ -61,4 +61,7 @@ test('rejects unsupported locales and malformed catalogue inputs', () => {
   assert.deepEqual(validateInterfaceLocaleCatalogue(completeCatalogue(), ['en', 'en']), {
     valid: false, errors: ['requiredLocales must be a non-empty array of unique lowercase language codes']
   });
+  assert.deepEqual(validateInterfaceLocaleCatalogue(completeCatalogue(), ['om', 'am', 'ti']), {
+    valid: false, errors: ['requiredLocales must include English (en) as the baseline locale']
+  });
 });
