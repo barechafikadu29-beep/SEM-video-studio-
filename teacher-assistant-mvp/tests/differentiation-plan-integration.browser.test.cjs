@@ -155,7 +155,9 @@ test('rejects invalid differentiation imports without changing existing saved pl
     });
     const dialog = await dialogPromise;
     assert.equal(dialog.type(), 'alert');
-    assert.match(dialog.message(), /Invalid differentiation/);
+    assert.equal(dialog.message(), 'Choose an objective that exists in this lesson plan.');
+    assert.doesNotMatch(dialog.message(), /Invalid differentiation|missing-objective-id|Invalid imported lesson/,
+      'import diagnostics must not expose internal validator details or imported content');
     await dialog.accept();
 
     const after = await page.evaluate(key => localStorage.getItem(key), KEY);
@@ -616,6 +618,32 @@ test('keeps legacy form-parser guidance for errors without stable validation cod
     });
     assert.match(await alert.innerText(), /Activity line 1 must be/);
     assert.doesNotMatch(await alert.innerText(), /Check the information and try again/);
+  } finally {
+    await context.close();
+  }
+});
+
+
+test('uses a safe generic message for malformed backup files and preserves existing plans', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Preserve this lesson after malformed import');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    const dialogPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'malformed-sem-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from('{ "privateLessonTitle": "Do not disclose" ')
+    });
+    const dialog = await dialogPromise;
+    assert.equal(dialog.type(), 'alert');
+    assert.equal(dialog.message(),
+      'Could not import this backup. Check that it is a valid SEM lesson-plan backup. Your existing saved plans were not changed.');
+    await dialog.accept();
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'malformed import must leave the exact existing storage value unchanged');
+    assert.match(await page.locator('#savedList').innerText(), /Preserve this lesson after malformed import/);
+    assert.doesNotMatch(await page.locator('#savedList').innerText(), /Do not disclose/);
   } finally {
     await context.close();
   }
