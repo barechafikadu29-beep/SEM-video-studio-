@@ -86,9 +86,11 @@ test('pauses edits safely when browser storage cannot be read and preserves data
   }]);
   try {
     await context.addInitScript(({ key, value }) => {
+      if (sessionStorage.getItem('__sem_storage_read_test_initialized') === '1') return;
       const getItem = Storage.prototype.getItem;
       const setItem = Storage.prototype.setItem;
       setItem.call(localStorage, key, value);
+      sessionStorage.setItem('__sem_storage_read_test_initialized', '1');
       window.__restoreStorageRead = () => { Storage.prototype.getItem = getItem; };
       Storage.prototype.getItem = function (name) {
         if (name === key) throw new DOMException('Synthetic private storage failure', 'SecurityError');
