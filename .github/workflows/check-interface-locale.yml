@@ -5,10 +5,12 @@ on:
       - sem-development
       - sem-interface-locale-resolver-foundation
       - sem-interface-locale-universal-resolver
+      - sem-interface-locale-universal-preference
   push:
     branches:
       - sem-interface-locale-resolver-foundation
       - sem-interface-locale-universal-resolver
+      - sem-interface-locale-universal-preference
 permissions:
   contents: read
 jobs:
@@ -19,7 +21,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check resolver syntax
-        run: node --check teacher-assistant-mvp/interface-locale-resolver.cjs
-      - name: Run locale resolver regressions
-        run: node --test teacher-assistant-mvp/tests/interface-locale-resolver.test.cjs
+      - name: Check locale module syntax
+        run: |
+          node --check teacher-assistant-mvp/interface-locale-resolver.cjs
+          node --check teacher-assistant-mvp/interface-locale-preference.cjs
+      - name: Run locale resolver and preference regressions
+        run: node --test teacher-assistant-mvp/tests/interface-locale-resolver.test.cjs teacher-assistant-mvp/tests/interface-locale-preference.test.cjs
