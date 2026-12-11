@@ -74,6 +74,60 @@ test.after(async () => {
   if (server) await new Promise(resolve => server.close(resolve));
 });
 
+test('pauses planner writes when browser storage cannot be read, then recovers after access returns', async () => {
+  const context = await browser.newContext();
+  try {
+    await context.addInitScript(key => {
+      if (sessionStorage.getItem('__semStorageReadFailureRestored') === '1') return;
+      const originalGet = Storage.prototype.getItem;
+      const originalSet = Storage.prototype.setItem;
+      window.__restoreStorageAccess = () => {
+        Storage.prototype.getItem = originalGet;
+        Storage.prototype.setItem = originalSet;
+      };
+      window.__blockedStorageWrites = 0;
+      Storage.prototype.getItem = function (name) {
+        if (name === key) throw new DOMException('Synthetic read denial', 'SecurityError');
+        return originalGet.call(this, name);
+      };
+      Storage.prototype.setItem = function (name, value) {
+        if (name === key) window.__blockedStorageWrites += 1;
+        return originalSet.call(this, name, value);
+      };
+    }, KEY);
+
+    const page = await context.newPage();
+    await page.goto(baseUrl + '/index.html');
+    const notice = page.locator('#storageRecoveryNotice');
+    await notice.waitFor({ state: 'visible' });
+    const message = await notice.innerText();
+    assert.match(message, /Browser storage could not be read/);
+    assert.match(message, /saving, importing and deleting are paused/i);
+    assert.doesNotMatch(message, /Synthetic read denial|private|student/i,
+      'raw storage exception details and private content must not leak into the recovery notice');
+    assert.equal(await page.locator('#importBackupButton').isDisabled(), true);
+    assert.equal(await page.locator('#exportBackupButton').isDisabled(), true,
+      'export must not claim to provide a recovery copy when storage could not be read');
+
+    await page.locator('#title').fill('Must not overwrite unreadable storage');
+    await page.locator('#objectives').fill('Synthetic objective.');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+    assert.equal(await page.evaluate(() => window.__blockedStorageWrites), 0,
+      'the planner must not attempt a write while saved data cannot be read');
+
+    await page.evaluate(() => {
+      window.__restoreStorageAccess();
+      sessionStorage.setItem('__semStorageReadFailureRestored', '1');
+    });
+    await page.reload();
+    await notice.waitFor({ state: 'hidden' });
+    await createPlan(page, 'Storage access recovered safely');
+    assert.match(await page.locator('#savedList').innerText(), /Storage access recovered safely/);
+  } finally {
+    await context.close();
+  }
+});
+
 test('shows a safe startup recovery message and preserves malformed saved data for export', async () => {
   const context = await browser.newContext({ acceptDownloads: true });
   let backupPath;

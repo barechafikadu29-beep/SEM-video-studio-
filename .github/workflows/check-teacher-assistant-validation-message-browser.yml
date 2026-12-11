@@ -9,6 +9,7 @@ on:
       - sem-teacher-mobile-layout-regression
       - sem-teacher-save-write-recovery
       - sem-teacher-startup-recovery-safe-errors
+      - sem-teacher-storage-read-failure-guard
   pull_request:
     branches:
       - sem-teacher-validation-message-resolver
