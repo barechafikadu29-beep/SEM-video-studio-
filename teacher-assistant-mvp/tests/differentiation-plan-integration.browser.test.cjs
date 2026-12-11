@@ -812,3 +812,41 @@ test('preserves existing plans when a valid backup import hits a storage write f
     await context.close();
   }
 });
+
+test('keeps the lesson planner usable without horizontal overflow on a narrow phone viewport', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.reload();
+
+    const layout = await page.evaluate(() => {
+      const main = document.querySelector('main');
+      const grid = document.querySelector('.layout');
+      const form = document.querySelector('#lessonForm');
+      const controls = [...document.querySelectorAll('#lessonForm input, #lessonForm select, #lessonForm textarea')];
+      return {
+        viewportWidth: document.documentElement.clientWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        mainWidth: main.getBoundingClientRect().width,
+        gridColumns: getComputedStyle(grid).gridTemplateColumns.trim().split(/\\s+/).length,
+        formWidth: form.getBoundingClientRect().width,
+        widestControl: Math.max(...controls.map(control => control.getBoundingClientRect().right)),
+        exportVisible: document.querySelector('#exportBackupButton').getBoundingClientRect().width > 0,
+        importVisible: document.querySelector('#importBackupButton').getBoundingClientRect().width > 0
+      };
+    });
+
+    assert.ok(layout.documentWidth <= layout.viewportWidth,
+      `the page must not scroll horizontally at 320px: ${JSON.stringify(layout)}`);
+    assert.equal(layout.gridColumns, 1,
+      'the lesson form and saved-plan panel should stack into one column on a phone');
+    assert.ok(layout.formWidth <= layout.mainWidth,
+      'the lesson form should fit inside the main content area');
+    assert.ok(layout.widestControl <= layout.viewportWidth,
+      'form controls should not extend beyond the phone viewport');
+    assert.equal(layout.exportVisible, true, 'backup export should remain available on a phone');
+    assert.equal(layout.importVisible, true, 'backup import should remain available on a phone');
+  } finally {
+    await context.close();
+  }
+});
