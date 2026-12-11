@@ -850,3 +850,52 @@ test('keeps the lesson planner usable without horizontal overflow on a narrow ph
     await context.close();
   }
 });
+
+test('preserves the existing plan and editable form after a save storage failure, then retries safely', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Existing lesson survives failed save');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+
+    await page.locator('#title').fill('Unsaved edit must remain available');
+    await page.locator('#objectives').fill('A revised synthetic objective.');
+
+    await page.evaluate(key => {
+      const original = Storage.prototype.setItem;
+      window.__restorePlannerStorageWrite = () => { Storage.prototype.setItem = original; };
+      window.__rejectPlannerWrite = true;
+      Storage.prototype.setItem = function (name, value) {
+        if (name === key && window.__rejectPlannerWrite) {
+          window.__rejectPlannerWrite = false;
+          throw new DOMException('Synthetic quota failure', 'QuotaExceededError');
+        }
+        return original.call(this, name, value);
+      };
+    }, KEY);
+
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const notice = page.locator('#storageWriteNotice');
+    await notice.waitFor({ state: 'visible' });
+    assert.equal(await notice.getAttribute('role'), 'alert');
+    assert.match(await notice.innerText(), /previously saved plans are unchanged/i);
+    assert.match(await page.locator('#title').inputValue(), /Unsaved edit must remain available/,
+      'the teacher’s unsaved form values must remain available for retry');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'failed save must preserve the exact prior storage value');
+    assert.match(await page.locator('#savedList').innerText(), /Existing lesson survives failed save/);
+    assert.doesNotMatch(await page.locator('#savedList').innerText(), /Unsaved edit must remain available/);
+
+    await page.evaluate(() => window.__restorePlannerStorageWrite());
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    assert.equal(await page.locator('#storageWriteNotice').isVisible(), false,
+      'successful retry should clear the storage error alert');
+    assert.match(await page.locator('#savedList').innerText(), /Unsaved edit must remain available/);
+    const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
+    assert.equal(saved[0].title, 'Unsaved edit must remain available');
+    assert.equal(saved[0].objectives, 'A revised synthetic objective.');
+  } finally {
+    await context.close();
+  }
+});
