@@ -6,6 +6,7 @@ on:
       - sem-interface-locale-resolver-foundation
       - sem-interface-locale-universal-resolver
       - sem-interface-locale-universal-preference
+      - sem-interface-locale-browser-facade
   push:
     branches:
       - sem-interface-locale-resolver-foundation
@@ -25,5 +26,6 @@ jobs:
         run: |
           node --check teacher-assistant-mvp/interface-locale-resolver.cjs
           node --check teacher-assistant-mvp/interface-locale-preference.cjs
+          node --check teacher-assistant-mvp/interface-locale-browser.js
       - name: Run locale resolver and preference regressions
-        run: node --test teacher-assistant-mvp/tests/interface-locale-resolver.test.cjs teacher-assistant-mvp/tests/interface-locale-preference.test.cjs
+        run: node --test teacher-assistant-mvp/tests/interface-locale-resolver.test.cjs teacher-assistant-mvp/tests/interface-locale-preference.test.cjs teacher-assistant-mvp/tests/interface-locale-browser.test.cjs
