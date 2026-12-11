@@ -13,6 +13,7 @@ on:
       - sem-teacher-objective-reorder-link-integrity
       - sem-teacher-prevent-orphaned-objective-links
       - sem-teacher-local-only-privacy-regression
+      - sem-teacher-atomic-batch-import-validation
   pull_request:
     branches:
       - sem-teacher-validation-message-resolver
