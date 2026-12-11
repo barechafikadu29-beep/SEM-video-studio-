@@ -540,3 +540,50 @@ test('backup import context preserves validator error codes and safe parameters'
     await context.close();
   }
 });
+
+
+test('shows safe teacher-facing validation text in the accessible form alert', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await page.locator('#title').fill('Duplicate objective diagnostic');
+    await page.locator('#objectives').fill('A synthetic objective for validation.');
+    await page.locator('#alignmentObjectives').fill('Explain the concept.');
+    await page.locator('#alignmentNotAssessed').fill('1 | First reason\n1 | Second reason');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    await page.waitForFunction(() => {
+      const node = document.getElementById('alignmentError');
+      return Boolean(node && node.textContent.trim());
+    });
+    const alert = page.locator('#alignmentError');
+    assert.equal(await alert.getAttribute('role'), 'alert');
+    assert.equal((await alert.innerText()).trim(), 'Remove the duplicate objective.');
+    assert.equal(await alert.locator('img, script, iframe').count(), 0,
+      'validation output must remain text, not interpreted markup');
+    assert.equal(await page.locator('#savedList').innerText().then(text => text.includes('Duplicate objective diagnostic')), false,
+      'a failed validation must not save the plan');
+  } finally {
+    await context.close();
+  }
+});
+
+test('keeps legacy form-parser guidance for errors without stable validation codes', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await page.locator('#title').fill('Parser guidance regression');
+    await page.locator('#objectives').fill('A synthetic objective.');
+    await page.locator('#alignmentObjectives').fill('Explain the concept.');
+    await page.locator('#alignmentActivities').fill('This line is intentionally malformed');
+    await page.getByRole('button', { name: 'Save lesson plan', exact: true }).click();
+
+    const alert = page.locator('#alignmentError');
+    await page.waitForFunction(() => {
+      const node = document.getElementById('alignmentError');
+      return Boolean(node && node.textContent.includes('Activity line 1 must be'));
+    });
+    assert.match(await alert.innerText(), /Activity line 1 must be/);
+    assert.doesNotMatch(await alert.innerText(), /Check the information and try again/);
+  } finally {
+    await context.close();
+  }
+});
