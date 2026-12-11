@@ -444,6 +444,57 @@ test('keeps planner controls labelled and supports keyboard-only plan creation',
 });
 
 
+
+test('supports keyboard activation of backup export and import controls', async () => {
+  const { context, page } = await newPlannerPage();
+  let backupPath;
+  try {
+    await createPlan(page, 'Keyboard backup controls lesson');
+
+    const exportButton = page.getByRole('button', { name: 'Export backup', exact: true });
+    await exportButton.focus();
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'exportBackupButton');
+    const downloadPromise = page.waitForEvent('download');
+    await page.keyboard.press('Enter');
+    const download = await downloadPromise;
+    backupPath = await download.path();
+    assert.ok(backupPath, 'keyboard activation should produce an export download');
+    const exported = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
+    assert.equal(exported[0].title, 'Keyboard backup controls lesson');
+
+    const importButton = page.getByRole('button', { name: 'Import backup', exact: true });
+    await importButton.focus();
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'importBackupButton');
+    const chooserPromise = page.waitForEvent('filechooser');
+    await page.keyboard.press('Enter');
+    const chooser = await chooserPromise;
+    await chooser.setFiles({
+      name: 'keyboard-import.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify([{
+        title: 'Keyboard imported lesson',
+        objectives: 'Describe a synthetic concept.',
+        duration: '40',
+        language: 'English',
+        status: 'Draft'
+      }]))
+    });
+
+    const confirmation = await page.waitForEvent('dialog');
+    assert.equal(confirmation.type(), 'confirm');
+    const successPromise = page.waitForEvent('dialog');
+    await confirmation.accept();
+    const success = await successPromise;
+    assert.equal(success.type(), 'alert');
+    assert.equal(success.message(), 'Backup merged successfully.');
+    await success.accept();
+    assert.match(await page.locator('#savedList').innerText(), /Keyboard imported lesson/);
+  } finally {
+    await context.close();
+    if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
+  }
+});
+
 test('exposes planner landmarks, heading hierarchy and announced status messages', async () => {
   const { context, page } = await newPlannerPage();
   try {
