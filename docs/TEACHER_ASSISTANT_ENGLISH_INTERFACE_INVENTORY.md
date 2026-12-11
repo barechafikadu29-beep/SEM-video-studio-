@@ -184,3 +184,53 @@ Record each review with reviewer role, locale, date, source commit, and decision
 | Afaan Oromoo (\`om\`) | Not translated | Pending | Pending | Not approved |
 | Amharic (\`am\`) | Not translated | Pending | Pending | Not approved |
 | Tigrigna (\`ti\`) | Not translated | Pending | Pending | Not approved |
+
+
+## H. Additional runtime validation and alignment messages
+
+These user-facing strings are emitted by the page script and were added after checking the full source lines, not just static HTML labels.
+
+| Suggested key | English source / pattern | Context / required parameters |
+|---|---|---|
+| \`timeAllocation.format.invalid\` | Use one activity per line in the format Activity: minutes (for example, Opening: 5). | Invalid activity time format. Preserve the colon separator and example meaning. |
+| \`timeAllocation.total.mismatch\` | Activity time totals {activityMinutes} minutes; lesson duration is {lessonMinutes} minutes. | \`{activityMinutes}\` and \`{lessonMinutes}\` are numeric values. |
+| \`alignment.objectives.required\` | Add learning objectives before linking activities or assessment evidence. | Shown when links are entered without objectives. |
+| \`alignment.activity.line.invalid\` | Activity line {lineNumber} needs a title and objective numbers. | \`{lineNumber}\` is one-based. |
+| \`alignment.activity.reference.invalid\` | Activity line {lineNumber} has an invalid objective reference. | \`{lineNumber}\` is one-based. |
+| \`alignment.assessment.line.invalid\` | Assessment line {lineNumber} needs a title, evidence type and objective numbers. | \`{lineNumber}\` is one-based. |
+| \`alignment.assessment.reference.invalid\` | Assessment line {lineNumber} has an invalid objective reference. | \`{lineNumber}\` is one-based. |
+| \`alignment.notAssessed.line.invalid\` | Not-assessed line {lineNumber} needs an objective number and a reason. | \`{lineNumber}\` is one-based. |
+| \`alignment.notAssessed.reference.invalid\` | Not-assessed line {lineNumber} has an invalid objective reference. | \`{lineNumber}\` is one-based. |
+| \`alignment.objective.conflict\` | Objective {objectiveNumber} cannot be both assessed and marked intentionally not assessed. | \`{objectiveNumber}\` is the displayed one-based objective number. |
+| \`alignment.objective.activityMissing\` | Objective {objectiveNumber} has no linked activity yet. | \`{objectiveNumber}\` is the displayed one-based objective number. |
+| \`alignment.objective.assessmentMissing\` | Objective {objectiveNumber} has no assessment evidence linked yet; add a reason if intentionally not assessed. | \`{objectiveNumber}\` is the displayed one-based objective number. |
+| \`alignment.summary.clear\` | No alignment gaps detected in the structured entries. Teacher review is still required. | Do not imply that automated checks replace teacher review. |
+| \`alignment.objective.unknown\` | Objective reference {objectiveNumber} is not in the objective list. | Thrown during form parsing. |
+| \`alignment.activity.format.invalid\` | Activity line {lineNumber} must be: Activity title \| objective numbers (for example: Group discussion \| 1,2). | Preserve pipe delimiter and example structure. |
+| \`alignment.assessment.format.invalid\` | Assessment line {lineNumber} must be: Evidence title \| evidence type \| objective numbers. | Preserve pipe delimiter and three-part structure. |
+| \`alignment.notAssessed.format.invalid\` | Not-assessed line {lineNumber} must be: objective number \| reason. | Preserve pipe delimiter and two-part structure. |
+| \`differentiation.variant.format.invalid\` | Differentiation line {lineNumber} must be: label \| activity \| objective numbers (optional) \| teacher note (optional). | Preserve optional columns and pipe delimiter. |
+| \`differentiation.reference.invalid\` | Differentiation line {lineNumber} has an invalid objective reference. | \`{lineNumber}\` is one-based. |
+
+### Backup import validation messages
+
+| Suggested key | English source / pattern | Context / required parameters |
+|---|---|---|
+| \`backup.import.invalidArray\` | Backup must contain an array of no more than 500 lesson plans. | File-level validation. |
+| \`backup.import.invalidPlan\` | Invalid lesson plan at item {itemNumber}. | \`{itemNumber}\` is one-based. |
+| \`backup.import.unsupportedFields\` | Unsupported fields in lesson plan {itemNumber}. | \`{itemNumber}\` is one-based; do not expose raw property names to users. |
+| \`backup.import.field.invalid\` | Invalid or oversized {fieldLabel} field in lesson plan {itemNumber}. | Prefer a friendly field label, not an internal property key. |
+| \`backup.import.requiredFields\` | Each imported plan needs a title and learning objectives. | Required title and objectives. |
+| \`backup.import.duration.invalid\` | Lesson duration must be between 1 and 600 minutes. | Numeric range is part of validation. |
+| \`backup.import.timeAllocation.invalid\` | Invalid activity time allocation in lesson plan {itemNumber}: {reason}. | \`{reason}\` comes from the time-allocation validation messages. |
+| \`backup.import.status.invalid\` | Invalid lesson-plan status. | Status must match one of the supported values. |
+| \`backup.import.id.invalid\` | Invalid lesson-plan ID. | Technical detail; map to a friendly recovery message. |
+| \`backup.import.duplicateIds\` | Duplicate lesson-plan IDs are not allowed. | Explain that duplicate records cannot be merged safely. |
+| \`backup.import.date.invalid\` | Invalid lesson-plan update date. | Technical detail; map to a friendly recovery message. |
+| \`backup.import.alignment.invalid\` | Invalid objective alignment in lesson plan {itemNumber}: {reason}. | \`{reason}\` is validator diagnostic output; map it before display. |
+| \`backup.import.differentiation.invalid\` | Invalid differentiation in lesson plan {itemNumber}: {reason}. | \`{reason}\` is validator diagnostic output; map it before display. |
+| \`backup.import.paused\` | Import is paused because existing saved data could not be validated. Export the original data before recovery. | Preserve data-protection warning. |
+| \`backup.import.fileTooLarge\` | Backup file exceeds the 5 MB limit. | File-size limit. |
+| \`backup.import.failed\` | Could not import backup. No saved plans were changed. | Fallback only; keep the data-preservation assurance accurate. |
+
+The source currently uses \`{lineNumber}\`, \`{objectiveNumber}\`, \`{itemNumber}\`, and other placeholders conceptually in this inventory; these are proposed catalogue parameters, not yet implemented runtime tokens. Keep their names and numeric meaning stable if adopted.
