@@ -12,6 +12,7 @@ on:
       - sem-interface-locale-resolver-foundation
       - sem-interface-locale-universal-resolver
       - sem-interface-locale-universal-preference
+      - sem-interface-locale-browser-facade
 permissions:
   contents: read
 jobs:
