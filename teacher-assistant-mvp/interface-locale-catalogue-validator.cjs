@@ -9,7 +9,7 @@ function isRecord(value) {
 }
 
 function placeholders(value) {
-  return [...value.matchAll(/\{([A-Za-z][A-Za-z0-9_]*)\}/g)].map(match => match[1]).sort();
+  return [...value.matchAll(/\\{([A-Za-z][A-Za-z0-9_]*)\\}/g)].map(match => match[1]).sort();
 }
 
 function sameList(left, right) {
@@ -29,6 +29,9 @@ function validateInterfaceLocaleCatalogue(catalogues, requiredLocales = DEFAULT_
       requiredLocales.some(locale => typeof locale !== 'string' || !/^[a-z]{2,3}$/.test(locale)) ||
       new Set(requiredLocales).size !== requiredLocales.length) {
     return { valid: false, errors: ['requiredLocales must be a non-empty array of unique lowercase language codes'] };
+  }
+  if (!requiredLocales.includes('en')) {
+    return { valid: false, errors: ['requiredLocales must include English (en) as the baseline locale'] };
   }
 
   const actualLocales = Object.keys(catalogues).sort();
