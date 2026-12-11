@@ -1,0 +1,24 @@
+name: Check Teacher Assistant validation message resolver
+
+on:
+  push:
+    branches:
+      - sem-teacher-validation-message-resolver
+  pull_request:
+    branches:
+      - sem-teacher-validation-error-codes-implementation
+      - sem-teacher-validation-message-resolver
+
+permissions:
+  contents: read
+
+jobs:
+  validation-message-resolver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test validation message resolver
+        run: node --test teacher-assistant-mvp/tests/validation-message-resolver.test.cjs
