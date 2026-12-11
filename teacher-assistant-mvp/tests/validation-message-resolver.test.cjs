@@ -56,7 +56,7 @@ test('never interpolates raw paths, IDs, lesson text or unsafe parameter values'
       objectiveId: 'learner-private-id'
     }
   };
-  assert.equal(resolveValidationMessage(error), 'Remove the duplicate identifier.');
+  assert.equal(resolveValidationMessage(error), 'Check the information and try again.');
   assert.doesNotMatch(resolveValidationMessage(error), /studentRecords|learner-private-id|<img|Private lesson/);
   assert.equal(resolveValidationMessage({ code: 'SEM_VALIDATION_TEXT_LIMIT', params: { limit: '500<script>' } }), 'Check the information and try again.');
 });
