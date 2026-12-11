@@ -468,6 +468,7 @@ test('supports keyboard activation of backup export and import controls', async 
     const chooserPromise = page.waitForEvent('filechooser');
     await page.keyboard.press('Enter');
     const chooser = await chooserPromise;
+    const confirmationPromise = page.waitForEvent('dialog');
     await chooser.setFiles({
       name: 'keyboard-import.json',
       mimeType: 'application/json',
@@ -480,7 +481,7 @@ test('supports keyboard activation of backup export and import controls', async 
       }]))
     });
 
-    const confirmation = await page.waitForEvent('dialog');
+    const confirmation = await confirmationPromise;
     assert.equal(confirmation.type(), 'confirm');
     const successPromise = page.waitForEvent('dialog');
     await confirmation.accept();
