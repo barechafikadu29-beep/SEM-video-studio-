@@ -17,12 +17,19 @@ function startStaticServer() {
     if (filePath !== root && !filePath.startsWith(root + path.sep)) return res.writeHead(403).end('Forbidden');
     fs.readFile(filePath, (error, data) => {
       if (error) return res.writeHead(404).end('Not found');
-      res.writeHead(200, { 'content-type': /\\.(cjs|js)$/.test(filePath) ? 'text/javascript; charset=utf-8' : 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      res.writeHead(200, { 'content-type': /\.(cjs|js)$/.test(filePath) ? 'text/javascript; charset=utf-8' : 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
       res.end(data);
     });
   });
 }
-async function loadModules(page) { for (const script of scripts) await page.addScriptTag({ path: script }); }
+async function loadModules(page) {
+  for (const script of scripts) {
+    const url = baseUrl + '/' + path.basename(script);
+    const response = await page.request.get(url);
+    assert.equal(response.headers()['content-type']?.split(';')[0], 'text/javascript', 'shared module must be served with a JavaScript MIME type');
+    await page.addScriptTag({ url });
+  }
+}
 async function newPage() {
   const context = await browser.newContext();
   const page = await context.newPage();
