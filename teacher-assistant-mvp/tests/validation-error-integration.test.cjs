@@ -42,7 +42,7 @@ test('differentiation validator emits stable error metadata for unsupported fiel
     }),
     error => error.code === 'SEM_VALIDATION_UNSUPPORTED_FIELD'
       && error.params.path === 'variants[0]'
-      && error.params.field === 'learnerIds'
+      && !Object.hasOwn(error.params, 'field')
       && !JSON.stringify(error.params).includes('child-1')
   );
 });
