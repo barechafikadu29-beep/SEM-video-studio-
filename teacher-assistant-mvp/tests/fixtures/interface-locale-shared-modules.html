@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SEM locale browser fixture</title></head><body>
+<label for="language">Working language</label>
+<select id="language"><option>English</option><option>Afaan Oromoo</option><option>Amharic</option><option>Tigrigna</option></select>
+<script src="/interface-locale-resolver.cjs"></script>
+<script src="/interface-locale-preference.cjs"></script>
+<script src="/interface-locale-browser.js"></script>
+<script>
+window.semTestResolver = SEMInterfaceLocale.createResolver({
+ en:{save:'Save',cancel:'Cancel'}, om:{save:"Olkaa'i"},
+ am:{save:'አስቀምጥ'}, ti:{save:'ኣቐምጥ'}
+},'en');
+</script></body></html>
