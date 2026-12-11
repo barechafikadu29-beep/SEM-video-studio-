@@ -33,4 +33,4 @@ jobs:
       - name: Test differentiation validator
         run: node --test teacher-assistant-mvp/tests/differentiation-validator.test.cjs
       - name: Test stable validation error contract
-        run: node --test teacher-assistant-mvp/tests/validation-error.test.cjs teacher-assistant-mvp/tests/validation-error-integration.test.cjs
+        run: node --test teacher-assistant-mvp/tests/validation-error.test.cjs teacher-assistant-mvp/tests/validation-error-integration.test.cjs teacher-assistant-mvp/tests/validation-error-classifier.test.cjs
