@@ -577,7 +577,7 @@ test('shows safe teacher-facing validation text in the accessible form alert', a
         formError
       };
     });
-    assert.equal(runtime.resolverLoaded, 'object', 'Resolver browser diagnostics: ' + JSON.stringify(runtime));
+    if (runtime.resolverLoaded !== 'object') { throw new Error('Resolver browser diagnostics: ' + JSON.stringify(runtime)); }
     assert.equal(runtime.validationErrorsLoaded, 'object');
     assert.equal(runtime.syntheticMessage, 'Remove the duplicate objective.');
     assert.equal(runtime.formError.code, 'SEM_VALIDATION_DUPLICATE_REFERENCE');
