@@ -211,6 +211,53 @@ test('exports and imports a differentiation backup without losing variant conten
   }
 });
 
+test('validates every record in a backup before importing any part of the batch', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Existing lesson remains after invalid batch');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    const batch = [
+      {
+        id: 'synthetic-valid-first-record',
+        title: 'Valid record must not be partially imported',
+        objectives: 'Explain a synthetic concept.',
+        duration: '40',
+        language: 'English',
+        status: 'Draft'
+      },
+      {
+        id: 'synthetic-invalid-second-record',
+        title: 'Invalid record at end of batch',
+        objectives: '',
+        duration: '40',
+        language: 'English',
+        status: 'Draft'
+      }
+    ];
+
+    const dialogPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'mixed-valid-invalid-batch.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(batch))
+    });
+    const dialog = await dialogPromise;
+    assert.equal(dialog.type(), 'alert');
+    assert.equal(dialog.message(),
+      'Could not import this backup. Check that it is a valid SEM lesson-plan backup. Your existing saved plans were not changed.');
+    assert.doesNotMatch(dialog.message(), /Invalid record at end|Valid record must not|synthetic-invalid-second-record/);
+    await dialog.accept();
+
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'a later invalid record must prevent the entire batch from being written');
+    assert.match(await page.locator('#savedList').innerText(), /Existing lesson remains after invalid batch/);
+    assert.doesNotMatch(await page.locator('#savedList').innerText(), /Valid record must not be partially imported/);
+    assert.doesNotMatch(await page.locator('#savedList').innerText(), /Invalid record at end of batch/);
+  } finally {
+    await context.close();
+  }
+});
+
 test('rejects invalid differentiation imports without changing existing saved plans', async () => {
   const { context, page } = await newPlannerPage();
   try {
