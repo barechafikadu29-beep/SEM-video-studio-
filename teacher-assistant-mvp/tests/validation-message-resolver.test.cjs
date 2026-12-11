@@ -58,7 +58,7 @@ test('never interpolates raw paths, IDs, lesson text or unsafe parameter values'
   };
   assert.equal(resolveValidationMessage(error), 'Remove the duplicate identifier.');
   assert.doesNotMatch(resolveValidationMessage(error), /studentRecords|learner-private-id|<img|Private lesson/);
-  assert.equal(resolveValidationMessage({ code: 'SEM_VALIDATION_TEXT_LIMIT', params: { limit: '500<script>' } }), 'Shorten this text to characters or fewer.');
+  assert.equal(resolveValidationMessage({ code: 'SEM_VALIDATION_TEXT_LIMIT', params: { limit: '500<script>' } }), 'Check the information and try again.');
 });
 
 test('does not allow catalogue strings to add unapproved interpolation fields', () => {
