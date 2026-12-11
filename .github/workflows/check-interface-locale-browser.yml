@@ -18,16 +18,19 @@ jobs:
           node-version: 22
       - name: Install pinned Playwright and Chromium
         run: |
-          npm install --no-save --no-package-lock playwright@1.52.0
+          npm install --no-save --no-package-lock playwright@1.55.0
           npx playwright install --with-deps chromium
-      - name: Check shared module syntax
+      - name: Check shared module and planner browser test syntax
         run: |
           node --check teacher-assistant-mvp/interface-locale-resolver.cjs
           node --check teacher-assistant-mvp/interface-locale-preference.cjs
           node --check teacher-assistant-mvp/interface-locale-browser.js
           node --check teacher-assistant-mvp/tests/interface-locale-browser.test.cjs
           node --check teacher-assistant-mvp/tests/interface-locale-browser.chromium.test.cjs
+          node --check teacher-assistant-mvp/tests/differentiation-plan-integration.browser.test.cjs
       - name: Run shared module unit tests
         run: node --test teacher-assistant-mvp/tests/interface-locale-browser.test.cjs
-      - name: Run Teacher Assistant Chromium persistence and isolation tests
+      - name: Run shared module Chromium persistence and isolation tests
         run: node --test teacher-assistant-mvp/tests/interface-locale-browser.chromium.test.cjs
+      - name: Run existing Teacher Assistant browser, backup, storage and accessibility regressions
+        run: node --test teacher-assistant-mvp/tests/differentiation-plan-integration.browser.test.cjs
