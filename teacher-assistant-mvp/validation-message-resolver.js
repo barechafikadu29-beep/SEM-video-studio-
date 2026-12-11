@@ -1,5 +1,7 @@
 'use strict';
 
+(function installSemValidationMessages(global) {
+
 const ENGLISH_MESSAGES = Object.freeze({
   SEM_VALIDATION_REQUIRED_FIELD: 'Complete the required information.',
   SEM_VALIDATION_INVALID_TYPE: 'Check the format of this information.',
@@ -99,4 +101,5 @@ function resolveValidationMessage(error, options = {}) {
 
 const api = Object.freeze({ resolveValidationMessage, ENGLISH_MESSAGES });
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
-if (typeof globalThis !== 'undefined') globalThis.SemValidationMessages = api;
+if (global) global.SemValidationMessages = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -1,0 +1,28 @@
+name: Check Teacher Assistant validation message browser integration
+
+on:
+  push:
+    branches:
+      - sem-teacher-validation-message-ui-integration
+  pull_request:
+    branches:
+      - sem-teacher-validation-message-resolver
+      - sem-teacher-validation-message-ui-integration
+
+permissions:
+  contents: read
+
+jobs:
+  validation-message-browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned Playwright
+        run: npm install --no-save playwright@1.55.0
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Run validation message browser tests
+        run: node --test teacher-assistant-mvp/tests/differentiation-plan-integration.browser.test.cjs
