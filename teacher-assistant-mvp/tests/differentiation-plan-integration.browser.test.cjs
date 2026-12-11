@@ -426,6 +426,33 @@ test('recovers saved plans after a temporary storage read failure and reload', a
   }
 });
 
+test('keeps teacher lesson content inside the local browser workflow without outbound requests', async () => {
+  const { context, page } = await newPlannerPage();
+  const externalRequests = [];
+  try {
+    page.on('request', request => {
+      try {
+        if (new URL(request.url()).origin !== new URL(baseUrl).origin) {
+          externalRequests.push(request.url());
+        }
+      } catch {
+        externalRequests.push(request.url());
+      }
+    });
+
+    await createPlan(page, 'PRIVATE-SYNTHETIC-LESSON-TITLE');
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export backup' }).click();
+    const download = await downloadPromise;
+    assert.ok(await download.path(), 'local backup export should complete');
+
+    assert.deepEqual(externalRequests, [],
+      'saving and exporting synthetic lesson content must not send browser requests to external origins');
+  } finally {
+    await context.close();
+  }
+});
+
 test('prevents saving when a removed objective is still referenced by an activity', async () => {
   const { context, page } = await newPlannerPage();
   try {
