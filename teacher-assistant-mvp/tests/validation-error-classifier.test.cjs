@@ -115,3 +115,16 @@ test('diagnostic parameters do not contain authored lesson text or private ident
       && !JSON.stringify(error.params).includes('Teacher-authored lesson text')
   );
 });
+
+
+test('validation error parameters are deeply immutable and codes cannot be overwritten', () => {
+  const { createValidationError } = require('../validation-error');
+  const error = createValidationError('Invalid.', 'SEM_VALIDATION_INVALID_INPUT', {
+    details: { path: 'variants[0]', indexes: [0, 1] }
+  });
+  assert.equal(Object.isFrozen(error.params.details), true);
+  assert.equal(Object.isFrozen(error.params.details.indexes), true);
+  assert.throws(() => { error.params.details.path = 'changed'; }, TypeError);
+  assert.throws(() => { error.code = 'SEM_CHANGED'; }, TypeError);
+  assert.equal(error.code, 'SEM_VALIDATION_INVALID_INPUT');
+});
