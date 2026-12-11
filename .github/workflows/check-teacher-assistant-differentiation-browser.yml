@@ -54,6 +54,7 @@ on:
       - sem-unsaved-lesson-form-recovery
       - sem-unsaved-draft-corruption-recovery-tests
       - sem-unsaved-draft-tab-isolation
+      - sem-unsaved-draft-tab-isolation-v2
 
 permissions:
   contents: read
