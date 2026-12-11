@@ -85,3 +85,5 @@ The browser may continue displaying `message` until a separately reviewed messag
 ## Review boundary
 
 This document is a source-grounded design proposal, not evidence that the validators already emit codes. It does not change runtime behavior, validation rules, lesson schema, browser storage, translations, deployment, Supabase, or publishing. Human review is required before adopting the proposed code names or exposing localized messages to teachers.
+
+Implementation status: implementation work is being prepared on a separate branch.
