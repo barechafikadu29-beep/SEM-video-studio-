@@ -684,9 +684,10 @@ test('preserves existing plans when a valid backup import hits a storage write f
     await page.locator('#importFile').setInputFiles(importFile);
     const confirm = await confirmPromise;
     assert.equal(confirm.type(), 'confirm');
+    const failedAlertPromise = page.waitForEvent('dialog');
     await confirm.accept();
 
-    const failedAlert = await page.waitForEvent('dialog');
+    const failedAlert = await failedAlertPromise;
     assert.equal(failedAlert.type(), 'alert');
     assert.equal(failedAlert.message(),
       'Could not import this backup. Check that it is a valid SEM lesson-plan backup. Your existing saved plans were not changed.');
@@ -703,9 +704,10 @@ test('preserves existing plans when a valid backup import hits a storage write f
     await page.locator('#importFile').setInputFiles(importFile);
     const retryConfirm = await confirmPromise;
     assert.equal(retryConfirm.type(), 'confirm');
+    const successAlertPromise = page.waitForEvent('dialog');
     await retryConfirm.accept();
 
-    const successAlert = await page.waitForEvent('dialog');
+    const successAlert = await successAlertPromise;
     assert.equal(successAlert.type(), 'alert');
     assert.equal(successAlert.message(), 'Backup merged successfully.');
     await successAlert.accept();
