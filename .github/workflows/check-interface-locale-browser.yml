@@ -1,31 +1,33 @@
-name: Check SEM browser interface locale adapter
-
+name: Check SEM shared interface locale integration
 on:
   pull_request:
     branches:
-      - sem-teacher-assistant-playwright-objective-roundtrip
+      - sem-interface-locale-browser-adapter
   push:
     branches:
-      - sem-interface-locale-browser-adapter
-
+      - sem-interface-locale-shared-integration
 permissions:
   contents: read
-
 jobs:
-  browser-locale-adapter:
+  shared-locale-integration:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install pinned Playwright
-        run: npm install --no-save playwright@1.55.0
-      - name: Install Chromium and system dependencies
-        run: npx playwright install --with-deps chromium
-      - name: Check browser adapter syntax
-        run: node --check teacher-assistant-mvp/interface-locale-browser.js
-      - name: Run adapter unit tests
+      - name: Install pinned Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.52.0
+          npx playwright install --with-deps chromium
+      - name: Check shared module syntax
+        run: |
+          node --check teacher-assistant-mvp/interface-locale-resolver.cjs
+          node --check teacher-assistant-mvp/interface-locale-preference.cjs
+          node --check teacher-assistant-mvp/interface-locale-browser.js
+          node --check teacher-assistant-mvp/tests/interface-locale-browser.test.cjs
+          node --check teacher-assistant-mvp/tests/interface-locale-browser.chromium.test.cjs
+      - name: Run shared module unit tests
         run: node --test teacher-assistant-mvp/tests/interface-locale-browser.test.cjs
-      - name: Run real Chromium persistence and isolation tests
+      - name: Run Teacher Assistant Chromium persistence and isolation tests
         run: node --test teacher-assistant-mvp/tests/interface-locale-browser.chromium.test.cjs
