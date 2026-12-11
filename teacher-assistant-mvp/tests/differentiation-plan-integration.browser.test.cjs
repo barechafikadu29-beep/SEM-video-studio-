@@ -472,3 +472,71 @@ test('exposes planner landmarks, heading hierarchy and announced status messages
     await context.close();
   }
 });
+
+
+test('backup import context preserves validator error codes and safe parameters', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    const result = await page.evaluate(() => {
+      const base = {
+        title: 'Synthetic import fixture',
+        language: 'English',
+        duration: '40',
+        status: 'Draft',
+        objectives: 'A synthetic objective'
+      };
+      const objectivePlan = {
+        ...base,
+        objectiveAlignment: {
+          version: 1,
+          objectives: [{ id: 'obj-1', text: '' }],
+          activities: [],
+          assessments: []
+        }
+      };
+      let objectiveError;
+      try { validateBackupImport([objectivePlan]); }
+      catch (error) {
+        objectiveError = { name: error.name, message: error.message, code: error.code, params: error.params };
+      }
+
+      const differentiationPlan = {
+        ...base,
+        objectiveAlignment: {
+          version: 1,
+          objectives: [{ id: 'obj-1', text: 'Compare two fractions' }],
+          activities: [],
+          assessments: []
+        },
+        differentiation: {
+          version: 1,
+          variants: [{
+            id: 'v1',
+            label: 'Core',
+            activity: 'Synthetic teacher-authored activity',
+            objectiveIds: ['missing-private-id']
+          }]
+        }
+      };
+      let differentiationError;
+      try { validateBackupImport([differentiationPlan]); }
+      catch (error) {
+        differentiationError = { name: error.name, message: error.message, code: error.code, params: error.params };
+      }
+      return { objectiveError, differentiationError };
+    });
+
+    assert.equal(result.objectiveError.name, 'Error');
+    assert.match(result.objectiveError.message, /^Invalid objective alignment in lesson plan 1: objectives\[0\]\.text is required\.$/);
+    assert.equal(result.objectiveError.code, 'SEM_VALIDATION_REQUIRED_FIELD');
+    assert.deepEqual(result.objectiveError.params, { path: 'objectives[0].text' });
+
+    assert.equal(result.differentiationError.name, 'Error');
+    assert.match(result.differentiationError.message, /^Invalid differentiation in lesson plan 1: variants\[0\] references unknown objective:/);
+    assert.equal(result.differentiationError.code, 'SEM_VALIDATION_UNKNOWN_OBJECTIVE_REFERENCE');
+    assert.deepEqual(result.differentiationError.params, { path: 'variants[0]' });
+    assert.doesNotMatch(JSON.stringify(result.differentiationError.params), /missing-private-id/);
+  } finally {
+    await context.close();
+  }
+});
