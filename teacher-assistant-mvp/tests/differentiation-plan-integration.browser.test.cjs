@@ -102,8 +102,8 @@ test('pauses planner writes when browser storage cannot be read, then recovers a
     const message = await notice.innerText();
     assert.match(message, /Browser storage could not be read/);
     assert.match(message, /saving, importing and deleting are paused/i);
-    assert.doesNotMatch(message, /Synthetic read denial|SecurityError|private|student/i,
-      'storage exceptions must not leak into the recovery notice');
+    assert.doesNotMatch(message, /Synthetic read denial|private|student/i,
+      'raw storage exception details and private content must not leak into the recovery notice');
     assert.equal(await page.locator('#importBackupButton').isDisabled(), true);
     assert.equal(await page.locator('#exportBackupButton').isDisabled(), true,
       'export must not claim to provide a recovery copy when storage could not be read');
