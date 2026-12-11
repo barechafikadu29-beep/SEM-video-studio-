@@ -1155,3 +1155,41 @@ test('preserves the existing plan and editable form after a save storage failure
     await context.close();
   }
 });
+
+
+test('canceling a valid backup import leaves saved plans and storage unchanged', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Existing lesson remains after canceled import');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    const importedPlan = {
+      id: 'synthetic-canceled-import',
+      title: 'Canceled import must not appear',
+      objectives: 'Explain a synthetic concept.',
+      duration: '40',
+      language: 'English',
+      status: 'Draft'
+    };
+
+    const dialogPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'valid-synthetic-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify([importedPlan]))
+    });
+    const confirm = await dialogPromise;
+    assert.equal(confirm.type(), 'confirm');
+    assert.match(confirm.message(), /Merge 1 validated lesson plans/);
+    await confirm.dismiss();
+
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'canceling confirmation must not write or modify saved lesson data');
+    assert.match(await page.locator('#savedList').innerText(), /Existing lesson remains after canceled import/);
+    assert.doesNotMatch(await page.locator('#savedList').innerText(), /Canceled import must not appear/);
+    const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].title, 'Existing lesson remains after canceled import');
+  } finally {
+    await context.close();
+  }
+});
