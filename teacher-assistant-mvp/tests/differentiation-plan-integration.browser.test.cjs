@@ -74,6 +74,38 @@ test.after(async () => {
   if (server) await new Promise(resolve => server.close(resolve));
 });
 
+test('shows a safe startup recovery message and preserves malformed saved data for export', async () => {
+  const context = await browser.newContext({ acceptDownloads: true });
+  let backupPath;
+  try {
+    const raw = '{ "privateStudentNote": "Do not display this private note" ';
+    await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), { key: KEY, value: raw });
+    const page = await context.newPage();
+    await page.goto(baseUrl + '/index.html');
+    const notice = page.locator('#storageRecoveryNotice');
+    await notice.waitFor({ state: 'visible' });
+    const message = await notice.innerText();
+    assert.match(message, /Saved lesson data could not be safely loaded/);
+    assert.match(message, /original browser data has been preserved/i);
+    assert.doesNotMatch(message, /privateStudentNote|Do not display this private note|Unexpected end|JSON/i,
+      'startup recovery UI must not expose parser diagnostics or private stored content');
+    assert.equal(await page.locator('#importBackupButton').isDisabled(), true);
+    assert.equal(await page.locator('#exportBackupButton').isDisabled(), false);
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export backup' }).click();
+    const download = await downloadPromise;
+    backupPath = await download.path();
+    assert.ok(backupPath, 'recovery export should produce a downloadable file');
+    assert.equal(fs.readFileSync(backupPath, 'utf8'), raw,
+      'recovery export must preserve the exact original stored bytes');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), raw,
+      'loading and exporting must not alter the original browser data');
+  } finally {
+    await context.close();
+    if (backupPath && fs.existsSync(backupPath)) fs.unlinkSync(backupPath);
+  }
+});
+
 test('saves, reloads and restores teacher-authored differentiation variants', async () => {
   const { context, page } = await newPlannerPage();
   try {
