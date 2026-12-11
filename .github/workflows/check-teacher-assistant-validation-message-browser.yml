@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - sem-teacher-validation-message-ui-integration
+      - sem-teacher-backup-keyboard-accessibility
   pull_request:
     branches:
       - sem-teacher-validation-message-resolver
