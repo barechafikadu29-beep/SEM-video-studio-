@@ -8,6 +8,7 @@ on:
       - sem-teacher-visible-focus-states
       - sem-teacher-mobile-layout-regression
       - sem-teacher-save-write-recovery
+      - sem-teacher-storage-read-failure-recovery
       - sem-teacher-startup-recovery-safe-errors
   pull_request:
     branches:
