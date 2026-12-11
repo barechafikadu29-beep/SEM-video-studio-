@@ -558,10 +558,22 @@ test('shows safe teacher-facing validation text in the accessible form alert', a
       catch (error) {
         formError = { code: error.code, params: error.params, message: error.message };
       }
+      let syntheticMessage = null;
+      let resolverError = null;
+      try {
+        if (globalThis.SemValidationMessages) {
+          syntheticMessage = globalThis.SemValidationMessages.resolveValidationMessage(synthetic);
+        }
+      } catch (error) { resolverError = error && error.message; }
       return {
-        resolverLoaded: typeof SemValidationMessages,
-        validationErrorsLoaded: typeof SemValidationErrors,
-        syntheticMessage: SemValidationMessages.resolveValidationMessage(synthetic),
+        resolverLoaded: typeof globalThis.SemValidationMessages,
+        validationErrorsLoaded: typeof globalThis.SemValidationErrors,
+        syntheticMessage,
+        resolverError,
+        scriptSource: document.querySelector('script[src="validation-message-resolver.js"]')?.src || null,
+        resourceEntries: performance.getEntriesByType('resource')
+          .filter(entry => entry.name.includes('validation-message-resolver.js'))
+          .map(entry => ({ name: entry.name, duration: entry.duration, transferSize: entry.transferSize })),
         formError
       };
     });
