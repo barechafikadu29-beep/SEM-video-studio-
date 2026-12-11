@@ -155,7 +155,9 @@ test('rejects invalid differentiation imports without changing existing saved pl
     });
     const dialog = await dialogPromise;
     assert.equal(dialog.type(), 'alert');
-    assert.match(dialog.message(), /Invalid differentiation/);
+    assert.equal(dialog.message(), 'Choose an objective that exists in this lesson plan.');
+    assert.doesNotMatch(dialog.message(), /Invalid differentiation|missing-objective-id|Invalid imported lesson/,
+      'import diagnostics must not expose internal validator details or imported content');
     await dialog.accept();
 
     const after = await page.evaluate(key => localStorage.getItem(key), KEY);
@@ -616,6 +618,104 @@ test('keeps legacy form-parser guidance for errors without stable validation cod
     });
     assert.match(await alert.innerText(), /Activity line 1 must be/);
     assert.doesNotMatch(await alert.innerText(), /Check the information and try again/);
+  } finally {
+    await context.close();
+  }
+});
+
+
+test('uses a safe generic message for malformed backup files and preserves existing plans', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Preserve this lesson after malformed import');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    const dialogPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles({
+      name: 'malformed-sem-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from('{ "privateLessonTitle": "Do not disclose" ')
+    });
+    const dialog = await dialogPromise;
+    assert.equal(dialog.type(), 'alert');
+    assert.equal(dialog.message(),
+      'Could not import this backup. Check that it is a valid SEM lesson-plan backup. Your existing saved plans were not changed.');
+    await dialog.accept();
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'malformed import must leave the exact existing storage value unchanged');
+    assert.match(await page.locator('#savedList').innerText(), /Preserve this lesson after malformed import/);
+    assert.doesNotMatch(await page.locator('#savedList').innerText(), /Do not disclose/);
+  } finally {
+    await context.close();
+  }
+});
+
+
+test('preserves existing plans when a valid backup import hits a storage write failure and allows retry', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Existing lesson survives failed import');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    const importFile = {
+      name: 'valid-synthetic-import.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify([{
+        title: 'Synthetic imported lesson',
+        objectives: 'Explain a synthetic concept.',
+        duration: '40',
+        language: 'English',
+        status: 'Draft'
+      }]))
+    };
+
+    await page.evaluate(key => {
+      const original = Storage.prototype.setItem;
+      window.__restoreImportStorageSetItem = () => { Storage.prototype.setItem = original; };
+      window.__rejectNextPlannerWrite = true;
+      Storage.prototype.setItem = function (name, value) {
+        if (name === key && window.__rejectNextPlannerWrite) {
+          window.__rejectNextPlannerWrite = false;
+          throw new DOMException('Synthetic quota failure', 'QuotaExceededError');
+        }
+        return original.call(this, name, value);
+      };
+    }, KEY);
+
+    let confirmPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles(importFile);
+    const confirm = await confirmPromise;
+    assert.equal(confirm.type(), 'confirm');
+    const failedAlertPromise = page.waitForEvent('dialog');
+    await confirm.accept();
+
+    const failedAlert = await failedAlertPromise;
+    assert.equal(failedAlert.type(), 'alert');
+    assert.equal(failedAlert.message(),
+      'Could not import this backup. Check that it is a valid SEM lesson-plan backup. Your existing saved plans were not changed.');
+    assert.doesNotMatch(failedAlert.message(), /QuotaExceeded|Synthetic quota failure/);
+    await failedAlert.accept();
+
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'a failed import write must leave the exact previously saved value unchanged');
+    assert.match(await page.locator('#savedList').innerText(), /Existing lesson survives failed import/);
+    assert.doesNotMatch(await page.locator('#savedList').innerText(), /Synthetic imported lesson/);
+
+    await page.evaluate(() => window.__restoreImportStorageSetItem());
+    confirmPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').setInputFiles(importFile);
+    const retryConfirm = await confirmPromise;
+    assert.equal(retryConfirm.type(), 'confirm');
+    const successAlertPromise = page.waitForEvent('dialog');
+    await retryConfirm.accept();
+
+    const successAlert = await successAlertPromise;
+    assert.equal(successAlert.type(), 'alert');
+    assert.equal(successAlert.message(), 'Backup merged successfully.');
+    await successAlert.accept();
+
+    const afterRetry = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
+    assert.equal(afterRetry.length, 2, 'retry should merge the validated plan after storage recovers');
+    assert.equal(afterRetry[0].title, 'Existing lesson survives failed import');
+    assert.ok(afterRetry.some(plan => plan.title === 'Synthetic imported lesson'));
   } finally {
     await context.close();
   }
