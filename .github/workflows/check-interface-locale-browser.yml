@@ -3,6 +3,7 @@ on:
   pull_request:
     branches:
       - sem-interface-locale-browser-adapter
+      - sem-interface-locale-shared-integration
   push:
     branches:
       - sem-interface-locale-shared-integration
@@ -32,5 +33,13 @@ jobs:
         run: node --test teacher-assistant-mvp/tests/interface-locale-browser.test.cjs
       - name: Run shared module Chromium persistence and isolation tests
         run: node --test teacher-assistant-mvp/tests/interface-locale-browser.chromium.test.cjs
+      - name: Check catalogue validator syntax when present
+        if: ${{ hashFiles('teacher-assistant-mvp/interface-locale-catalogue-validator.cjs') != '' }}
+        run: |
+          node --check teacher-assistant-mvp/interface-locale-catalogue-validator.cjs
+          node --check teacher-assistant-mvp/tests/interface-locale-catalogue-validator.test.cjs
+      - name: Run catalogue validator tests when present
+        if: ${{ hashFiles('teacher-assistant-mvp/interface-locale-catalogue-validator.cjs') != '' }}
+        run: node --test teacher-assistant-mvp/tests/interface-locale-catalogue-validator.test.cjs
       - name: Run existing Teacher Assistant browser, backup, storage and accessibility regressions
         run: node --test teacher-assistant-mvp/tests/differentiation-plan-integration.browser.test.cjs
