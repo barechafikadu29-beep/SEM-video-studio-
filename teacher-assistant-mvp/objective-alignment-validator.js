@@ -11,7 +11,7 @@ function validationFailure(message) {
     [/^(.+) must be (text|an array|a plain object)\.$/, 'SEM_VALIDATION_INVALID_TYPE', (m) => ({ path: m[1], expected: m[2] })],
     [/^(.+) exceeds (\d+) characters\.$/, 'SEM_VALIDATION_TEXT_LIMIT', (m) => ({ path: m[1], limit: Number(m[2]) })],
     [/^(.+) exceeds the limit of (\d+)\.$/, 'SEM_VALIDATION_COLLECTION_LIMIT', (m) => ({ path: m[1], limit: Number(m[2]) })],
-    [/^(.+) contains unsupported field: (.+)$/, 'SEM_VALIDATION_UNSUPPORTED_FIELD', (m) => ({ path: m[1], field: m[2] })],
+    [/^(.+) contains unsupported field: (.+)$/, 'SEM_VALIDATION_UNSUPPORTED_FIELD', (m) => ({ path: m[1] })],
     [/^Unsupported (.+) version\.$/, 'SEM_VALIDATION_UNSUPPORTED_VERSION', (m) => ({ path: m[1] + '.version' })],
     [/^(.+) references unknown objective:/, 'SEM_VALIDATION_UNKNOWN_OBJECTIVE_REFERENCE', (m) => ({ path: m[1] })],
     [/^(.+) contains duplicate (ID|objective link|objective):/, 'SEM_VALIDATION_DUPLICATE_REFERENCE', (m) => ({ path: m[1], kind: m[2] })],
