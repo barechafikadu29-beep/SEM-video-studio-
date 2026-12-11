@@ -67,3 +67,32 @@ Implementation references:
 ## Planning note
 
 This is a living planning baseline, not a legal compliance certification, final technical specification or claim that all capabilities are available. Validate country-specific legal, privacy, education, employment, payment and child-protection requirements before launch.
+
+
+## Verified engineering status — 2026-12-11
+
+This dated status supplements the planning baseline above. It records development evidence only; open draft branches are not released capabilities.
+
+### Workstream register
+
+| Workstream | Verified state | Next safe gate |
+|---|---|---|
+| Core architecture and sync | PR #30 remains an isolated IndexedDB outbox/session-fencing prototype. Its documented disposable PostgreSQL and browser checks do not prove real Supabase JWT/PostgREST integration or migration safety. | Keep the outbox disconnected. Complete real disposable Supabase integration, schema/payload reconciliation, migration/backfill rehearsal and single-writer cutover design before any production proposal. |
+| Teacher workspace | Teacher Assistant lesson planning, objective alignment, differentiation, local backup and teacher-owned template experiments exist in development branches. They are not a cloud-synced production workspace. | Continue exact-head browser tests for persistence, import atomicity, storage failures, keyboard use and accessible recovery. |
+| AI media production | Media Studio remains a prototype/architecture workstream; no verified end-to-end AI generation or publishing integration is established by this review. | Specify a reproducible free/open-source-first pipeline, rights/safeguarding review and human approval gates before connecting services. |
+| Multilingual/localization | PR #122 provides a CommonJS locale resolver foundation; PR #127 adds isolated preference storage; PR #128 inventories static strings; PR #129 adds dynamic-message inventory. All remain Draft/open/unmerged. PR #128 has two successful exact-head pull-request workflows; PR #127 has one successful pull-request workflow. PR #129 has no exact-head CI run observed. | Resolve the browser module boundary, complete reviewer-approved dictionaries, then test preference persistence and full static/dynamic browser switching without touching lesson-language data. |
+| School administration and assessment | Product architecture is specified, but no verified production school-management, finance, parent-portal or assessment service is established by this review. | Build synthetic-data-only workflow prototypes with role matrix, audit events, data minimization and teacher/school approval. |
+| Security, privacy and child protection | The master design sets least privilege, data minimization, safeguarding and human oversight. PR #30's sync/security prototype remains isolated and its release gates remain open. | Keep production credentials/data untouched; threat-model school roles, student/parent access, retention, consent and incident recovery before service integration. |
+| DevOps and testing | Draft PRs and branch-specific CI are active. PR #122 currently has a failing syntax/test workflow: 10 of 12 template-parser tests pass; two fail because the builder test cannot find `parseTemplateJson` and then evaluates malformed extracted source. This failure is in the template-builder test surface, not evidence that the locale resolver itself failed. | Reconcile the template-builder source/test contract and obtain green exact-head CI before treating the stacked locale foundation as an integration candidate. |
+| Localization content governance | The inventory includes safety notices, dynamic validation, confirmation and recovery messages. Sample Unicode fixtures are not reviewed translations. | Qualified reviewers must approve complete Afaan Oromoo, Amharic and Tigrigna dictionaries. Do not claim those interface locales are supported until complete. |
+
+### Verified dependency and safety notes
+
+- PR #129 is based on PR #128's exact head `35ccda7cbd76a972b8ac7a05dd47c1273140c5c0`; its head is `802b5c69cd49f835ed0a83fe88730244acbba06b`. The PR is Draft/open/unmerged. Its metadata exposed a non-null merge-commit field despite `merged=false`; treat the PR state as unmerged and do not infer integration from that field.
+- PR #122 is based on `sem-development` at `e4310b2db41618cd30b26133f5f298f1d573da5c`; its exact-head workflow run `48515655316` failed in the template-parser test step. The failure must be diagnosed in its own scope, not hidden by weakening assertions.
+- PR #127's head `bafabf1f9d5fcfca1778837ccc12ccc5a30a60e1` has a successful pull-request workflow `48517265778`. This Node-level result does not prove browser compatibility.
+- PR #128's head `35ccda7cbd76a972b8ac7a05dd47c1273140c5c0` has successful pull-request runs `48541069252` and `48541069258`.
+- PR #30 is explicitly protected: keep it Draft/open/unmerged and never connect its outbox to production sync without separately authorized release gates. No Supabase production schema, RLS, grants, Auth, RPC, data or migration changes are authorized by this roadmap note.
+- No deployment, publishing, paid infrastructure, production data operation or sign-in/migration-flow change is included in this status update.
+
+Status labels in this register mean: **verified** = inspected in repository/CI metadata; **prototype** = development artifact only; **tested** = named exact-head CI evidence; **planned** = not implemented; **blocked** = a specific unresolved gate prevents claiming readiness.
