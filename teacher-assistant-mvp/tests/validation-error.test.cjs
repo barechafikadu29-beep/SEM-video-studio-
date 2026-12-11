@@ -29,3 +29,32 @@ test('rejects invalid codes, messages, and non-plain or non-JSON parameters', ()
   const circular = {}; circular.self = circular;
   assert.throws(() => createValidationError('Invalid.', 'SEM_VALIDATION_INVALID_ROW', circular), TypeError);
 });
+
+
+test('rejects diagnostic values that JSON would silently discard or rewrite', () => {
+  assert.throws(
+    () => createValidationError('Invalid.', 'SEM_VALIDATION_INVALID_INPUT', { missing: undefined }),
+    /JSON values/
+  );
+  assert.throws(
+    () => createValidationError('Invalid.', 'SEM_VALIDATION_INVALID_INPUT', { value: Number.NaN }),
+    /finite JSON numbers/
+  );
+  const sparse = [];
+  sparse.length = 1;
+  assert.throws(
+    () => createValidationError('Invalid.', 'SEM_VALIDATION_INVALID_INPUT', { indexes: sparse }),
+    /sparse arrays/
+  );
+  const withGetter = {};
+  Object.defineProperty(withGetter, 'value', { enumerable: true, get() { return 'secret'; } });
+  assert.throws(
+    () => createValidationError('Invalid.', 'SEM_VALIDATION_INVALID_INPUT', withGetter),
+    /accessor properties/
+  );
+  const withSymbol = { value: 'ok', [Symbol('hidden')]: 'secret' };
+  assert.throws(
+    () => createValidationError('Invalid.', 'SEM_VALIDATION_INVALID_INPUT', withSymbol),
+    /symbol keys/
+  );
+});
