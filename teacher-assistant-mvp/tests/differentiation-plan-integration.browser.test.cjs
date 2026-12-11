@@ -496,6 +496,46 @@ test('supports keyboard activation of backup export and import controls', async 
   }
 });
 
+
+test('shows a visible focus indicator during keyboard navigation', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'exportBackupButton',
+      'keyboard navigation should reach the export backup control');
+
+    const exportFocus = await page.locator('#exportBackupButton').evaluate(element => {
+      const style = getComputedStyle(element);
+      return { outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth, outlineOffset: style.outlineOffset };
+    });
+    assert.notEqual(exportFocus.outlineStyle, 'none',
+      'keyboard-focused export control must have a visible outline');
+    assert.ok(parseFloat(exportFocus.outlineWidth) >= 2,
+      'keyboard focus outline should be at least two CSS pixels wide');
+
+    let reachedImport = false;
+    for (let i = 0; i < 60; i += 1) {
+      await page.keyboard.press('Tab');
+      if (await page.evaluate(() => document.activeElement.id) === 'importBackupButton') {
+        reachedImport = true;
+        break;
+      }
+    }
+    assert.equal(reachedImport, true, 'keyboard navigation should reach the import backup control');
+    const importFocus = await page.locator('#importBackupButton').evaluate(element => {
+      const style = getComputedStyle(element);
+      return { outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth };
+    });
+    assert.notEqual(importFocus.outlineStyle, 'none',
+      'keyboard-focused import control must have a visible outline');
+    assert.ok(parseFloat(importFocus.outlineWidth) >= 2,
+      'keyboard focus outline should be at least two CSS pixels wide');
+  } finally {
+    await context.close();
+  }
+});
+
 test('exposes planner landmarks, heading hierarchy and announced status messages', async () => {
   const { context, page } = await newPlannerPage();
   try {
