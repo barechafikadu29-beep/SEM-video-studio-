@@ -761,6 +761,9 @@ test('keeps temporary unsaved lesson drafts isolated between browser tabs', asyn
     await secondTab.locator('#objectives').fill('Second-tab objective only.');
     assert.equal(await secondTab.evaluate(() => JSON.parse(sessionStorage.getItem('sem_teacher_unsaved_form_v1')).values.title),
       'Separate unsaved work in second tab');
+    assert.equal(await firstTab.evaluate(() => JSON.parse(sessionStorage.getItem('sem_teacher_unsaved_form_v1')).values.title),
+      'Private unsaved work in first tab',
+      'typing in the second tab must not replace the first tab recovery snapshot');
 
     await firstTab.reload();
     await firstTab.locator('#unsavedDraftRecoveryNotice').waitFor({ state: 'visible' });
