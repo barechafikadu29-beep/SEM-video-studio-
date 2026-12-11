@@ -65,3 +65,23 @@ test('enforces collection, ID and text bounds', () => {
 test('does not infer, assign or accept learner identities', () => {
   assert.throws(() => validateDifferentiation({ version: 1, variants: [{ id: 'v', label: 'Group', activity: 'Task', objectiveIds: [], learnerIds: ['child-1'] }] }), /unsupported field/);
 });
+
+
+test('exposes stable locale-neutral codes and metadata while preserving legacy messages', () => {
+  assert.throws(
+    () => validateDifferentiation({ version: 1, variants: [{ id: 'v', label: '', activity: 'Task', objectiveIds: [] }] }),
+    error => error instanceof TypeError
+      && error.message === 'variants[0].label is required.'
+      && error.code === 'SEM_VALIDATION_REQUIRED_FIELD'
+      && error.params.path === 'variants[0].label'
+  );
+});
+
+test('does not place teacher-authored activity text in validation parameters', () => {
+  assert.throws(
+    () => validateDifferentiation({ version: 1, variants: [{ id: 'v', label: 'Core', activity: 'Task', objectiveIds: ['private-teacher-text'] }] }, objectives),
+    error => error.code === 'SEM_VALIDATION_UNKNOWN_OBJECTIVE_REFERENCE'
+      && error.params.path === 'variants[0]'
+      && !JSON.stringify(error.params).includes('private-teacher-text')
+  );
+});
