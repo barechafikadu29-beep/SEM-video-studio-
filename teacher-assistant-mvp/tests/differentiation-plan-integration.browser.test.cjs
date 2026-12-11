@@ -1241,3 +1241,35 @@ test('rejects duplicate IDs inside a backup batch before changing existing lesso
     await context.close();
   }
 });
+
+
+test('rejects an oversized backup before parsing or changing saved lessons', async () => {
+  const { context, page } = await newPlannerPage();
+  try {
+    await createPlan(page, 'Existing lesson survives oversized backup');
+    const before = await page.evaluate(key => localStorage.getItem(key), KEY);
+    const dialogPromise = page.waitForEvent('dialog');
+    await page.locator('#importFile').evaluate(input => {
+      const oversized = new File(
+        [new Uint8Array(5 * 1024 * 1024 + 1).fill(0x20)],
+        'oversized-synthetic-backup.json',
+        { type: 'application/json' }
+      );
+      const transfer = new DataTransfer();
+      transfer.items.add(oversized);
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const dialog = await dialogPromise;
+    assert.equal(dialog.type(), 'alert');
+    assert.equal(dialog.message(),
+      'Could not import this backup. Check that it is a valid SEM lesson-plan backup. Your existing saved plans were not changed.');
+    await dialog.accept();
+
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before,
+      'an oversized file must be rejected without modifying saved lesson data');
+    assert.match(await page.locator('#savedList').innerText(), /Existing lesson survives oversized backup/);
+  } finally {
+    await context.close();
+  }
+});

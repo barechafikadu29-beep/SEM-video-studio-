@@ -16,6 +16,7 @@ on:
       - sem-teacher-atomic-batch-import-validation
       - sem-teacher-import-cancel-preserves-data
       - sem-teacher-import-duplicate-id-integrity
+      - sem-teacher-oversized-backup-rejection
   pull_request:
     branches:
       - sem-teacher-validation-message-resolver
