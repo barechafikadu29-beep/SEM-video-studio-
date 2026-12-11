@@ -75,3 +75,32 @@ test('preserves multilingual Unicode in supplied catalogue fixtures', () => {
   assert.equal(resolveValidationMessage({ code: 'SEM_VALIDATION_REQUIRED_FIELD' }, { locale: 'am', catalogues }), 'እባክዎ አስፈላጊውን መረጃ ያስገቡ።');
   assert.equal(resolveValidationMessage({ code: 'SEM_VALIDATION_REQUIRED_FIELD' }, { locale: 'ti', catalogues }), 'በጃኹም እቲ ዘድሊ ሓበሬታ ኣእትዉ።');
 });
+
+
+test('does not invoke accessors on errors, parameters, options or catalogues', () => {
+  let invoked = false;
+  const params = {};
+  Object.defineProperty(params, 'limit', { enumerable: true, get() { invoked = true; return 999; } });
+  const error = { code: 'SEM_VALIDATION_TEXT_LIMIT', params };
+  assert.equal(resolveValidationMessage(error), 'Check the information and try again.');
+  assert.equal(invoked, false);
+
+  const accessorError = {};
+  Object.defineProperty(accessorError, 'code', { get() { invoked = true; return 'SEM_VALIDATION_REQUIRED_FIELD'; } });
+  assert.equal(resolveValidationMessage(accessorError), 'Check the information and try again.');
+  assert.equal(invoked, false);
+
+  const options = {};
+  Object.defineProperty(options, 'locale', { get() { invoked = true; return 'om'; } });
+  assert.equal(resolveValidationMessage({ code: 'SEM_VALIDATION_REQUIRED_FIELD' }, options), 'Complete the required information.');
+  assert.equal(invoked, false);
+
+  const localeCatalogue = {};
+  Object.defineProperty(localeCatalogue, 'SEM_VALIDATION_REQUIRED_FIELD', { get() { invoked = true; return 'unsafe'; } });
+  const catalogues = { om: localeCatalogue };
+  assert.equal(
+    resolveValidationMessage({ code: 'SEM_VALIDATION_REQUIRED_FIELD' }, { locale: 'om', catalogues }),
+    'Complete the required information.'
+  );
+  assert.equal(invoked, false);
+});
