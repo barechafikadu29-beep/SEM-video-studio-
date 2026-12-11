@@ -12,6 +12,7 @@ on:
       - sem-teacher-storage-read-failure-guard
       - sem-teacher-objective-reorder-link-integrity
       - sem-teacher-prevent-orphaned-objective-links
+      - sem-teacher-local-only-privacy-regression
   pull_request:
     branches:
       - sem-teacher-validation-message-resolver
